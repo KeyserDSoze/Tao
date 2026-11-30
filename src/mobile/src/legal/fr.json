@@ -1,0 +1,38 @@
+{
+  "privacy": {
+    "title": "Politique de confidentialité",
+    "intro": "Cette politique explique ce que Tao fait de tes données. Tao est un assistant personnel qui trie ta journée de travail : il lit ton agenda, tes e-mails et tes tâches seulement quand tu le demandes, et n'écrit qu'après ta confirmation.",
+    "sections": [
+      ["Qui est responsable", "Tao est exploité par la personne ou l'organisation qui fait fonctionner cette installation (taoai.me), qui est le responsable du traitement. Le code source de Tao est public sur github.com/KeyserDSoze/Tao."],
+      ["Ce que nous traitons", "Ton compte (nom, e-mail et identifiant de ta connexion Google ou Microsoft), tes réglages, les notes que tu enregistres, tes consentements, tes décisions sur les cartes, tes rappels et les abonnements aux notifications de tes appareils. Notes, rappels et abonnements sont stockés scellés (chiffrés) dans la base de données."],
+      ["Données de Google et Microsoft", "Quand tu connectes un compte, Tao lit, à la demande et en lecture seule, les événements de l'agenda, les e-mails non lus ou importants (expéditeur, objet et un court extrait), les tâches et les discussions Teams, selon les autorisations que tu accordes à chaque compte. Tao ne copie ni ta boîte mail ni ton agenda. La seule écriture est de marquer une tâche comme terminée, après ta confirmation de cette action précise. Tao n'envoie jamais de messages. Les jetons d'accès restent scellés sur le serveur et tu peux déconnecter un compte à tout moment."],
+      ["Google API Services User Data Policy", "Les données Google servent uniquement à te montrer ta journée. Elles ne sont ni vendues, ni utilisées pour la publicité, ni utilisées pour entraîner des modèles d'IA généraux."],
+      ["Plan du jour par IA (facultatif)", "Seulement si tu donnes un consentement distinct, Tao envoie un résumé minimisé de tes cartes (titres et horaires, sans adresses ni liens) au modèle d'IA configuré par l'exploitant, pour rédiger un court plan. Le résultat t'est présenté avec la mention IA ; il n'est jamais exécuté seul ni conservé. Les textes des cartes sont traités comme une entrée non fiable."],
+      ["Notifications", "Les rappels et notifications sont facultatifs, avec leur propre consentement. Les messages voyagent chiffrés jusqu'à ton appareil via le service push de l'éditeur de ton navigateur (Google, Mozilla, Microsoft ou Apple), qui voit qu'un message existe mais pas son contenu."],
+      ["Où et avec qui", "Tao fonctionne sur Microsoft Azure dans l'Union européenne (Europe du Nord). La connexion passe par Google ou Microsoft. Nous ne vendons pas tes données et n'utilisons ni traceurs publicitaires ni outils d'analyse. Les données ne sont partagées qu'avec ces fournisseurs, dans la mesure nécessaire aux fonctions que tu utilises."],
+      ["Sécurité", "Les contenus personnels et les identifiants sont chiffrés au repos, les données de chaque utilisateur sont isolées dans la base et les jetons d'accès n'atteignent jamais ton navigateur. Aucun système n'est parfaitement sûr : signale-nous tout problème."],
+      ["Conservation et ton contrôle", "Les notes expirent 30 jours après leur enregistrement. Dans Notes et confidentialité, tu peux à tout moment tout exporter en JSON ou effacer toutes tes données, et déconnecter un compte révoque son accès chez le fournisseur. Les copies détenues par Google et Microsoft suivent leurs propres politiques."],
+      ["Tes droits", "Selon le RGPD, tu peux accéder à tes données, les rectifier, les effacer et les récupérer, t'opposer à leur traitement ou le limiter, retirer tout consentement à tout moment et introduire une réclamation auprès de ton autorité de protection des données. Tu peux faire l'essentiel toi-même dans l'application ; pour le reste, contacte-nous."],
+      ["Cookies et stockage", "Tao ne dépose aucun cookie de suivi. Ton navigateur conserve ta langue, ton thème, tes préférences et une copie hors ligne de l'application (pas tes données). Les jetons de connexion restent uniquement en mémoire."],
+      ["Enfants", "Tao n'est pas destiné aux personnes de moins de 16 ans."],
+      ["Modifications", "Nous pouvons mettre à jour cette politique ; la date ci-dessus indique la dernière version."]
+    ]
+  },
+  "terms": {
+    "title": "Conditions d'utilisation",
+    "intro": "En utilisant Tao, tu acceptes ces conditions.",
+    "sections": [
+      ["Le service", "Tao t'aide à trier ta journée de travail. Il est fourni à titre de démonstration et peut changer, être interrompu ou réinitialisé à tout moment."],
+      ["Ton compte", "Tu te connectes avec Google ou Microsoft. Tu es responsable de ton compte, de ce que tu fais avec Tao et d'avoir le droit d'utiliser les données que tu connectes ou enregistres."],
+      ["Comptes connectés", "Tu connectes des comptes professionnels de ta propre initiative et dans le respect des conditions de ces fournisseurs. Tao lit seulement ce que tu autorises et n'agit qu'après ta confirmation. Tu peux les déconnecter à tout moment."],
+      ["IA et notifications", "Les suggestions de l'IA peuvent être erronées : c'est toi qui décides quoi en faire. Tao n'agit jamais en ton nom sans ta confirmation. Les notifications peuvent arriver en retard ou pas du tout."],
+      ["Utilisation acceptable", "N'abuse pas de Tao : aucune tentative de le contourner ou de le surcharger, aucun usage illicite et aucun traitement de données d'autrui sans en avoir le droit."],
+      ["Disponibilité", "Nous visons un service fiable mais ne le garantissons pas. Les fonctions peuvent changer et l'accès peut être suspendu en cas d'abus."],
+      ["Aucune garantie, responsabilité limitée", "Tao est fourni « en l'état », sans garantie. Dans la mesure permise par la loi, l'exploitant n'est pas responsable des dommages indirects ni des données perdues ; tes droits impératifs de consommateur ne sont pas affectés. Garde ta propre copie de ce qui est important."],
+      ["Fin d'utilisation", "Tu peux arrêter à tout moment et effacer tes données depuis l'application. L'accès peut être résilié ou suspendu en cas de violation grave."],
+      ["Open source", "Le code source de Tao est public sur GitHub sous sa propre licence, qui régit le code ; ces conditions régissent l'utilisation de ce service."],
+      ["Droit applicable et contact", "Ces conditions suivent le droit applicable là où l'exploitant est établi, sans porter atteinte à tes droits impératifs de consommateur."]
+    ]
+  },
+  "ui": ["Dernière mise à jour", "Retour à Tao", "Politique de confidentialité", "Conditions d'utilisation", "Contact"]
+}

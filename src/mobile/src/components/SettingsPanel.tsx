@@ -12,6 +12,7 @@ import { ConnectionsPanel } from './ConnectionsPanel';
 import { AppPanel } from './AppPanel';
 import { RemindersPanel } from './RemindersPanel';
 import { Button } from './Button';
+import { LegalLinks } from './LegalLinks';
 import type { AppUpdates } from '../services/useAppUpdates';
 import type { PushNotifications } from '../services/usePushNotifications';
 import { LanguagePicker } from './LanguagePicker';
@@ -319,6 +320,7 @@ export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLog
       </View>
       {!!message && <Text accessibilityRole="alert" testID="settings-message" style={[styles.hint, heading]}>{message}</Text>}
       <AppPanel updates={updates} theme={p} />
+      <LegalLinks theme={p} />
       <Text style={[styles.footer, { color: p.subtle }]}>{t('settings.footer')}</Text>
     </View>
   );

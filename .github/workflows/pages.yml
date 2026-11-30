@@ -29,6 +29,7 @@ jobs:
         env:
           TAO_WEB_BASE_PATH: ''
           TAO_SITE_URL: https://taoai.me
+          EXPO_PUBLIC_TAO_CONTACT_EMAIL: ${{ vars.TAO_CONTACT_EMAIL }}
           EXPO_PUBLIC_TAO_OIDC_ISSUER: ${{ vars.TAO_CLOUD_ISSUER }}
           EXPO_PUBLIC_TAO_OIDC_CLIENT_ID: ${{ vars.TAO_CLOUD_ISSUER != '' && 'tao-web' || '' }}
           EXPO_PUBLIC_TAO_API_URL: ${{ vars.TAO_CLOUD_API_URL }}

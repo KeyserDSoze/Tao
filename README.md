@@ -30,6 +30,7 @@ avvengono solo quando le confermi, e restano in un audit.
 | **Lingue** | 21 lingue (italiano, inglese, spagnolo, francese, tedesco, portoghese, russo, polacco, olandese, turco, indonesiano, vietnamita, cinese, giapponese, coreano, thai, hindi, bengalese, arabo, urdu, persiano), anche da destra a sinistra. La scelta resta solo nel browser; il piano del giorno è scritto nella stessa lingua ([ADR 0103](adr/0103-internationalization-21-languages.md), [docs/i18n.md](docs/i18n.md)). |
 | **Effetti** | Il saluto esce dal fumo, i pulsanti emergono e pulsano, il simbolo gira, inverte e si capovolge a caso. Solo sul web e mai con il movimento ridotto. |
 | **Demo** | La build statica su [GitHub Pages](https://taoai.me/) mostra la chat, la configurazione guidata e il deck con dati di esempio, senza backend e senza salvare nulla. |
+| **Privacy e termini** | Pagine vere, con indirizzi normali (senza `#`), nelle 21 lingue: [`/privacy`](https://taoai.me/privacy) e [`/terms`](https://taoai.me/terms), con la dichiarazione Limited Use richiesta da Google. Sono bozze scritte sul comportamento reale dell'app, non un parere legale: il titolare le rivede; l'indirizzo di contatto è la variabile GitHub `TAO_CONTACT_EMAIL` (senza, compare il tracker delle issue). |
 
 Non ancora disponibile (vedi [docs/roadmap.md](docs/roadmap.md)): uso vocale in cuffia con motore sul server, ping e
 notifiche, memoria giornaliera da CRM/transcript, flussi di business definiti da te, profilo di

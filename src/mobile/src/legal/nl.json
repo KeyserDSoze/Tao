@@ -1,0 +1,38 @@
+{
+  "privacy": {
+    "title": "Privacybeleid",
+    "intro": "Dit beleid legt uit wat Tao met je gegevens doet. Tao is een persoonlijke assistent die je werkdag ordent: hij leest je agenda, e-mail en taken alleen als je erom vraagt en schrijft pas nadat jij hebt bevestigd.",
+    "sections": [
+      ["Wie verantwoordelijk is", "Tao wordt beheerd door de persoon of organisatie die deze installatie (taoai.me) draait en die de verwerkingsverantwoordelijke is. De broncode van Tao is openbaar op github.com/KeyserDSoze/Tao."],
+      ["Wat we verwerken", "Je account (naam, e-mail en identificatie van je aanmelding met Google of Microsoft), je instellingen, de notities die je bewaart, je toestemmingen, je beslissingen over kaarten, je herinneringen en de meldingsabonnementen van je apparaten. Notities, herinneringen en abonnementen worden verzegeld (versleuteld) in de database opgeslagen."],
+      ["Gegevens van Google en Microsoft", "Als je een account koppelt, leest Tao op verzoek en alleen-lezen agenda-afspraken, ongelezen of belangrijke e-mail (afzender, onderwerp en een kort fragment), taken en Teams-chats, volgens de rechten die je per account geeft. Tao kopieert je mailbox of agenda niet. De enige schrijfactie is een taak als voltooid markeren, nadat je die ene actie hebt bevestigd. Tao verstuurt nooit berichten. Toegangstokens blijven verzegeld op de server en je kunt een account op elk moment loskoppelen."],
+      ["Google API Services User Data Policy", "Google-gegevens worden alleen gebruikt om je dag te tonen. Ze worden niet verkocht, niet voor reclame gebruikt en niet gebruikt om algemene AI-modellen te trainen."],
+      ["Optioneel AI-dagplan", "Alleen met een aparte toestemming stuurt Tao een geminimaliseerde samenvatting van je kaarten (titels en tijden, zonder adressen of links) naar het AI-model dat de beheerder heeft ingesteld, om een kort plan te schrijven. Het resultaat wordt getoond met het label AI; het wordt nooit uit zichzelf uitgevoerd en niet bewaard. De teksten van kaarten worden als onbetrouwbare invoer behandeld."],
+      ["Meldingen", "Herinneringen en meldingen zijn optioneel, met een eigen toestemming. Berichten reizen versleuteld naar je apparaat via de pushdienst van de maker van je browser (Google, Mozilla, Microsoft of Apple), die ziet dát er een bericht is maar niet wat erin staat."],
+      ["Waar en met wie", "Tao draait op Microsoft Azure in de Europese Unie (Noord-Europa). Aanmelden gaat via Google of Microsoft. We verkopen je gegevens niet en gebruiken geen advertentie- of analysetrackers. Gegevens worden alleen met deze aanbieders gedeeld, voor zover nodig voor de functies die je gebruikt."],
+      ["Beveiliging", "Persoonlijke inhoud en inloggegevens zijn in rust versleuteld, de gegevens van elke gebruiker zijn in de database afgescheiden en toegangstokens bereiken je browser nooit. Geen enkel systeem is volkomen veilig: laat het ons weten als je een probleem vindt."],
+      ["Bewaartermijn en jouw controle", "Notities verlopen 30 dagen na het bewaren. Bij Notities en privacy kun je op elk moment alles als JSON exporteren of al je gegevens wissen, en een account loskoppelen trekt de toegang bij de aanbieder in. Kopieën bij Google en Microsoft volgen hun eigen beleid."],
+      ["Jouw rechten", "Onder de AVG kun je je gegevens inzien, corrigeren, wissen en meenemen, bezwaar maken tegen verwerking of die beperken, elke toestemming op elk moment intrekken en een klacht indienen bij je gegevensbeschermingsautoriteit. Veel daarvan kun je zelf in de app doen; neem voor de rest contact met ons op."],
+      ["Cookies en opslag", "Tao plaatst geen trackingcookies. Je browser bewaart je taal, thema en voorkeuren en een offlinekopie van de app (niet je gegevens). Aanmeldtokens staan alleen in het geheugen."],
+      ["Kinderen", "Tao is niet bedoeld voor mensen onder de 16 jaar."],
+      ["Wijzigingen", "We kunnen dit beleid bijwerken; de datum hierboven toont de laatste versie."]
+    ]
+  },
+  "terms": {
+    "title": "Gebruiksvoorwaarden",
+    "intro": "Door Tao te gebruiken ga je akkoord met deze voorwaarden.",
+    "sections": [
+      ["De dienst", "Tao helpt je je werkdag te ordenen. Hij wordt aangeboden als demonstratie en kan op elk moment veranderen, onderbroken of gereset worden."],
+      ["Je account", "Je meldt je aan met Google of Microsoft. Je bent verantwoordelijk voor je account, voor wat je met Tao doet en ervoor dat je de gegevens die je koppelt of bewaart mag gebruiken."],
+      ["Gekoppelde accounts", "Je koppelt werkaccounts op eigen initiatief en binnen de voorwaarden van die aanbieders. Tao leest alleen wat je toestaat en handelt alleen na je bevestiging. Je kunt ze op elk moment loskoppelen."],
+      ["AI en meldingen", "AI-suggesties kunnen onjuist zijn: jij beslist wat je ermee doet. Tao handelt nooit namens jou zonder je bevestiging. Meldingen kunnen te laat of helemaal niet aankomen."],
+      ["Toegestaan gebruik", "Misbruik Tao niet: geen pogingen om het te kraken of te overbelasten, geen onwettig gebruik en geen verwerking van gegevens van anderen zonder daartoe gerechtigd te zijn."],
+      ["Beschikbaarheid", "We streven naar een betrouwbare dienst maar garanderen die niet. Functies kunnen veranderen en toegang kan bij misbruik worden opgeschort."],
+      ["Geen garantie, beperkte aansprakelijkheid", "Tao wordt geleverd \"zoals het is\", zonder garanties. Voor zover de wet het toestaat, is de beheerder niet aansprakelijk voor indirecte schade of verloren gegevens; je dwingende consumentenrechten blijven onverlet. Bewaar zelf een kopie van wat belangrijk is."],
+      ["Beëindiging", "Je kunt op elk moment stoppen en je gegevens in de app wissen. Toegang kan bij ernstige overtredingen worden beëindigd of opgeschort."],
+      ["Open source", "De broncode van Tao is openbaar op GitHub onder een eigen licentie, die de code regelt; deze voorwaarden regelen het gebruik van deze dienst."],
+      ["Recht en contact", "Deze voorwaarden volgen het recht dat geldt waar de beheerder is gevestigd, zonder je dwingende consumentenrechten aan te tasten."]
+    ]
+  },
+  "ui": ["Laatst bijgewerkt", "Terug naar Tao", "Privacybeleid", "Gebruiksvoorwaarden", "Contact"]
+}

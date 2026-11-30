@@ -1,0 +1,38 @@
+{
+  "privacy": {
+    "title": "Gizlilik politikası",
+    "intro": "Bu politika, Tao'nun verilerinle ne yaptığını açıklar. Tao, iş gününü düzenleyen kişisel bir asistandır: takvimini, postanı ve görevlerini yalnızca sen istediğinde okur, yalnızca sen onayladıktan sonra yazar.",
+    "sections": [
+      ["Kim sorumlu", "Tao, bu kurulumu (taoai.me) çalıştıran kişi veya kuruluş tarafından işletilir; veri sorumlusu odur. Tao'nun kaynak kodu github.com/KeyserDSoze/Tao adresinde herkese açıktır."],
+      ["Neleri işleriz", "Hesabını (adın, e-postan ve Google veya Microsoft ile girişinden gelen tanımlayıcı), ayarlarını, kaydettiğin notları, onaylarını, kartlara verdiğin kararları, hatırlatmalarını ve cihazlarının bildirim aboneliklerini. Notlar, hatırlatmalar ve abonelikler veritabanında mühürlü (şifreli) saklanır."],
+      ["Google ve Microsoft verileri", "Bir hesap bağladığında Tao, her hesap için verdiğin izinlere göre, istek üzerine ve salt okunur olarak takvim etkinliklerini, okunmamış veya önemli e-postaları (gönderen, konu ve kısa bir özet), görevleri ve Teams sohbetlerini okur. Tao posta kutunu veya takvimini kopyalamaz. Tek yazma işlemi, o tek eylemi onaylamandan sonra bir görevi tamamlandı olarak işaretlemektir. Tao asla mesaj göndermez. Erişim belirteçleri sunucuda mühürlü kalır ve bir hesabın bağlantısını istediğin zaman kesebilirsin."],
+      ["Google API Services User Data Policy", "Google verileri yalnızca sana gününü göstermek için kullanılır. Satılmaz, reklam için kullanılmaz ve genel yapay zekâ modellerini eğitmek için kullanılmaz."],
+      ["İsteğe bağlı yapay zekâ gün planı", "Yalnızca ayrı bir onay verirsen Tao, kısa bir plan yazması için kartlarının en aza indirilmiş bir özetini (başlıklar ve saatler, adres ve bağlantı olmadan) işletmecinin yapılandırdığı yapay zekâ modeline gönderir. Sonuç sana YZ etiketiyle gösterilir; kendi kendine asla yürütülmez ve saklanmaz. Kart metinleri güvenilmeyen girdi sayılır."],
+      ["Bildirimler", "Hatırlatmalar ve bildirimler isteğe bağlıdır ve ayrı bir onayı vardır. Mesajlar, tarayıcı üreticisinin (Google, Mozilla, Microsoft veya Apple) push hizmeti üzerinden cihazına şifreli ulaşır; bu hizmet bir mesajın var olduğunu görür ama içeriğini görmez."],
+      ["Nerede ve kimlerle", "Tao, Avrupa Birliği'ndeki (Kuzey Avrupa) Microsoft Azure üzerinde çalışır. Giriş Google veya Microsoft ile yapılır. Verilerini satmayız, reklam veya analiz izleyicileri kullanmayız. Veriler yalnızca bu sağlayıcılarla, kullandığın işlevler için gerektiği kadar paylaşılır."],
+      ["Güvenlik", "Kişisel içerik ve kimlik bilgileri durağan halde şifrelidir, her kullanıcının verisi veritabanında ayrıdır ve erişim belirteçleri tarayıcına asla ulaşmaz. Hiçbir sistem tamamen güvenli değildir: bir sorun bulursan bize bildir."],
+      ["Saklama ve senin kontrolün", "Notlar kaydedildikten 30 gün sonra sona erer. Notlar ve gizlilik bölümünde istediğin zaman her şeyi JSON olarak dışa aktarabilir veya tüm verilerini silebilirsin; bir hesabın bağlantısını kesmek, sağlayıcıdaki erişimini iptal eder. Google ve Microsoft'taki kopyalar kendi politikalarına tabidir."],
+      ["Hakların", "KVKK ve GDPR kapsamında verilerine erişebilir, düzeltebilir, silebilir ve taşıyabilir, işlenmesine itiraz edebilir veya sınırlandırabilir, her onayı istediğin zaman geri çekebilir ve veri koruma otoritene şikâyette bulunabilirsin. Çoğunu uygulamada kendin yapabilirsin; geri kalanı için bize ulaş."],
+      ["Çerezler ve depolama", "Tao izleme çerezi kullanmaz. Tarayıcın dilini, temanı ve tercihlerini ve uygulamanın çevrimdışı bir kopyasını (verilerini değil) saklar. Giriş belirteçleri yalnızca bellekte tutulur."],
+      ["Çocuklar", "Tao, 16 yaşın altındaki kişilere yönelik değildir."],
+      ["Değişiklikler", "Bu politikayı güncelleyebiliriz; yukarıdaki tarih en son sürümü gösterir."]
+    ]
+  },
+  "terms": {
+    "title": "Hizmet şartları",
+    "intro": "Tao'yu kullanarak bu şartları kabul edersin.",
+    "sections": [
+      ["Hizmet", "Tao, iş gününü düzenlemene yardım eder. Bir gösterim olarak sunulur ve istediği zaman değişebilir, kesintiye uğrayabilir veya sıfırlanabilir."],
+      ["Hesabın", "Google veya Microsoft ile giriş yaparsın. Hesabından, Tao ile yaptıklarından ve bağladığın ya da kaydettiğin verileri kullanma hakkına sahip olmandan sen sorumlusun."],
+      ["Bağlı hesaplar", "İş hesaplarını kendi inisiyatifinle ve o sağlayıcıların şartları dahilinde bağlarsın. Tao yalnızca izin verdiğini okur ve yalnızca onayından sonra eyleme geçer. Bağlantıları istediğin zaman kesebilirsin."],
+      ["Yapay zekâ ve bildirimler", "Yapay zekâ önerileri yanlış olabilir: onlarla ne yapacağına sen karar verirsin. Tao, onayın olmadan asla senin adına işlem yapmaz. Bildirimler geç gelebilir veya hiç gelmeyebilir."],
+      ["Kabul edilebilir kullanım", "Tao'yu kötüye kullanma: onu kırmaya veya aşırı yüklemeye çalışma, yasa dışı kullanma ve başkalarının verilerini hakkın olmadan işleme."],
+      ["Erişilebilirlik", "Güvenilir bir hizmet hedefleriz ancak bunu garanti etmeyiz. İşlevler değişebilir ve kötüye kullanım halinde erişim askıya alınabilir."],
+      ["Garanti yok, sınırlı sorumluluk", "Tao \"olduğu gibi\", garanti verilmeksizin sunulur. Yasaların izin verdiği ölçüde işletmeci dolaylı zararlardan veya kayıp verilerden sorumlu değildir; emredici tüketici haklarına dokunulmaz. Önemli olan her şeyin kendi kopyasını sakla."],
+      ["Sona erme", "İstediğin zaman bırakabilir ve verilerini uygulamadan silebilirsin. Ciddi ihlallerde erişim sonlandırılabilir veya askıya alınabilir."],
+      ["Açık kaynak", "Tao'nun kaynak kodu GitHub'da kendi lisansıyla herkese açıktır; lisans kodu, bu şartlar ise bu hizmetin kullanımını düzenler."],
+      ["Hukuk ve iletişim", "Bu şartlar, emredici tüketici haklarına zarar vermeksizin işletmecinin bulunduğu yerde geçerli hukuka tabidir."]
+    ]
+  },
+  "ui": ["Son güncelleme", "Tao'ya dön", "Gizlilik politikası", "Hizmet şartları", "İletişim"]
+}

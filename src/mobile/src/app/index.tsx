@@ -17,6 +17,7 @@ import { filterLoadedByText } from '../services/timelineTextFilter';
 import { ChatHome } from '../components/ChatHome';
 import { SettingsPanel } from '../components/SettingsPanel';
 import { UpdateBanner } from '../components/UpdateBanner';
+import { LegalLinks } from '../components/LegalLinks';
 import { NotificationInvite } from '../components/NotificationInvite';
 import { usePushNotifications } from '../services/usePushNotifications';
 import { useAppUpdates } from '../services/useAppUpdates';
@@ -587,6 +588,7 @@ export default function Home() {
           onOpenSettings={() => setView(canSettings ? 'settings' : 'memory')} setupRequest={setupRequest}
           voice={voice} onRoutes={setAiRoutes} still={still} compact={compact} />
       </View>
+      {activeView === 'chat' && <LegalLinks theme={p} />}
       {activeView === 'settings' && (
         <ScrollView style={styles.fill} contentContainerStyle={[styles.sheet, { paddingHorizontal: compact ? 14 : 22 }]}>
           <SettingsPanel api={signedIn ? apiRef.current : null} theme={p}

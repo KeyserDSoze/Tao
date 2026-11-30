@@ -1,0 +1,38 @@
+{
+  "privacy": {
+    "title": "Chính sách quyền riêng tư",
+    "intro": "Chính sách này giải thích Tao làm gì với dữ liệu của bạn. Tao là trợ lý cá nhân sắp xếp ngày làm việc của bạn: chỉ đọc lịch, thư và công việc khi bạn yêu cầu, và chỉ ghi sau khi bạn xác nhận.",
+    "sections": [
+      ["Ai chịu trách nhiệm", "Tao do cá nhân hoặc tổ chức vận hành bản cài đặt này (taoai.me) điều hành, và là bên kiểm soát dữ liệu. Mã nguồn của Tao công khai tại github.com/KeyserDSoze/Tao."],
+      ["Chúng tôi xử lý gì", "Tài khoản của bạn (tên, e-mail và mã định danh từ lần đăng nhập bằng Google hoặc Microsoft), cài đặt, ghi chú bạn lưu, các sự đồng ý, quyết định của bạn trên thẻ, lời nhắc và các đăng ký thông báo của thiết bị. Ghi chú, lời nhắc và đăng ký được lưu niêm phong (mã hóa) trong cơ sở dữ liệu."],
+      ["Dữ liệu từ Google và Microsoft", "Khi bạn kết nối một tài khoản, Tao đọc theo yêu cầu và chỉ đọc: sự kiện lịch, thư chưa đọc hoặc quan trọng (người gửi, tiêu đề và đoạn trích ngắn), công việc và trò chuyện Teams, theo quyền bạn cấp cho từng tài khoản. Tao không sao chép hộp thư hay lịch của bạn. Thao tác ghi duy nhất là đánh dấu một công việc là hoàn thành, sau khi bạn xác nhận riêng hành động đó. Tao không bao giờ gửi tin nhắn. Mã truy cập luôn được niêm phong trên máy chủ và bạn có thể ngắt kết nối tài khoản bất cứ lúc nào."],
+      ["Google API Services User Data Policy", "Dữ liệu Google chỉ dùng để hiển thị ngày của bạn. Không bán, không dùng cho quảng cáo và không dùng để huấn luyện các mô hình AI chung."],
+      ["Kế hoạch trong ngày bằng AI (tùy chọn)", "Chỉ khi bạn đồng ý riêng, Tao gửi bản tóm tắt đã rút gọn các thẻ của bạn (tiêu đề và giờ, không có địa chỉ hay liên kết) tới mô hình AI do nhà vận hành cấu hình để viết một kế hoạch ngắn. Kết quả hiển thị với nhãn AI; không bao giờ tự thực thi và không được lưu. Nội dung thẻ được coi là đầu vào không đáng tin."],
+      ["Thông báo", "Lời nhắc và thông báo là tùy chọn, có sự đồng ý riêng. Tin nhắn đi tới thiết bị của bạn ở dạng mã hóa qua dịch vụ push của nhà sản xuất trình duyệt (Google, Mozilla, Microsoft hoặc Apple), nơi chỉ thấy có tin nhắn chứ không thấy nội dung."],
+      ["Ở đâu và với ai", "Tao chạy trên Microsoft Azure tại Liên minh châu Âu (Bắc Âu). Đăng nhập dùng Google hoặc Microsoft. Chúng tôi không bán dữ liệu của bạn và không dùng trình theo dõi quảng cáo hay phân tích. Dữ liệu chỉ được chia sẻ với các nhà cung cấp này, trong phạm vi cần cho các tính năng bạn dùng."],
+      ["Bảo mật", "Nội dung cá nhân và thông tin xác thực được mã hóa khi lưu trữ, dữ liệu mỗi người dùng được cách ly trong cơ sở dữ liệu và mã truy cập không bao giờ tới trình duyệt của bạn. Không hệ thống nào an toàn tuyệt đối: hãy báo cho chúng tôi nếu bạn thấy vấn đề."],
+      ["Lưu giữ và quyền kiểm soát của bạn", "Ghi chú hết hạn sau 30 ngày kể từ khi lưu. Trong Ghi chú và quyền riêng tư, bạn có thể xuất mọi thứ ra JSON hoặc xóa toàn bộ dữ liệu bất cứ lúc nào, và ngắt kết nối tài khoản sẽ thu hồi quyền truy cập tại nhà cung cấp. Bản sao tại Google và Microsoft tuân theo chính sách của họ."],
+      ["Quyền của bạn", "Theo GDPR, bạn có thể truy cập, chỉnh sửa, xóa và di chuyển dữ liệu, phản đối hoặc hạn chế việc xử lý, rút lại mọi sự đồng ý bất cứ lúc nào và khiếu nại với cơ quan bảo vệ dữ liệu. Phần lớn bạn tự làm được trong ứng dụng; phần còn lại hãy liên hệ chúng tôi."],
+      ["Cookie và lưu trữ", "Tao không đặt cookie theo dõi. Trình duyệt lưu ngôn ngữ, giao diện, tùy chọn và bản sao ngoại tuyến của ứng dụng (không phải dữ liệu của bạn). Mã đăng nhập chỉ nằm trong bộ nhớ."],
+      ["Trẻ em", "Tao không dành cho người dưới 16 tuổi."],
+      ["Thay đổi", "Chúng tôi có thể cập nhật chính sách này; ngày ở trên cho biết phiên bản mới nhất."]
+    ]
+  },
+  "terms": {
+    "title": "Điều khoản dịch vụ",
+    "intro": "Khi dùng Tao, bạn đồng ý với các điều khoản này.",
+    "sections": [
+      ["Dịch vụ", "Tao giúp bạn sắp xếp ngày làm việc. Dịch vụ được cung cấp dưới dạng bản trình diễn và có thể thay đổi, gián đoạn hoặc bị đặt lại bất cứ lúc nào."],
+      ["Tài khoản của bạn", "Bạn đăng nhập bằng Google hoặc Microsoft. Bạn chịu trách nhiệm về tài khoản, về những gì bạn làm với Tao và về quyền sử dụng dữ liệu bạn kết nối hoặc lưu."],
+      ["Tài khoản được kết nối", "Bạn tự chủ động kết nối tài khoản công việc và tuân theo điều khoản của các nhà cung cấp đó. Tao chỉ đọc những gì bạn cho phép và chỉ hành động sau khi bạn xác nhận. Bạn có thể ngắt kết nối bất cứ lúc nào."],
+      ["AI và thông báo", "Gợi ý của AI có thể sai: bạn quyết định làm gì với chúng. Tao không bao giờ hành động thay bạn khi chưa có xác nhận. Thông báo có thể đến muộn hoặc không đến."],
+      ["Sử dụng chấp nhận được", "Đừng lạm dụng Tao: không cố phá hoặc làm quá tải, không dùng trái pháp luật và không xử lý dữ liệu của người khác khi không có quyền."],
+      ["Tính khả dụng", "Chúng tôi hướng tới dịch vụ đáng tin cậy nhưng không bảo đảm. Tính năng có thể thay đổi và quyền truy cập có thể bị tạm ngừng nếu có lạm dụng."],
+      ["Không bảo hành, trách nhiệm hạn chế", "Tao được cung cấp \"nguyên trạng\", không bảo hành. Trong phạm vi pháp luật cho phép, nhà vận hành không chịu trách nhiệm về thiệt hại gián tiếp hay dữ liệu bị mất; quyền bắt buộc của người tiêu dùng không bị ảnh hưởng. Hãy giữ bản sao riêng của những gì quan trọng."],
+      ["Chấm dứt", "Bạn có thể dừng bất cứ lúc nào và xóa dữ liệu khỏi ứng dụng. Quyền truy cập có thể bị chấm dứt hoặc tạm ngừng khi vi phạm nghiêm trọng."],
+      ["Mã nguồn mở", "Mã nguồn Tao công khai trên GitHub với giấy phép riêng, điều chỉnh phần mã; các điều khoản này điều chỉnh việc dùng dịch vụ."],
+      ["Luật và liên hệ", "Các điều khoản này theo luật áp dụng tại nơi nhà vận hành đặt trụ sở, không ảnh hưởng đến quyền bắt buộc của người tiêu dùng."]
+    ]
+  },
+  "ui": ["Cập nhật lần cuối", "Quay lại Tao", "Chính sách quyền riêng tư", "Điều khoản dịch vụ", "Liên hệ"]
+}

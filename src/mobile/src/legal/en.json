@@ -1,0 +1,38 @@
+{
+  "privacy": {
+    "title": "Privacy policy",
+    "intro": "This policy explains what Tao does with your data. Tao is a personal assistant that sorts your working day: it reads your calendar, mail and tasks only when you ask, and writes only after you confirm.",
+    "sections": [
+      ["Who is responsible", "Tao is operated by the person or organisation that runs this installation (taoai.me), who is the data controller. Tao's source code is public at github.com/KeyserDSoze/Tao."],
+      ["What we handle", "Your account (name, e-mail and identifier from your Google or Microsoft sign-in), your settings, the notes you save, your consents, your decisions on cards, your reminders and the notification subscriptions of your devices. Notes, reminders and subscriptions are stored sealed (encrypted) in the database."],
+      ["Data from Google and Microsoft", "When you connect an account, Tao reads, on demand and read-only, calendar events, unread or important mail (sender, subject and a short snippet), tasks and Teams chats, according to the permissions you grant for each account. Tao does not copy your mailbox or calendar. The only write is marking a task as completed, after you confirm that single action. Tao never sends messages. Access tokens stay on the server, sealed, and you can disconnect an account at any time."],
+      ["Google API Services User Data Policy", "Google data is used only to show you your day. It is not sold, not used for advertising and not used to train general AI models."],
+      ["Optional AI day plan", "Only if you give a separate consent, Tao sends a minimised summary of your cards (titles and times, without addresses or links) to the AI model configured by the operator, to write a short plan. The result is shown to you labelled as AI; it is never executed on its own and not stored. The texts of cards are treated as untrusted input."],
+      ["Notifications", "Reminders and notifications are opt-in, with their own consent. Messages travel encrypted to your device through the push service of your browser vendor (Google, Mozilla, Microsoft or Apple), which can see that a message exists but not its content."],
+      ["Where and with whom", "Tao runs on Microsoft Azure in the European Union (North Europe). Sign-in uses Google or Microsoft. We do not sell your data and use no advertising or analytics trackers. Data is shared only with these providers, as needed to run the features you use."],
+      ["Security", "Personal content and credentials are encrypted at rest, each user's data is isolated in the database, and access tokens never reach your browser. No system is perfectly secure: tell us if you find a problem."],
+      ["Retention and your control", "Notes expire 30 days after you save them. In Notes and privacy you can export everything as JSON or erase all your data at any time, and disconnecting an account revokes its access at the provider. Copies held by Google and Microsoft follow their own policies."],
+      ["Your rights", "Under the GDPR you may access, correct, erase and port your data, object to or restrict its processing, withdraw any consent at any time and lodge a complaint with your data protection authority. You can do most of this yourself in the app; for the rest, contact us."],
+      ["Cookies and storage", "Tao sets no tracking cookies. Your browser keeps your language, theme and preferences and an offline copy of the app (not your data). Sign-in tokens are kept in memory only."],
+      ["Children", "Tao is not intended for people under 16."],
+      ["Changes", "We may update this policy; the date above shows the latest version."]
+    ]
+  },
+  "terms": {
+    "title": "Terms of service",
+    "intro": "By using Tao you agree to these terms.",
+    "sections": [
+      ["The service", "Tao helps you sort your working day. It is provided as a demonstration and may change, be interrupted or be reset at any time."],
+      ["Your account", "You sign in with Google or Microsoft. You are responsible for your account, for what you do with Tao and for having the right to use the data you connect or save."],
+      ["Connected accounts", "You connect work accounts on your own initiative and within the terms of those providers. Tao reads only what you allow and acts only after your confirmation. You can disconnect at any time."],
+      ["AI and notifications", "AI suggestions can be wrong: you decide what to do with them. Tao never acts on your behalf without your confirmation. Notifications may arrive late or not at all."],
+      ["Acceptable use", "Do not misuse Tao: no attempts to break or overload it, no unlawful use, and no processing of other people's data without the right to do so."],
+      ["Availability", "We aim for a reliable service but do not guarantee it. Features may change, and access may be suspended in case of abuse."],
+      ["No warranty, limited liability", "Tao is provided \"as is\" without warranties. To the extent allowed by law, the operator is not liable for indirect damages or lost data; your mandatory consumer rights are not affected. Keep your own copy of anything important."],
+      ["Ending", "You can stop at any time and erase your data from the app. Access may be ended or suspended for serious violations."],
+      ["Open source", "Tao's source code is public on GitHub under its own licence, which governs the code; these terms govern the use of this service."],
+      ["Law and contact", "These terms follow the laws applicable where the operator is based, without affecting your mandatory consumer rights."]
+    ]
+  },
+  "ui": ["Last updated", "Back to Tao", "Privacy policy", "Terms of service", "Contact"]
+}

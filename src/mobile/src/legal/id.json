@@ -1,0 +1,38 @@
+{
+  "privacy": {
+    "title": "Kebijakan privasi",
+    "intro": "Kebijakan ini menjelaskan apa yang dilakukan Tao dengan datamu. Tao adalah asisten pribadi yang merapikan hari kerjamu: ia membaca kalender, surel, dan tugasmu hanya saat kamu memintanya, dan menulis hanya setelah kamu mengonfirmasi.",
+    "sections": [
+      ["Siapa yang bertanggung jawab", "Tao dijalankan oleh orang atau organisasi yang mengoperasikan instalasi ini (taoai.me), yang menjadi pengendali data. Kode sumber Tao terbuka di github.com/KeyserDSoze/Tao."],
+      ["Apa yang kami proses", "Akunmu (nama, surel, dan pengenal dari masuk dengan Google atau Microsoft), pengaturan, catatan yang kamu simpan, persetujuanmu, keputusanmu pada kartu, pengingat, dan langganan notifikasi perangkatmu. Catatan, pengingat, dan langganan disimpan tersegel (terenkripsi) di basis data."],
+      ["Data dari Google dan Microsoft", "Saat kamu menghubungkan akun, Tao membaca, atas permintaan dan hanya-baca, acara kalender, surel belum dibaca atau penting (pengirim, subjek, dan cuplikan singkat), tugas, dan obrolan Teams, sesuai izin yang kamu berikan untuk tiap akun. Tao tidak menyalin kotak surat atau kalendermu. Satu-satunya penulisan adalah menandai tugas selesai, setelah kamu mengonfirmasi tindakan itu. Tao tidak pernah mengirim pesan. Token akses tetap tersegel di server dan kamu dapat memutuskan akun kapan saja."],
+      ["Google API Services User Data Policy", "Data Google hanya dipakai untuk menampilkan harimu. Data itu tidak dijual, tidak dipakai untuk iklan, dan tidak dipakai untuk melatih model AI umum."],
+      ["Rencana hari dengan AI (opsional)", "Hanya jika kamu memberi persetujuan terpisah, Tao mengirim ringkasan minimal kartumu (judul dan waktu, tanpa alamat atau tautan) ke model AI yang dikonfigurasi operator, untuk menulis rencana singkat. Hasilnya ditampilkan dengan label AI; tidak pernah dijalankan sendiri dan tidak disimpan. Teks kartu diperlakukan sebagai masukan yang tidak tepercaya."],
+      ["Notifikasi", "Pengingat dan notifikasi bersifat opsional, dengan persetujuan tersendiri. Pesan dikirim terenkripsi ke perangkatmu melalui layanan push pembuat peramban (Google, Mozilla, Microsoft, atau Apple), yang melihat adanya pesan tetapi tidak isinya."],
+      ["Di mana dan dengan siapa", "Tao berjalan di Microsoft Azure di Uni Eropa (Eropa Utara). Masuk memakai Google atau Microsoft. Kami tidak menjual datamu dan tidak memakai pelacak iklan atau analitik. Data hanya dibagikan dengan penyedia ini, sebatas yang diperlukan untuk fitur yang kamu pakai."],
+      ["Keamanan", "Konten pribadi dan kredensial dienkripsi saat disimpan, data tiap pengguna diisolasi di basis data, dan token akses tidak pernah sampai ke peramban. Tidak ada sistem yang sepenuhnya aman: beri tahu kami jika menemukan masalah."],
+      ["Retensi dan kendalimu", "Catatan kedaluwarsa 30 hari setelah disimpan. Di Catatan dan privasi, kamu dapat mengekspor semuanya sebagai JSON atau menghapus semua datamu kapan saja, dan memutus akun mencabut aksesnya di penyedia. Salinan di Google dan Microsoft mengikuti kebijakan mereka sendiri."],
+      ["Hakmu", "Berdasarkan GDPR, kamu dapat mengakses, memperbaiki, menghapus, dan memindahkan datamu, menolak atau membatasi pemrosesannya, menarik persetujuan kapan saja, dan mengajukan keluhan ke otoritas perlindungan data. Sebagian besar dapat kamu lakukan sendiri di aplikasi; untuk sisanya, hubungi kami."],
+      ["Cookie dan penyimpanan", "Tao tidak memasang cookie pelacak. Perambanmu menyimpan bahasa, tema, dan preferensi serta salinan offline aplikasi (bukan datamu). Token masuk hanya disimpan di memori."],
+      ["Anak-anak", "Tao tidak ditujukan untuk orang di bawah 16 tahun."],
+      ["Perubahan", "Kami dapat memperbarui kebijakan ini; tanggal di atas menunjukkan versi terbaru."]
+    ]
+  },
+  "terms": {
+    "title": "Ketentuan layanan",
+    "intro": "Dengan memakai Tao, kamu menyetujui ketentuan ini.",
+    "sections": [
+      ["Layanan", "Tao membantumu merapikan hari kerja. Layanan ini disediakan sebagai demonstrasi dan dapat berubah, terhenti, atau direset kapan saja."],
+      ["Akunmu", "Kamu masuk dengan Google atau Microsoft. Kamu bertanggung jawab atas akunmu, atas apa yang kamu lakukan dengan Tao, dan atas hakmu menggunakan data yang kamu hubungkan atau simpan."],
+      ["Akun yang terhubung", "Kamu menghubungkan akun kerja atas inisiatif sendiri dan sesuai ketentuan penyedia tersebut. Tao hanya membaca yang kamu izinkan dan bertindak hanya setelah konfirmasimu. Kamu dapat memutusnya kapan saja."],
+      ["AI dan notifikasi", "Saran AI bisa keliru: kamu yang memutuskan apa yang dilakukan dengannya. Tao tidak pernah bertindak atas namamu tanpa konfirmasimu. Notifikasi bisa terlambat atau tidak datang."],
+      ["Penggunaan yang wajar", "Jangan menyalahgunakan Tao: tidak mencoba menjebol atau membebaninya secara berlebihan, tidak menggunakannya secara melanggar hukum, dan tidak memproses data orang lain tanpa hak."],
+      ["Ketersediaan", "Kami berupaya menyediakan layanan yang andal tetapi tidak menjaminnya. Fitur dapat berubah dan akses dapat ditangguhkan jika terjadi penyalahgunaan."],
+      ["Tanpa jaminan, tanggung jawab terbatas", "Tao disediakan \"apa adanya\" tanpa jaminan. Sejauh diizinkan hukum, operator tidak bertanggung jawab atas kerugian tidak langsung atau data yang hilang; hak konsumen yang bersifat wajib tidak terpengaruh. Simpan salinanmu sendiri untuk hal penting."],
+      ["Pengakhiran", "Kamu dapat berhenti kapan saja dan menghapus datamu dari aplikasi. Akses dapat diakhiri atau ditangguhkan untuk pelanggaran serius."],
+      ["Sumber terbuka", "Kode sumber Tao terbuka di GitHub dengan lisensinya sendiri, yang mengatur kode; ketentuan ini mengatur penggunaan layanan ini."],
+      ["Hukum dan kontak", "Ketentuan ini tunduk pada hukum yang berlaku di tempat operator berkedudukan, tanpa mengurangi hak konsumen yang bersifat wajib."]
+    ]
+  },
+  "ui": ["Terakhir diperbarui", "Kembali ke Tao", "Kebijakan privasi", "Ketentuan layanan", "Kontak"]
+}
