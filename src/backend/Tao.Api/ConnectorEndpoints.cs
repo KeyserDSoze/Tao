@@ -21,6 +21,20 @@ public static class ApiIdentity
             return null;
         return (tenants[0], subjects[0]);
     }
+
+    /// <summary>
+    /// The client the validated token was issued to: its <c>azp</c>, else its <c>client_id</c> claim (a single value each),
+    /// reduced to a label for the access history; empty when the token names none. Never from the request.
+    /// </summary>
+    public static string ClientOf(ClaimsPrincipal principal)
+    {
+        foreach (var claim in new[] { "azp", "client_id" })
+        {
+            var values = principal.FindAll(claim).Select(c => c.Value).Where(v => v.Length > 0).ToArray();
+            if (values.Length == 1) return McpClientId.Normalize(values[0]);
+        }
+        return "";
+    }
 }
 
 public sealed record CompleteConnectorCommand(string? State, string? Code);

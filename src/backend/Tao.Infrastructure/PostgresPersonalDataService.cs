@@ -296,6 +296,32 @@ public sealed class PostgresPersonalDataService(NpgsqlDataSource db, IEnvelopeEn
         }
         writer.WriteEndArray();
 
+        // The history of what other AIs read through the MCP server: facts only, never a content.
+        writer.WritePropertyName("mcpAccessAudit");
+        writer.WriteStartArray();
+        await using (var command = Command(actor, tenantId, ownerSubject, """
+            SELECT id, occurred_at, tool, client_id, item_count, outcome, expires_at FROM mcp_access_audit
+            WHERE tenant_id = @tenant AND owner_sub = @owner ORDER BY occurred_at, id
+            """))
+        await using (var reader = await command.ExecuteReaderAsync(ct))
+        {
+            var rows = 0;
+            while (await reader.ReadAsync(ct))
+            {
+                writer.WriteStartObject();
+                writer.WriteString("id", reader.GetGuid(0));
+                writer.WriteString("occurredAt", reader.GetFieldValue<DateTimeOffset>(1));
+                writer.WriteString("tool", reader.GetString(2));
+                writer.WriteString("clientId", reader.GetString(3));
+                writer.WriteNumber("itemCount", reader.GetInt32(4));
+                writer.WriteString("outcome", reader.GetString(5));
+                writer.WriteString("expiresAt", reader.GetFieldValue<DateTimeOffset>(6));
+                writer.WriteEndObject();
+                if (++rows % 50 == 0) await writer.FlushAsync(ct);
+            }
+        }
+        writer.WriteEndArray();
+
         // The address of a subscription is a capability: only its host and the dates are exported, never the keys.
         writer.WritePropertyName("pushSubscriptions");
         writer.WriteStartArray();

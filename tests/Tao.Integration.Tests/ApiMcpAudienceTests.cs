@@ -91,6 +91,7 @@ public sealed class ApiMcpAudienceTests
             (HttpMethod.Get, "/api/v1/assistant", null),
             (HttpMethod.Get, "/api/v1/push/subscriptions", null),
             (HttpMethod.Get, "/api/v1/reminders", null),
+            (HttpMethod.Get, "/api/v1/privacy/mcp-access", null),
             (HttpMethod.Get, "/ready", null)
         })
         {

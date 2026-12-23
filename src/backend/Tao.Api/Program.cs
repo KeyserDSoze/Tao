@@ -196,7 +196,7 @@ builder.Services.AddScoped<IPersonalDataService, PostgresPersonalDataService>();
 builder.Services.AddTaoConnectors(builder.Configuration, builder.Environment);
 builder.Services.AddTaoAgents();
 builder.Services.AddTaoConversations();
-builder.Services.AddTaoMcp();
+builder.Services.AddTaoMcp(builder.Configuration);
 builder.Services.AddTaoPush(builder.Configuration);
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(
     new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower)));
@@ -401,6 +401,31 @@ privacy.MapGet("/export", (IPersonalDataService service, ClaimsPrincipal user,
         stream => service.WriteExportAsync(identity.Value.Tenant, identity.Value.Subject,
             stream, context.RequestAborted),
         "application/json", "tao-personal-data.json");
+});
+
+// Who read my data through the MCP server: the user's own history, newest first, keyset-paged. It needs the API token:
+// the MCP token (audience tao-mcp) is refused by the default policy, so a client cannot read what it left behind.
+privacy.MapGet("/mcp-access", async (McpAccessHistory history, ClaimsPrincipal user, int? limit, string? before,
+    CancellationToken ct) =>
+{
+    var identity = Identity(user);
+    if (identity is null) return Results.Forbid();
+    try
+    {
+        var page = await history.PageAsync(identity.Value.Tenant, identity.Value.Subject, limit, before, ct);
+        return Results.Ok(new
+        {
+            items = page.Items.Select(line => new
+            {
+                line.Id, occurredAt = line.At, line.Tool, line.ClientId, itemCount = line.Items, line.Outcome
+            }).ToArray(),
+            nextCursor = page.NextCursor
+        });
+    }
+    catch (ArgumentException)
+    {
+        return Results.BadRequest(new { error = "invalid_mcp_access_page" });
+    }
 });
 
 privacy.MapPost("/erase", async (EraseMyDataCommand input,

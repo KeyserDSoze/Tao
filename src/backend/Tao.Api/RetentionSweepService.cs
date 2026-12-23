@@ -64,6 +64,15 @@ public sealed class RetentionSweepService(
             }
             if (conversations > 0)
                 logger.LogInformation("Retention sweep removed {Count} stale conversations.", conversations);
+            var mcpAudit = 0;
+            for (var batch = 0; batch < MaxBatchesPerCycle; batch++)
+            {
+                var count = await repository.PurgeMcpAuditBatchAsync(BatchSize, ct);
+                mcpAudit += count;
+                if (count < BatchSize) break;
+            }
+            if (mcpAudit > 0)
+                logger.LogInformation("Retention sweep removed {Count} expired MCP access history lines.", mcpAudit);
             var notifications = await new PostgresReminderClaims(retentionDb).PurgeStaleAsync(BatchSize, ct);
             if (notifications > 0)
                 logger.LogInformation("Retention sweep removed {Count} stale reminders and push subscriptions.", notifications);

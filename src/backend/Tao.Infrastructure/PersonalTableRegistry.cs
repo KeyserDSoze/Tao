@@ -211,12 +211,16 @@ public static partial class PersonalTableRegistry
     private const int ConversationRetentionDays = ConversationRules.RetentionDays;
     private static readonly ConsentScope ConversationConsent =
         new(ConversationRules.ConsentSource, ConsentGrant.AssistantConversations);
+    private const string McpAudit = "McpAccessAuditTests.ExportListsTheUsersOwnAccessHistoryAndErasureRemovesIt";
+    private const string McpAuditRetention =
+        "McpAccessAuditTests.RetentionPurgesExpiredLinesAcrossActorsWithoutTableAccessAndHonoursTheConfiguredWindow";
 
     public const string PurgeExpiredMemories = "tao_purge_expired_memories(integer)";
     public const string PurgeExpiredWorkState = "tao_purge_expired_work_state(integer)";
     public const string PurgeStaleNotifications = "tao_purge_stale_notifications(integer)";
     public const string ClaimDueReminders = "tao_claim_due_reminders(integer, integer)";
     public const string PurgeStaleConversations = "tao_purge_stale_conversations(integer, integer)";
+    public const string PurgeExpiredMcpAudit = "tao_purge_expired_mcp_audit(integer)";
 
     /// <summary>
     /// Every actor-scoped table. The order is the erasure order: the consent register goes first, so that no write
@@ -296,7 +300,15 @@ public static partial class PersonalTableRegistry
             [new("sealed_text", SealingPurposes.ConversationMessage)],
             // A line is never edited: the application inserts and deletes it.
             TablePrivilege.Select | TablePrivilege.Insert | TablePrivilege.Delete,
-            erasedWhenRevoked: ConversationConsent)
+            erasedWhenRevoked: ConversationConsent),
+        // An audit: the API role adds and reads lines and deletes them only with the account (erasure); it never updates one.
+        new("mcp_access_audit",
+            TableExport.Full("mcpAccessAudit", McpAudit),
+            TableRetention.Purged(PurgeExpiredMcpAudit,
+                "180 days from the call by default (Mcp:AuditRetentionDays, 30 to 1095); tool, client, count and outcome only, never a content",
+                McpAuditRetention),
+            ErasureCount.WorkState, McpAudit,
+            runtimeGrant: TablePrivilege.Select | TablePrivilege.Insert | TablePrivilege.Delete)
     ];
 
     /// <summary>Tables that are in the schema but are not personal data.</summary>
@@ -320,7 +332,8 @@ public static partial class PersonalTableRegistry
         new(PurgeStaleNotifications, WorkerFunctionKind.Purge, ["reminders", "push_subscriptions"]),
         new(ClaimDueReminders, WorkerFunctionKind.Claim, ["reminders"]),
         // Only the conversations are named: the lines of an expired conversation are removed by the foreign key cascade.
-        new(PurgeStaleConversations, WorkerFunctionKind.Purge, ["conversations"])
+        new(PurgeStaleConversations, WorkerFunctionKind.Purge, ["conversations"]),
+        new(PurgeExpiredMcpAudit, WorkerFunctionKind.Purge, ["mcp_access_audit"])
     ];
 
     public static IReadOnlyList<string> PersonalTableNames { get; } = Personal.Select(t => t.Name).ToArray();

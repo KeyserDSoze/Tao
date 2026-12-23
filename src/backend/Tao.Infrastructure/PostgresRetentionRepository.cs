@@ -28,6 +28,10 @@ public sealed class PostgresRetentionRepository(NpgsqlDataSource workerDb)
             ("days", retentionDays));
     }
 
+    /// <summary>Lines of the MCP access history past their expiry (180 days by default).</summary>
+    public async Task<int> PurgeMcpAuditBatchAsync(int batchSize, CancellationToken ct) =>
+        await PurgeAsync("SELECT public.tao_purge_expired_mcp_audit(@batch)", batchSize, ct);
+
     private async Task<int> PurgeAsync(string sql, int batchSize, CancellationToken ct,
         (string Name, object Value)? extra = null)
     {

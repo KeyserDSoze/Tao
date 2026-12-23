@@ -1,13 +1,17 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Npgsql;
 using Tao.Application;
+using Tao.Infrastructure;
 
 namespace Tao.Api;
 
 /// <summary>
 /// Tao's MCP server (ADR 0112): Streamable HTTP, stateless, JSON replies only, POST only. The caller is always the
-/// validated bearer token's tenant and subject; the user's <c>mcp.access</c> consent is checked on every tool call.
+/// validated bearer token's tenant and subject, and the client is the one the token names; the user's <c>mcp.access</c> consent
+/// is checked on every tool call and every call is written to the user's access history. That history is read through
+/// <c>GET /api/v1/privacy/mcp-access</c> with the normal API token, never on this path.
 /// </summary>
 public static class McpEndpoints
 {
@@ -28,8 +32,13 @@ public static class McpEndpoints
         return audiences.Length > 0 && !audiences.Contains(apiAudience, StringComparer.Ordinal);
     }
 
-    public static IServiceCollection AddTaoMcp(this IServiceCollection services)
+    public static IServiceCollection AddTaoMcp(this IServiceCollection services, IConfiguration configuration)
     {
+        // The access history of the MCP server: how long a line is kept (Mcp:AuditRetentionDays, 30 to 1095, default 180).
+        services.AddSingleton(McpAccessAuditOptions.FromConfiguration(configuration["Mcp:AuditRetentionDays"]));
+        services.AddSingleton<IMcpAccessAudit>(sp => new PostgresMcpAccessAudit(
+            sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<McpAccessAuditOptions>()));
+        services.AddScoped<McpAccessHistory>();
         services.AddScoped<IMcpTool, GetTodayTool>();
         services.AddScoped<IMcpTool, GetRecapTool>();
         services.AddScoped<IMcpTool, ListConnectionsTool>();
@@ -65,7 +74,7 @@ public static class McpEndpoints
             {
                 if (document.RootElement.ValueKind != JsonValueKind.Object)
                     return Rpc(StatusCodes.Status400BadRequest, -32600, "invalid_request");
-                var reply = await server.HandleAsync(document.RootElement, new McpCaller(identity.Tenant, identity.Subject), ct);
+                var reply = await server.HandleAsync(document.RootElement, new McpCaller(identity.Tenant, identity.Subject, ApiIdentity.ClientOf(http.User)), ct);
                 return reply is null ? Results.Accepted() : Results.Content(reply.ToJsonString(), "application/json");
             }
         }).RequireAuthorization(Policy);
