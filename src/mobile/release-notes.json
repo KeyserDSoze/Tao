@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.6.0",
+    "date": "2026-12-23",
+    "notes": {
+      "en": [
+        "Conversations kept on your account: if you agree, our chat is saved encrypted, nothing goes to the model for this, you can delete it any time, and it is removed 90 days after the last line.",
+        "A new History view lists your saved conversations: open one to pick it up again, rename it, delete one or all of them, or start a new one.",
+        "You can turn the saving on or off in Settings; turning it off deletes everything saved, after a confirmation. The public demo never saves anything.",
+        "Changing the language no longer empties a chat that holds a saved conversation."
+      ],
+      "it": [
+        "Conversazioni conservate sul tuo account: se acconsenti, la chat si salva cifrata, per questo non va nulla al modello, puoi cancellarla quando vuoi e sparisce 90 giorni dopo l'ultima riga.",
+        "Una nuova vista Storico elenca le conversazioni salvate: aprine una per riprenderla, rinominala, cancellane una o tutte, oppure comincia una nuova.",
+        "Dalle impostazioni accendi o spegni il salvataggio; spegnerlo cancella tutto ciò che è salvato, dopo una conferma. La demo pubblica non salva mai nulla.",
+        "Cambiare lingua non svuota più una chat che contiene una conversazione salvata."
+      ]
+    }
+  },
+  {
     "version": "0.5.0",
     "date": "2026-12-23",
     "notes": {

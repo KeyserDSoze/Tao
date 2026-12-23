@@ -140,9 +140,10 @@ Checklist (il numero della migrazione segue l'ultima esistente):
 Expo SDK 58 + Expo Router, un'unica base di codice per web (export statico), iOS e Android.
 Modalità: **stessa origine** (gateway, `EXPO_PUBLIC_TAO_SAME_ORIGIN=true`), **cloud** con
 issuer/API espliciti, **demo** (Pages, nessun backend, deck sintetico, niente salvato).
-Tre viste: **chat** (`ChatHome`, la home; deck, piano del giorno e brainstorming compaiono come widget nella
+Quattro viste: **chat** (`ChatHome`, la home; deck, piano del giorno e brainstorming compaiono come widget nella
 chat), **impostazioni** (`SettingsPanel`, avatar in alto a destra: account, deleghe per account,
-`ConnectionsPanel`), **note e privacy** (timeline, consensi, export, cancellazione). La chat resta
+`ConnectionsPanel`, consenso alle conversazioni), **note e privacy** (timeline, consensi, export, cancellazione),
+**storico** (`HistoryPanel`). La chat resta
 montata mentre si cambia vista. Logica pura e testata con Vitest: `setupFlow.ts` (domande e
 risposte ammesse), `chatScript.ts` (parole chiave, saluto, spunti). Rotta `/connections/callback`
 per i popup OAuth.
@@ -153,8 +154,16 @@ per i popup OAuth.
   sessione** (`sessionEpoch.ts`): ogni flusso asincrono tiene un biglietto della sessione in cui è nato, e dopo logout,
   cambio utente o di lingua le sue scritture sono no-op (un booleano si rimette a `true` dal nuovo effetto e la risposta
   vecchia lo troverebbe vivo). Gli id restano monotoni anche dopo un reset (la voce legge solo righe più nuove).
-- **Viste e indirizzo** (`viewRouting.ts`, `useViewSelection.ts`): `?view=settings` e `?view=privacy` (la vista
-  *note e privacy*); la chat non ha parametro. L'indirizzo porta **solo** quel token: nessuna chiave di carta, id o dato
+- **Conversazioni persistite** ([conversations.md](conversations.md)): `conversations.ts` (DTO, lettori stretti, pulizia
+  del testo, limiti), `conversationSync.ts` (motore: coda ordinata, ripetizioni con verifica prima di riscrivere, ripresa,
+  epoch), `conversationRecorder.ts` (guarda lo store e accoda le righe salvabili; mappatura da e verso il server),
+  `conversationBoot.ts` (consensi → accensione → ripresa), `conversationHistory.ts` (elenco, paging, rinomina, cancella),
+  `conversationInvite.ts` e `conversationStatus.ts` (regole pure di invito e avvisi). Un motore per sessione di chat,
+  legato all'epoch dello store: cambiare conversazione, utente o lingua (se non c'è nulla da conservare) chiude il motore e
+  ne apre un altro. Solo con una sessione firmata: la demo non ne crea.
+- **Viste e indirizzo** (`viewRouting.ts`, `useViewSelection.ts`): `?view=settings`, `?view=privacy` (la vista
+  *note e privacy*) e `?view=history` (lo storico delle conversazioni, solo con una sessione; nella demo si torna alla
+  chat); la chat non ha parametro. L'indirizzo porta **solo** quel token: nessuna chiave di carta, id o dato
   personale; il resto della query si scarta. Si usano `history.pushState`/`replaceState` su `pathname + search`, quindi la
   base `/Tao` di Pages resta; il tasto indietro passa da una vista all'altra e la chat resta montata. Il primo stato è
   sempre «chat» (stessa idratazione dell'export statico) e `?view=` si legge in un effetto. Dopo il login OIDC il

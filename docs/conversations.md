@@ -90,6 +90,79 @@ osservabile). `provenance: 'user'` si accompagna a `role: 'user'`; le altre a `r
   memoria e lo dice.
 - Mai chiavi di carte, id di conversazione o testo nell'URL.
 
+### Realizzazione nell'app (v0.6.0)
+
+Dettagli di realizzazione dell'app (v0.6.0). Il contratto sopra non cambia; dove l'app lo applica in un modo preciso, è
+scritto qui.
+
+**Flusso**
+
+- Senza consenso l'app fa **una sola** richiesta, `GET /consents`, e non chiama mai `/conversations` (tranne le
+  cancellazioni dallo storico). Con il consenso attivo (`assistant.conversations`) accende il salvataggio e riprende
+  l'ultima conversazione (`GET /conversations?limit=1`, poi `GET /conversations/{id}` a pagine da 100, al massimo 6:
+  oltre, le righe più vecchie restano sul server e l'app lo dice).
+- Si salvano **solo le righe di testo**, una alla volta e in ordine. Il widget (mazzo, piano, esito della Stanza) non si
+  salva mai; non si salvano nemmeno le righe che l'app dice a ogni apertura (saluto, spunti del giorno, benvenuto, l'invito
+  stesso, gli avvisi sul salvataggio) né quelle rilette da una conversazione: all'apertura si rigenerano.
+- Mappatura: le parole dell'utente sono `role: 'user', provenance: 'user'` (in memoria l'app le marca `script`, perché
+  «non è output di un modello»: la convenzione resta nella chat e non esce dalla pagina); le righe di Tao sono
+  `role: 'assistant'` con `script`, `ai` o `agent` e l'`agentId` se c'è, con qualunque provenienza. Il verso inverso
+  (`lineFromStored`) riporta `user`→utente e le altre alla provenienza salvata; le righe rilette sono marcate `restored`:
+  non si risalvano, non si leggono ad alta voce e non si annunciano come nuove.
+- La conversazione si **crea alla prima riga dell'utente** (non alla prima riga in assoluto): se Tao parla da solo non resta
+  nulla. Le righe di Tao già accodate si salvano subito dopo, nell'ordine. Il titolo è la prima riga dell'utente pulita, al
+  massimo 80 unità UTF-16, con «…» e senza spezzare una coppia surrogata; su `invalid_title` si riprova senza titolo.
+- Il consenso si propone una volta, in chat, dopo il saluto: una riga di Tao (che dice «cifrate, niente al modello,
+  cancellabili» e i 90 giorni) e tre scelte (ora / più tardi / mai). «Mai» sta in `localStorage`
+  (`tao.conversations.invite`), «più tardi» in `sessionStorage`: è l'unica cosa che l'app scrive nel browser, e solo la
+  parola della risposta. La scadenza richiesta è di 89 giorni (il massimo del server è 90: un giorno di margine per un
+  orologio che corre) contro i 30 degli altri consensi. Revocare dalle impostazioni cancella tutto (due passi) e vale come
+  «mai».
+- Il cambio lingua non azzera la chat se tiene una conversazione salvata; se non c'è nulla da conservare, riparte nella
+  lingua nuova come prima.
+- Se il server risponde 403 `conversations_consent_required` l'app torna alla chat in memoria e lo dice (barra sopra il
+  campo di scrittura, senza «riprova»: è una scelta, non un guasto).
+
+**Testo di una riga** (prima di accodare)
+
+- `\r\n`, `\r`, U+2028 e U+2029 diventano `\n`; restano `\n`, `\t` e U+200C/U+200D. Si tolgono i caratteri di controllo,
+  lo zero-width space (U+200B), i segni bidi (U+061C, U+200E/F, U+202A–E, U+2066–9), i caratteri tag (U+E0000–E007F), il BOM,
+  l'uso privato e le surrogate spaiate, poi `trim`. Se non resta nulla la riga non si invia e non è un errore.
+- La lunghezza (4000) si conta in unità UTF-16, dopo la pulizia. Una riga più lunga **non si taglia**: non si salva e l'app
+  lo dice («alcune righe non sono state salvate»). Se il server rifiuta comunque (`invalid_message`) la riga non si riscrive
+  di nascosto: si salta, si conta e la coda prosegue.
+- L'`agentId` va nel JSON solo se è lo slug del contratto (`^[a-z][a-z0-9-]{1,40}$`); altrimenti si omette e la riga si
+  salva lo stesso.
+
+**Errori e ripetizioni**
+
+- Un guasto di rete o un 5xx si ripete 3 volte (pause di 0,5 s, 2 s, 6 s: 4 tentativi), poi il salvataggio si ferma, la
+  chat prosegue in memoria e una barra dice «non riesco a salvare» con «Riprova a salvare», che riparte dalla riga rimasta.
+  Dopo un 5xx o una mancata risposta l'app **legge la conversazione prima di riscrivere** (la riga potrebbe essere
+  arrivata): così non si duplica. Anche una creazione senza risposta si cerca prima di rifarla.
+- 404 `conversation_not_found` e 409 `conversation_full`: si apre una conversazione nuova (al massimo 2 volte per riga);
+  409 `conversation_limit`: la barra lo dice e porta allo storico per cancellarne; 401 o sessione cambiata: il motore finisce
+  in silenzio e non scrive mai per l'utente successivo.
+- `invalid_page` (400, limite o cursore non valido) è un errore di caricamento con una frase generica: il paging si ferma,
+  non si richiede all'infinito.
+- Una rinomina non sposta `updatedAt`: l'elenco non si riordina. Un titolo vuoto non si può inviare (l'app non lo
+  permette; il server risponde 400 `invalid_title`).
+
+**Storico** (`?view=history`, solo con una sessione)
+
+- Elenca (20 per pagina, «Mostra altre»), apre, rinomina, cancella una (con conferma) o tutte (con conferma) e avvia una
+  nuova. Titoli e testi sono testo semplice con `dir="auto"` e mai link; i titoli dentro una frase dell'app sono isolati
+  (FSI/PDI) per non riordinare le parole intorno. Stati: caricamento, spento (senza consenso, nessuna chiamata a
+  `/conversations`), vuoto, errore con «Riprova». Dice a chiare lettere che le conversazioni sono cifrate, non vanno al
+  modello e restano 90 giorni dall'ultima riga.
+- L'indirizzo porta solo il token `history`: mai un id di conversazione o testo. Nella demo `?view=history` non esiste e si
+  torna alla chat (replace).
+- Aprire, avviare una nuova, cancellare quella in corso o tutte, revocare il consenso: la chat cambia sessione (e svuota lo
+  schermo dove serve). Ciò che è ancora in coda ha fino a 2,5 s per essere salvato prima di lasciare la conversazione.
+
+**Demo (Pages)**: nessuna chiamata a `/conversations` né a `/consents`, nessun invito, nessuna voce dello storico, nessun
+interruttore nelle impostazioni, nessun `localStorage`/`sessionStorage` per la chat.
+
 ## Implementazione lato server
 
 Il contratto sopra non cambia; qui c'è come lo realizza il server (issue #281, ramo del lato server).
