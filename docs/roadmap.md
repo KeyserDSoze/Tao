@@ -32,6 +32,7 @@ GitHub non girano).
 | #239 Integrazioni | catalogo, server MCP (senza autenticazione, chiave, OAuth), API dirette e WhatsApp; «cosa posso allacciare?» in chat (ADR 0111, [studio](integrations.md)) |
 | #240 IdP e MCP di Tao | server MCP di sola lettura su `/api/v1/mcp` (consenso `mcp.access`), poi identity provider OpenIddict solo social che sostituisce Keycloak, DCR e consenso per client (ADR 0112) |
 | #248 App e promemoria | PWA installabile, versione e aggiornamenti con note di rilascio, promemoria come notifiche push (ADR 0113) |
+| #TBD Organizzazione di agenti | profilo della persona, stanze di agenti che brainstormano sugli eventi, Gemello calibrato, Organizzatore che propone la propria riorganizzazione; riallinea #227, #228, #229 ([ADR 0114](../adr/0114-agentic-organization.md), [idea](agentic-organization.md)) |
 
 ## R3 — Ovunque
 

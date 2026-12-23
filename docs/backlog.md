@@ -18,6 +18,10 @@ Fonte di verità: le issue GitHub. Gli epic della nuova fase Tao sono:
 | [#240](https://github.com/KeyserDSoze/Tao/issues/240) | Identity provider proprio (sostituisce Keycloak) e server MCP di Tao per altre AI ([ADR 0112](../adr/0112-own-identity-provider-and-mcp-server.md)) | R2 |
 | [#248](https://github.com/KeyserDSoze/Tao/issues/248) | App installabile, aggiornamenti e promemoria push ([ADR 0113](../adr/0113-installable-app-updates-and-push-reminders.md)) | R2 |
 
+Proposto, non ancora su GitHub: l'epic **Organizzazione di agenti** ([ADR 0114](../adr/0114-agentic-organization.md),
+[idea](agentic-organization.md), [bozze delle issue](agentic-backlog-drafts.md)) e la fase 0 che nasce dalla
+[review del 2026-12-23](review-2026-12.md). Riallinea #227, #228 e #229.
+
 Le issue della fase precedente ancora aperte (#1–#131) descrivono una piattaforma SaaS più ampia:
 restano come riferimento e vanno ricollegate a un epic Tao quando entrano in lavorazione. Quelle del
 filone disaster recovery e supply-chain sono state chiuse come *not planned* (ADR 0098).
