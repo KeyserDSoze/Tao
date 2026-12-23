@@ -4,8 +4,11 @@ using Tao.Domain;
 
 namespace Tao.Application;
 
-/// <summary>The signed-in user an MCP call runs for: tenant and subject come from the validated token only.</summary>
-public sealed record McpCaller(string Tenant, string Subject);
+/// <summary>
+/// The signed-in user an MCP call runs for: tenant and subject come from the validated token only, and so does the
+/// client identifier (the token's <c>azp</c> or <c>client_id</c>, empty when it carries none).
+/// </summary>
+public sealed record McpCaller(string Tenant, string Subject, string ClientId = "");
 
 public sealed record McpToolResult(string Text, JsonNode? Structured = null, bool IsError = false, int Items = 0);
 
@@ -22,9 +25,10 @@ public interface IMcpTool
 
 /// <summary>
 /// The Model Context Protocol (Streamable HTTP, no session) over JSON-RPC 2.0 (ADR 0112): initialize,
-/// ping, tools/list and tools/call. Nothing runs without the user's active <c>mcp.access</c> consent.
+/// ping, tools/list and tools/call. Nothing runs without the user's active <c>mcp.access</c> consent, and every call to a
+/// tool, refused or not, is written to the user's access history (<see cref="IMcpAccessAudit"/>) before the answer goes out.
 /// </summary>
-public sealed class McpServer(IEnumerable<IMcpTool> tools, IConsentGuard consent)
+public sealed class McpServer(IEnumerable<IMcpTool> tools, IConsentGuard consent, IMcpAccessAudit audit)
 {
     public const string ConsentSource = "mcp";
     public const int MaxTextLength = 60_000;
@@ -109,29 +113,55 @@ public sealed class McpServer(IEnumerable<IMcpTool> tools, IConsentGuard consent
             return Error(id, InvalidParams, "invalid_params");
         if (!_tools.TryGetValue(name.GetString()!, out var tool)) return Error(id, InvalidParams, "unknown_tool");
 
+        var client = McpClientId.Normalize(caller.ClientId);
         try
         {
             await consent.EnsureActiveAsync(caller.Tenant, caller.Subject, ConsentSource, ConsentGrant.McpAccess, ct);
         }
         catch (ConsentRequiredException)
         {
-            return Result(id, ToolReply(new McpToolResult(
+            return await RecordedAsync(id, caller, tool.Name, client, McpAccessOutcome.ConsentRequired, 0, new McpToolResult(
                 "consent_required: the user has not allowed external AI access to Tao. Ask them to turn on \"External AI access\" in Tao.",
-                null, true)));
+                null, true), ct);
         }
 
+        McpToolResult result;
         try
         {
-            return Result(id, ToolReply(await tool.CallAsync(arguments, caller, ct)));
+            result = await tool.CallAsync(arguments, caller, ct);
         }
         catch (ArgumentException e)
         {
-            return Result(id, ToolReply(new McpToolResult($"invalid_arguments: {e.Message}", null, true)));
+            return await RecordedAsync(id, caller, tool.Name, client, McpAccessOutcome.Error, 0,
+                new McpToolResult($"invalid_arguments: {e.Message}", null, true), ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return await RecordedAsync(id, caller, tool.Name, client, McpAccessOutcome.Error, 0,
+                new McpToolResult("tool_failed", null, true), ct);
+        }
+        return await RecordedAsync(id, caller, tool.Name, client,
+            result.IsError ? McpAccessOutcome.Error : McpAccessOutcome.Ok, result.IsError ? 0 : Math.Max(0, result.Items),
+            result, ct);
+    }
+
+    /// <summary>
+    /// One line in the user's access history for every call to a tool, before anything is handed back: a refusal, an error
+    /// and a success alike, and never with a content. An access that cannot be recorded does not happen: the answer is
+    /// withheld and the client only learns that the tool failed.
+    /// </summary>
+    private async Task<JsonObject> RecordedAsync(JsonNode? id, McpCaller caller, string tool, string client, string outcome,
+        int items, McpToolResult result, CancellationToken ct)
+    {
+        try
+        {
+            await audit.RecordAsync(caller.Tenant, caller.Subject, tool, client, items, outcome, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             return Result(id, ToolReply(new McpToolResult("tool_failed", null, true)));
         }
+        return Result(id, ToolReply(result));
     }
 
     private static JsonObject ToolReply(McpToolResult result)

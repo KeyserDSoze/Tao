@@ -16,7 +16,7 @@ public sealed class McpServerTests
         await server.HandleAsync(Parse(json), caller ?? Alice, default);
 
     private static McpServer Server(RecordingConsent? consent = null, params IMcpTool[] tools) =>
-        new(tools.Length == 0 ? [new EchoTool()] : tools, consent ?? new RecordingConsent());
+        new(tools.Length == 0 ? [new EchoTool()] : tools, consent ?? new RecordingConsent(), new McpAccessAuditFake());
 
     [Theory]
     [InlineData("2025-06-18", "2025-06-18")]
