@@ -1,8 +1,8 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0.404-noble@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 WORKDIR /workspace
 COPY global.json ./
 # Reject an unexpectedly different SDK in the actual image, not just the tag.
-RUN test "$(dotnet --version)" = "10.0.404"
+RUN test "$(dotnet --version)" = "10.0.405"
 # NuGet locked graph, CI policy and central package versions are repository-root MSBuild files.
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src/backend/Tao.Domain/ src/backend/Tao.Domain/
@@ -12,10 +12,10 @@ COPY src/backend/Tao.Api/ src/backend/Tao.Api/
 RUN dotnet restore src/backend/Tao.Api/Tao.Api.csproj --locked-mode
 RUN dotnet publish src/backend/Tao.Api/Tao.Api.csproj --no-restore -c Release -o /output
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-noble@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble@sha256:48d998547a4ababd526e52f9d11420393ca8671648025978813ec7f46feae8b4
 # Real runtime image must contain the intended framework patch versions.
-RUN dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 10.0.15 ' \
- && dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 10.0.15 '
+RUN dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 10.0.16 ' \
+ && dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 10.0.16 '
 WORKDIR /app
 COPY --from=build /output .
 USER $APP_UID
