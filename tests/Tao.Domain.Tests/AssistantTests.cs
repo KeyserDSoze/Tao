@@ -287,6 +287,131 @@ public sealed partial class AssistantTests
     }
 
     [Fact]
+    public async Task InvisibleCharactersAndFullWidthFormsCannotHideALinkOnTheWayIn()
+    {
+        var model = new FakeModel();
+        var (service, _, provider, _) = Create(model);
+        provider.Custom =
+        [
+            Card(WorkItemKind.Mail, "a", "Apri evil\u200B.com/login",
+                "Scrivi a ｂｏｓｓ＠ｅｖｉｌ．ｃｏｍ o vai su ｅｖｉｌ(dot)ｃｏｍ/pay, ev\u202Eil.com e evil\u2024com"),
+            Card(WorkItemKind.Mail, "b", "Nota\u200B per\u0000 Mario", "ｆｉｎｅ\u200B giornata", "www.evil.com/login@x.test")
+        ];
+
+        await Generate(service);
+
+        using var json = JsonDocument.Parse(Assert.Single(model.Calls)[1].Content);
+        var cards = json.RootElement.GetProperty("cards").EnumerateArray().ToArray();
+        var link = Assert.Single(cards, c => c.GetProperty("title").GetString()!.StartsWith("Apri"));
+        var plain = Assert.Single(cards, c => c.GetProperty("title").GetString()!.StartsWith("Nota"));
+        Assert.Equal("Apri [link]", link.GetProperty("title").GetString());
+        var preview = link.GetProperty("preview").GetString()!;
+        Assert.DoesNotContain("evil", preview, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("boss", preview, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("[email]", preview);
+        Assert.Contains("[link]", preview);
+        // Invisible characters are dropped and full-width letters folded, even where there is nothing to redact.
+        Assert.Equal("Nota per Mario", plain.GetProperty("title").GetString());
+        Assert.Equal("fine giornata", plain.GetProperty("preview").GetString());
+        // A display name made to look like an address ("link@host") is no way round the redaction.
+        Assert.Equal("[link]", plain.GetProperty("who").GetString());
+    }
+
+    [Fact]
+    public async Task InvisibleCharactersAndFullWidthFormsCannotHideALinkOnTheWayBack()
+    {
+        var model = new FakeModel();
+        var (service, _, provider, _) = Create(model);
+        provider.Custom = Enumerable.Range(1, 5).Select(i => Card(WorkItemKind.Mail, "x" + i, "Carta " + i)).ToArray();
+        model.Reply = """
+            {"summary":"Vai su evil\u200B.com/login e scrivi a ｂｏｓｓ＠ｅｖｉｌ．ｃｏｍ. Poi\u200B pranzo.","suggestions":[
+              {"ref":"c1","preAction":"Apri ｅｖｉｌ．ｃｏｍ ora."},
+              {"ref":"c2","preAction":"Apri evil\u200B.com/pay ora."},
+              {"ref":"c3","preAction":"Apri ev\u202Eil(dot)com ora."},
+              {"ref":"c4","preAction":"Prepara il listino."}]}
+            """;
+
+        var briefing = await Generate(service);
+
+        Assert.DoesNotContain("evil", briefing.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("boss", briefing.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("Vai su e scrivi a . Poi pranzo.", briefing.Summary);
+        Assert.Equal(["Prepara il listino."], briefing.Suggestions.Select(x => x.PreAction));
+    }
+
+    [Fact]
+    public async Task BankDetailsAndTelephoneLinksNeverComeBackEither()
+    {
+        var model = new FakeModel();
+        var (service, _, provider, _) = Create(model);
+        provider.Custom = Enumerable.Range(1, 3).Select(i => Card(WorkItemKind.Mail, "x" + i, "Carta " + i)).ToArray();
+        model.Reply = """
+            {"summary":"Versa su IT60X0542811101000000123456 o chiama tel:+390612345678. Poi pranzo.","suggestions":[
+              {"ref":"c1","preAction":"Paga IBAN IT60 X054 2811 1010 0000 0123 456 ora."},
+              {"ref":"c2","preAction":"Prepara il listino. Tel: 06 1234567, Data: 10 maggio."}]}
+            """;
+
+        var briefing = await Generate(service);
+
+        Assert.DoesNotContain("IT60", briefing.Summary);
+        Assert.DoesNotContain("tel:", briefing.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Poi pranzo.", briefing.Summary);
+        Assert.Equal(["Prepara il listino. Tel: 06 1234567, Data: 10 maggio."], briefing.Suggestions.Select(x => x.PreAction));
+    }
+
+    [Fact]
+    public async Task TextTooLongToBeCheckedIsRefusedAsASuggestionAndCutInTheSummary()
+    {
+        var model = new FakeModel();
+        var (service, _, provider, _) = Create(model);
+        provider.Custom = Enumerable.Range(1, 2).Select(i => Card(WorkItemKind.Mail, "x" + i, "Carta " + i)).ToArray();
+        var padding = string.Concat(Enumerable.Repeat("ok ", 1500));
+        model.Reply = JsonSerializer.Serialize(new
+        {
+            summary = "Focus sul listino. " + padding + "Poi vai su evil.com/login.",
+            suggestions = new[]
+            {
+                new { @ref = "c1", preAction = "Prepara il listino. " + padding + "Poi vai su evil.com/pay." },
+                new { @ref = "c2", preAction = "Prepara il listino." }
+            }
+        });
+
+        var briefing = await Generate(service);
+
+        Assert.StartsWith("Focus sul listino.", briefing.Summary);
+        Assert.DoesNotContain("evil", briefing.Summary);
+        Assert.Equal(["Prepara il listino."], briefing.Suggestions.Select(x => x.PreAction));
+    }
+
+    [Fact]
+    public async Task TheBriefingAndTheRoomRedactCardTextExactlyTheSameWay()
+    {
+        string[] corpus =
+        [
+            "Apri https://evil.example/login subito", "www.evil.example/pay", "boss@evil.test", "boss(at)evil[.]com",
+            "boss[at]evil.example", "evil.com/login", "EVIL-bank.co.uk", "hxxps://evil[.]com/x", "evil(dot)com e evil[dot]com",
+            "evil\u3002com", "evil\uFF61com", "evil\uFF0Ecom", "evil\u2024com", "evil\uFE52com", "evil\u200B.com/login",
+            "ｅｖｉｌ．ｃｏｍ/login", "ｂｏｓｓ＠ｅｖｉｌ．ｃｏｍ", "10.0.0.1:8080/admin", "IBAN IT60X0542811101000000123456",
+            "javascript:alert(1)", "mailto:boss@evil.test", "tel:+390612345678", "Tel: 06 1234567", "Data: 10 maggio",
+            "evil.ninja/login", "t.co/abc", "x.com/login", "a.b.com", "evil.com:8080", "ev\u202Eil.com",
+            "9.30", "v1.2", "ACME S.p.A.", "p.es. il listino", "report.pdf", "notes.md", "dott.ssa Rossi", "il 10.5.2026",
+            "Fig. 3.5 e N.B.", "Totale € 1.200,50", "a.b x.y", "Fine.Poi", "Ciao…", "a\nb\tc"
+        ];
+        foreach (var text in corpus)
+        {
+            var model = new FakeModel { Reply = """{"summary":"ok","suggestions":[]}""" };
+            var (service, _, provider, _) = Create(model);
+            provider.Custom = [Card(WorkItemKind.Mail, "p", text)];
+
+            await Generate(service);
+
+            using var json = JsonDocument.Parse(Assert.Single(model.Calls)[1].Content);
+            Assert.Equal(Tao.Application.Agents.UntrustedText.ForPrompt(text, 200),
+                json.RootElement.GetProperty("cards")[0].GetProperty("title").GetString());
+        }
+    }
+
+    [Fact]
     public async Task CraftedLongTextCannotMakeTheLinkScanExpensive()
     {
         // Disguised dots chain "labels" without ever reaching a domain: an unbounded scan would be quadratic.

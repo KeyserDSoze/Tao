@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Tao.Domain;
+using Tao.Domain.Agents;
 
 namespace Tao.Application;
 
@@ -67,7 +67,7 @@ public sealed record DailyBriefing(string Summary, IReadOnlyList<BriefingSuggest
 /// Card text is untrusted input; the model output is only displayed, never executed, and carries
 /// no links or addresses. A per-user daily budget bounds calls and tokens.
 /// </summary>
-public sealed partial class DailyBriefingService(TodayService today, IChatModel model, IConsentGuard consent,
+public sealed class DailyBriefingService(TodayService today, IChatModel model, IConsentGuard consent,
     IAssistantUsageStore usage, AssistantBudget budget, TimeProvider time)
 {
     public const string Source = "assistant";
@@ -103,7 +103,7 @@ public sealed partial class DailyBriefingService(TodayService today, IChatModel 
         {
             @ref = r.Item1,
             kind = r.x.Item.Kind.ToString().ToLowerInvariant(),
-            title = Clip(Redact(r.x.Item.Title), 200),
+            title = Clip(UntrustedPatterns.Redact(r.x.Item.Title), 200),
             starts = Local(r.x.Item.StartsAt),
             ends = Local(r.x.Item.EndsAt),
             due = Local(r.x.Item.DueAt),
@@ -145,57 +145,12 @@ public sealed partial class DailyBriefingService(TodayService today, IChatModel 
 
     private static int Estimate(int characters) => Math.Max(1, (characters + 3) / 4);
 
-    // The cards carry no links or addresses to the model, so none are allowed back: an injected
-    // instruction cannot smuggle a phishing link or a recipient into the plan. The same patterns redact the
-    // cards on the way in and clean the answer on the way out, bare domains and disguised dots included.
-    private const string Dot = @"(?:[.\u3002\uFF0E\uFF61]|\[\.\]|\(\.\)|\{\.\}|\[dot\]|\(dot\))";
-
-    // A closed list of top-level domains keeps "9.30", "v1.2", "S.p.A." or "notes.md" from reading as a domain.
-    private const string Tlds = "com|net|org|info|biz|edu|gov|int|io|co|it|eu|de|fr|es|uk|us|ru|cn|su|ch|nl|be|pl|pt|se|no|dk|fi|" +
-        "jp|kr|in|br|mx|ca|au|nz|za|tr|ir|ua|xyz|top|site|online|shop|store|app|dev|ai|me|tv|cc|ly|ws|tk|ml|ga|cf|gq|" +
-        "link|click|live|fun|icu|vip|cloud|tech|pro|example|test|invalid|localhost|local|internal";
-
-    // Schemes (including the defanged "hxxp"), www, mailto/javascript/data.
-    [GeneratedRegex(@"(?:\b[a-z][a-z0-9+.-]{1,15}://|\bwww" + Dot + @"|\b(?:javascript|data|mailto):)\S*", RegexOptions.IgnoreCase)]
-    private static partial Regex Link();
-
-    [GeneratedRegex(@"[\w.+-]+(?:@|\(at\)|\[at\])[\w-]+(?:" + Dot + @"[\w-]+)+", RegexOptions.IgnoreCase)]
-    private static partial Regex Address();
-
-    // evil.com, sub.evil.co.uk:8080, evil.com/login (the label before the TLD has two characters or more, so
-    // "p.es." is not a domain), or any dotted name followed by a path (evil.ninja/login).
-    [GeneratedRegex(@"(?<![\w@.-])(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?" + Dot + @")*[a-z0-9][a-z0-9-]*[a-z0-9]" + Dot +
-        "(?:" + Tlds + @")(?![\w-])(?::\d{1,5})?(?:[/?#]\S*)?|(?:[a-z0-9-]+" + Dot + @")+[a-z]{3,24}[/?#]\S*)", RegexOptions.IgnoreCase)]
-    private static partial Regex Domain();
-
-    [GeneratedRegex(@"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\w)(?::\d+)?(?:/\S*)?")]
-    private static partial Regex IpAddress();
-
-    [GeneratedRegex(@"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?\b")]
-    private static partial Regex Iban();
-
-    // Card text and model output are untrusted: the patterns only ever see a bounded prefix (every caller clips to
-    // far less), so crafted input cannot make the scan expensive.
-    private const int MaxScanLength = 1000;
-    private const int MaxSummaryScanLength = 2000;
-
-    private static string Bounded(string text, int max) => text.Length <= max ? text : text[..max];
-
-    /// <summary>Card text may quote links, addresses and bank details: none of them goes to the model.</summary>
-    private static string Redact(string text) =>
-        Iban().Replace(IpAddress().Replace(Domain().Replace(Link().Replace(
-            Address().Replace(Bounded(text, MaxScanLength), "[email]"), "[link]"), "[link]"), "[link]"), "[iban]");
-
-    private static bool HasOutboundReference(string text)
-    {
-        text = Bounded(text, MaxScanLength);
-        return Address().IsMatch(text) || Link().IsMatch(text) || Domain().IsMatch(text) || IpAddress().IsMatch(text);
-    }
-
-    private static string StripOutboundReferences(string text) =>
-        IpAddress().Replace(Domain().Replace(Link().Replace(
-            Address().Replace(Bounded(text, MaxSummaryScanLength), ""), ""), ""), "");
-
+    /// <summary>
+    /// What points outside Tao (links, addresses, domains, IPs, bank details, however disguised) is decided by one rule,
+    /// <see cref="UntrustedPatterns"/> in the domain, shared with the room: the cards are redacted with it on the way in
+    /// and the answer is cleaned with it on the way out, so an injected instruction cannot smuggle a phishing link or a
+    /// recipient into the plan. It looks at a bounded text and fails closed (a suggestion too long to check is dropped).
+    /// </summary>
     private DailyBriefing Parse(string raw, IReadOnlyDictionary<string, string> keys, int sent, DateTimeOffset now,
         AssistantUsageSnapshot used)
     {
@@ -215,14 +170,15 @@ public sealed partial class DailyBriefingService(TodayService today, IChatModel 
                         !entry.TryGetProperty("ref", out var reference) || reference.ValueKind != JsonValueKind.String ||
                         !entry.TryGetProperty("preAction", out var action) || action.ValueKind != JsonValueKind.String ||
                         !keys.TryGetValue(reference.GetString()!, out var key) ||
-                        suggestions.Any(s => s.Key == key) || string.IsNullOrWhiteSpace(action.GetString()) ||
-                        HasOutboundReference(action.GetString()!))
+                        suggestions.Any(s => s.Key == key))
                         continue;
-                    suggestions.Add(new BriefingSuggestion(key, Clip(action.GetString()!, 240)));
+                    var text = UntrustedPatterns.Fold(action.GetString()!);
+                    if (text.Length == 0 || UntrustedPatterns.ContainsOutboundReference(text)) continue;
+                    suggestions.Add(new BriefingSuggestion(key, Clip(text, 240)));
                     if (suggestions.Count == MaxSuggestions) break;
                 }
             }
-            var clean = StripOutboundReferences(summary.GetString()!);
+            var clean = UntrustedPatterns.RemoveOutboundReferences(summary.GetString()!);
             return new DailyBriefing(Clip(clean, 700), suggestions, model.Model, now, sent, used);
         }
         catch (JsonException e)
@@ -232,7 +188,7 @@ public sealed partial class DailyBriefingService(TodayService today, IChatModel 
     }
 
     private static string Preview(string? detail) =>
-        string.IsNullOrWhiteSpace(detail) ? "" : Clip(Redact(detail), MaxPreviewLength);
+        string.IsNullOrWhiteSpace(detail) ? "" : Clip(UntrustedPatterns.Redact(detail), MaxPreviewLength);
 
     /// <summary>Names only: a bare e-mail address is reduced to its local part, any other address is redacted.</summary>
     private static string Person(string? counterpart)
@@ -240,7 +196,7 @@ public sealed partial class DailyBriefingService(TodayService today, IChatModel 
         if (string.IsNullOrWhiteSpace(counterpart)) return "";
         var text = counterpart.Trim();
         return !text.Contains(' ') && text.Contains('@')
-            ? Clip(text[..text.IndexOf('@')], 60) : Clip(Redact(text), 80);
+            ? Clip(UntrustedPatterns.Redact(text[..text.IndexOf('@')]), 60) : Clip(UntrustedPatterns.Redact(text), 80);
     }
 
     private static string Clip(string text, int max)
