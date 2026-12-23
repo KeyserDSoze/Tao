@@ -57,7 +57,8 @@ for (const path of pagePaths) {
   });
 }
 
-test('the pages load and run under the policy: chat, settings, deep links, legal pages, service worker', async ({ context, page }) => {
+test('the demo runs under the policy: chat, settings, deep links', async ({ context, page }) => {
+  test.skip(cloudOrigins().length > 0, 'The sign-in of a cloud build leaves for the identity provider; the demo signs in by itself.');
   const violations = await watchCsp(context);
   await page.goto(`${base}/`);
   await expect(page.getByTestId('chat-home')).toBeVisible();
@@ -65,11 +66,15 @@ test('the pages load and run under the policy: chat, settings, deep links, legal
   await expect(page.getByTestId('setup-start')).toBeVisible();
   await page.getByTestId('open-settings').click();
   await expect(page.getByTestId('settings-panel')).toBeVisible();
-
   await page.goto(`${base}/?view=settings`);
   await expect(page.getByTestId('settings-panel')).toBeVisible();
   await page.goto(`${base}/?view=privacy`);
   await expect(page.getByTestId('memo-input')).toBeVisible();
+  expect(violations).toEqual([]);
+});
+
+test('the legal pages, the connector callback and the service worker run under the policy', async ({ context, page }) => {
+  const violations = await watchCsp(context);
   for (const path of ['/privacy', '/terms']) {
     await page.goto(base + path);
     await expect(page.getByTestId('legal-section').first()).toBeVisible();
