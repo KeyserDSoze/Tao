@@ -9,9 +9,10 @@ non conta come superato.
 |---|---|---|---|
 | Unit (.NET) | `tests/Tao.Domain.Tests` | dominio (incluse impostazioni e deleghe), casi d'uso con fake (connettori, oggi, impostazioni, assistente), mapping HTTP Graph/Google e modello AI con `HttpMessageHandler` finti | `dotnet test tests/Tao.Domain.Tests/Tao.Domain.Tests.csproj` |
 | Integrazione (.NET) | `tests/Tao.Integration.Tests` | PostgreSQL 17 + pgvector reale con ruoli separati: RLS cross-attore, sigillatura e AAD, state OAuth monouso, export/cancellazione, retention, guardie dei ruoli, contratti API con `WebApplicationFactory` (incluse le deleghe che decidono cosa legge l'agente) | vedi sotto |
-| Unit (web) | `tests/mobile-unit` (Vitest) | logica pura: configurazione guidata (`setupFlow`), script della chat, deck, callback OAuth, client API, filtri timeline, sessioni | `cd src/mobile && npm test` |
+| Unit (web) | `tests/mobile-unit` (Vitest) | logica pura: configurazione guidata (`setupFlow`), script della chat, store della conversazione e epoch di sessione, selezione delle viste, deck, callback OAuth, client API, stanza degli agenti (client, flusso, vista, demo, server finto in `room-server.ts`), filtri timeline, sessioni | `cd src/mobile && npm test` |
 | Typecheck | `src/mobile` | TypeScript strict | `npm run typecheck` |
 | E2E statico | `src/mobile/e2e/first-run.spec.ts` | build esportata: chat iniziale, configurazione guidata in demo, idratazione senza errori, demo del deck con swipe reali, relay del callback OAuth | `npm run test:e2e` |
+| E2E statico (viste, stanza) | `src/mobile/e2e/views.spec.ts`, `src/mobile/e2e/room.spec.ts` | link diretto `?view=` e tasto indietro; demo del brainstorming: carta → costo → esito simulato → etichetta → nessun link; Canc/Backspace sul pulsante non scartano la carta | `npm run test:e2e` |
 | E2E OIDC | `src/mobile/e2e/auth-sync.spec.ts`, workflow `oidc-e2e.yml` | browser reale → Keycloak → API → PostgreSQL (note, consensi, export, cancellazione, isolamento tra utenti) | CI, o in locale replicando i passi del workflow |
 | E2E gateway | `src/mobile/e2e/gateway.spec.ts`, job CI `gateway` | stack compose completo su `:59800`: login dalla chat via `/auth`, configurazione guidata salvata su PostgreSQL, impostazioni e deleghe dopo un reload, deck e assistente nella chat, nota via `/api` | vedi sotto |
 

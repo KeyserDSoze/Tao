@@ -3,6 +3,9 @@
 Funzione **opzionale**: un modello linguistico propone il focus della giornata e una pre-azione
 concreta per le carte più importanti. Decisione: [ADR 0100](../adr/0100-assistant-briefing-openai-compatible.md).
 
+Lo stesso modello e lo stesso budget giornaliero servono anche al brainstorming con agenti AI su una carta, con un consenso
+dedicato (`assistant.agents`): vedi [agents-room.md](agents-room.md).
+
 ## Configurazione (`docker/.env`)
 
 | Variabile | Esempio |

@@ -6,7 +6,7 @@ fare per te. Poi legge al momento calendario, email, attività e chat, e ti pres
 un mazzo di carte da smistare: *fatto*, *non fatto*, *dopo*, *scarta*. Le azioni sulle tue app
 avvengono solo quando le confermi, e restano in un audit.
 
-> Stato: **prima release in sviluppo** (v0.4). Pensata per girare on-prem su un tuo server, dietro
+> Stato: **prima release in sviluppo** (v0.5). Pensata per girare on-prem su un tuo server, dietro
 > un Cloudflare Tunnel. Prima di usarla con dati di lavoro reali leggi [docs/security.md](docs/security.md).
 
 ## Cosa fa oggi
@@ -18,6 +18,7 @@ avvengono solo quando le confermi, e restano in un audit.
 | **Impostazioni e deleghe** | In alto a destra: il tuo account Tao, la configurazione e, per ogni account, cosa l'agente può leggere o fare per tuo conto. Le categorie non delegate non vengono mai lette dal provider. |
 | **Accesso con Google o Microsoft** | Tramite Keycloak, senza password Tao: il primo accesso crea l'utente, riconosciuto poi dalla sua e-mail. Un secondo provider con la stessa e-mail si collega solo dopo una prova. |
 | **Oggi** (deck) | Una carta alla volta, ordinata per priorità deterministica e spiegabile (niente AI). Swipe a destra = fatto, a sinistra = non fatto; *Dopo* la rimette in coda dopo 2 ore, *Domani* alle 8 del giorno dopo. *Annulla* rimette in gioco l'ultima decisione (non se ha già completato il task nell'app). Con la carta a fuoco: frecce, Canc e Z. |
+| **Brainstorming con agenti AI** | Opzionale, su una carta di Oggi: una piccola stanza di agenti AI (proponente, avvocato del diavolo, difensore degli impegni, verificatore, decisore) propone idee con il perché, il rischio, le carte su cui si reggono e la traccia di ogni agente. Consenso dedicato `assistant.agents`, costo mostrato prima di partire, tutto etichettato AI, **solo testo**: non invia e non cambia nulla, e l'esito non si salva. Nella demo è una simulazione scritta a mano, dichiarata come tale ([docs/agents-room.md](docs/agents-room.md)). |
 | **Connettori** | Microsoft 365 (Graph: calendario, posta non letta/contrassegnata, To Do, chat Teams) e Google Workspace (Calendar, Gmail, Tasks). OAuth con PKCE, client confidenziale lato server, token sigillati (AES-256-GCM). |
 | **Azioni con conferma** | Completare un'attività su Microsoft To Do / Google Tasks solo con la spunta esplicita sulla carta; ogni tentativo è registrato. |
 | **Piano del giorno (AI)** | Opzionale: un modello OpenAI-compatibile (OpenAI, Azure OpenAI, Ollama locale) propone il focus del giorno e una pre-azione per le carte più importanti. Consenso dedicato, dati minimizzati, output mai salvato. |

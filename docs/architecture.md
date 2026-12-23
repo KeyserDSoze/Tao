@@ -1,6 +1,6 @@
 # Architettura di Tao
 
-Stato: v0.4 (prima release on-prem). Decisioni: [ADR 0098](../adr/0098-tao-pivot-onprem-first-release.md),
+Stato: v0.5 (prima release on-prem). Decisioni: [ADR 0098](../adr/0098-tao-pivot-onprem-first-release.md),
 [0099](../adr/0099-work-connectors-and-daily-deck.md), [0100](../adr/0100-assistant-briefing-openai-compatible.md),
 [0101](../adr/0101-chat-first-scripted-setup-and-delegations.md),
 [0102](../adr/0102-immersive-chat-ai-router-and-browser-speech.md),
@@ -133,14 +133,29 @@ Checklist (il numero della migrazione segue l'ultima esistente):
 Expo SDK 58 + Expo Router, un'unica base di codice per web (export statico), iOS e Android.
 Modalità: **stessa origine** (gateway, `EXPO_PUBLIC_TAO_SAME_ORIGIN=true`), **cloud** con
 issuer/API espliciti, **demo** (Pages, nessun backend, deck sintetico, niente salvato).
-Tre viste: **chat** (`ChatHome`, la home; deck e piano del giorno compaiono come widget nella
+Tre viste: **chat** (`ChatHome`, la home; deck, piano del giorno e brainstorming compaiono come widget nella
 chat), **impostazioni** (`SettingsPanel`, avatar in alto a destra: account, deleghe per account,
 `ConnectionsPanel`), **note e privacy** (timeline, consensi, export, cancellazione). La chat resta
 montata mentre si cambia vista. Logica pura e testata con Vitest: `setupFlow.ts` (domande e
 risposte ammesse), `chatScript.ts` (parole chiave, saluto, spunti). Rotta `/connections/callback`
-per i popup OAuth. Le risposte di una sessione chiusa non possono aggiornare la UI (epoch di sessione).
+per i popup OAuth.
 
-## Limiti noti
+- **Conversazione** (`conversation.ts`, `useConversation.ts`, `chatBoot.ts`): un reducer puro più uno store sottile.
+  Ogni messaggio ha una provenienza (`script` = testo fisso dell'app o parole dell'utente, `ai` = modello del server,
+  `agent` = agente della stanza) e, per gli agenti, un `agentId`. Al posto del booleano `live` c'è un **epoch di
+  sessione** (`sessionEpoch.ts`): ogni flusso asincrono tiene un biglietto della sessione in cui è nato, e dopo logout,
+  cambio utente o di lingua le sue scritture sono no-op (un booleano si rimette a `true` dal nuovo effetto e la risposta
+  vecchia lo troverebbe vivo). Gli id restano monotoni anche dopo un reset (la voce legge solo righe più nuove).
+- **Viste e indirizzo** (`viewRouting.ts`, `useViewSelection.ts`): `?view=settings` e `?view=privacy` (la vista
+  *note e privacy*); la chat non ha parametro. L'indirizzo porta **solo** quel token: nessuna chiave di carta, id o dato
+  personale; il resto della query si scarta. Si usano `history.pushState`/`replaceState` su `pathname + search`, quindi la
+  base `/Tao` di Pages resta; il tasto indietro passa da una vista all'altra e la chat resta montata. Il primo stato è
+  sempre «chat» (stessa idratazione dell'export statico) e `?view=` si legge in un effetto. Dopo il login OIDC il
+  parametro si perde (il redirect ripulisce la query). Nessuna rotta statica nuova: `/privacy`, `/terms` e
+  `/connections/callback` non cambiano.
+- **Brainstorming** (`RoomPanel.tsx`, `roomFlow.ts`, `roomView.ts`, `demoRoom.ts`): vedi [agents-room.md](agents-room.md#interfaccia).
+
+## Limiti noti## Limiti noti
 
 - Nessuna alta disponibilità: un solo host, backup a cura dell'operatore (epic #221).
 - Lettura live: nessuna sincronizzazione delta, nessun webhook e nessuna rubrica (ADR 0108); le

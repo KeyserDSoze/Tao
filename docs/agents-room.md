@@ -1,7 +1,8 @@
 # La Stanza degli agenti (spike)
 
-Prototipo **non pubblicato nell'interfaccia**: una piccola "stanza" di agenti AI che fanno brainstorming su **una**
-carta della giornata e restituiscono idee ordinate, ciascuna con la sua traccia ("perché l'agente l'ha detto").
+Una piccola "stanza" di agenti AI che fanno brainstorming su **una** carta della giornata e restituiscono idee
+ordinate, ciascuna con la sua traccia ("perché l'agente l'ha detto"). Il motore e l'API sono uno spike; l'interfaccia
+(widget «Brainstorming con agenti AI» sulla carta di Oggi, v0.5.0) è descritta in [Interfaccia](#interfaccia).
 È il nucleo testabile di un'evoluzione più grande (Tao come piccola organizzazione di agenti); qui c'è solo ciò che
 sta dentro i vincoli di Tao. Prende dal piano del giorno ([assistant.md](assistant.md), ADR 0100/0107) consenso, budget,
 minimizzazione e valutazione, ed è ispirato ai contratti dell'engine di GhostWriterFramework (voci con mandato, audacia
@@ -26,7 +27,7 @@ e stima prima del run), senza importarne codice.
 4. L'esito non viene salvato (come il piano del giorno), non esegue nulla, non invia nulla.
 
 Il roster predefinito (`BuiltInCharters`, mandati in inglese; la lingua d'uscita è quella scelta, elenco chiuso
-`AssistantLanguages`; i nomi andranno tradotti dall'interfaccia a partire dall'`id`):
+`AssistantLanguages`; l'interfaccia traduce i nomi a partire dall'`id`, e per un agente sconosciuto mostra il nome del server):
 
 | Id | Nome (IT) | Funzione | Audacia | Livello | Vede |
 |---|---|---|---|---|---|
@@ -130,8 +131,58 @@ qualità del modello (al massimo un insuccesso).
 - Il Verificatore che tace su un'idea non la blocca (solo un controllo negativo esplicito lo fa).
 - Quattro fasi in sequenza: la latenza è la somma di quattro chiamate; nessuno streaming.
 
+## Interfaccia
+
+Front end in `src/mobile` (issue #283 per il widget, #286 per lo store e le rotte). Il widget è la *Stanza* vista da
+una carta: nessuna schermata nuova, nessuna rotta nuova.
+
+- **Come si apre.** Il deck di Oggi ha, sotto i pulsanti della carta, «Brainstorming con agenti AI»
+  (`today-brainstorm`, nome accessibile «…sulla carta: <titolo>»). È un normale pulsante: Invio e Spazio lo attivano,
+  e **Canc, Backspace e le frecce non hanno effetto su di lui** (altrove scartano la carta o la smistano). La stanza si
+  apre come widget della chat, sotto il deck, e riceve il fuoco; un solo widget stanza alla volta.
+- **Consenso.** Senza `assistant.agents` il widget mostra cosa lascia il server (modello e host letti da
+  `GET /api/v1/assistant`, titolo, orari, interlocutore ridotto, anteprima di 140 caratteri della carta e di al massimo
+  8 altre carte aperte, mai link né id), che l'esito non viene salvato e come revocare dal registro. Serve la spunta
+  «ho capito» e poi «Attiva» (`POST /api/v1/consents`, `agents-v1`, 30 giorni). Se il consenso sparisce mentre la stanza
+  parte (403 `agents_consent_required`) si torna a questa schermata.
+- **Costo prima.** La stima (`GET /api/v1/agents/room/estimate`) si mostra **prima** del consenso e prima di ogni
+  chiamata: agenti coinvolti, chiamate e token al massimo, carte inviate, e se entra nel budget di oggi. «Avvia la
+  stanza» è un gesto separato (`POST /api/v1/agents/room`); una stanza che non entra nel budget resta avviabile, perché
+  è il server a decidere e l'esito dice cosa l'ha fermata.
+- **Esito.** Sempre etichettato AI in tre punti: l'intestazione, l'avviso «L'AI può sbagliare» e **ogni idea**. Per
+  ogni idea: testo, perché, rischio, chi l'ha proposta e chi ha deciso (`verdictBy`: il decisore, il verificatore che
+  l'ha scavalcato o una regola di Tao), prove controllate, e le carte citate `c1…` risolte nei **titoli delle carte
+  dell'utente** (in memoria, dal deck). Le idee scartate o unite stanno in una lista a parte che si apre. La
+  traccia di ogni agente (messaggi, motivi, controlli) si apre e si chiude (`aria-expanded`). Si vedono i conteggi degli
+  scarti (senza prove, con link o indirizzi, formato non valido), l'avviso di esito **parziale** (`stoppedBy`
+  `budget`/`error`, con il motivo solo se è un codice stabile; `converged` dice che si è fermata prima) e l'uso del
+  giorno «Chiamate oggi: x su y».
+- **Solo testo.** Tutto ciò che ha scritto il modello è testo semplice: `plain()` toglie controlli, caratteri invisibili
+  e bidi (tiene ZWNJ/ZWJ e LRM/RLM, che servono a persiano e hindi), maschera ogni link (`https://…`, `mailto:`,
+  `javascript:`, `www.…`) come `[link]` e limita la lunghezza; nel widget non c'è nessun link né pulsante che apra, invii
+  o scriva qualcosa verso un provider (i soli pulsanti sono i passi del flusso e due aperture). Il testo generato ha
+  `dir="auto"`. Un test legge il sorgente del pannello e fallisce se compare un link o una scrittura.
+- **Stato in memoria.** `RoomFlow` (`services/roomFlow.ts`) è una macchina a stati senza schermo (`loading`, `consent`,
+  `ready`, `running`, `done`, `failed`). Ogni operazione ha un numero: una risposta che arriva dopo una più recente, dopo
+  la chiusura del pannello, dopo la fine della sessione della chat (`SessionEpoch`) o dopo un logout/cambio utente
+  (`StaleCloudSessionError`) si scarta senza toccare lo stato; chiudere il pannello o fare logout annulla la richiesta in
+  corso (`AbortController`). Nulla va in `localStorage`, nell'indirizzo o su disco. La chiave della carta sta solo nella
+  query dell'API (il contratto del backend), mai nell'URL del browser.
+- **Errori.** I codici stabili (`agents_consent_required`, `assistant_not_configured`, `assistant_budget_exceeded`,
+  `card_not_found`, `invalid_item`, `invalid_window`, `invalid_time_zone`, `invalid_language`, `model_error`,
+  `model_unreachable`, `model_rate_limited`, `invalid_model_output`) hanno una frase tradotta ciascuno; ogni altro errore
+  ha una frase generica. Mai parole del provider.
+- **Demo (GitHub Pages).** Stesso flusso con un esito sintetico scritto a mano sulla carta scelta
+  (`services/demoRoom.ts`): etichettato «Simulato, non AI» ovunque, **nessun consenso, nessun modello, nessuna chiamata
+  di rete**. Un test lo prova con `fetch` che fallisce se viene chiamato.
+- **Lingue.** Le chiavi `room.*` e `demo.room.*` sono nei 21 cataloghi (stesse chiavi e segnaposto, un test lo impone),
+  anche da destra a sinistra. **Le traduzioni non sono riviste da madrelingua** (vedi [i18n.md](i18n.md)).
+
 ## Cosa NON fa ancora
 
 Profilo della persona (il Decider non ha preferenze), registro delle idee e stati futuri (accettata, adattata,
 rifiutata…), persistenza (e quindi export, cancellazione e retention dedicati), mandati come dati modificabili o scritti
-da un agente, Organizzatore che compone le stanze, job in background, interfaccia, routing per livello/effort.
+da un agente, Organizzatore che compone le stanze, job in background, routing per livello/effort.
+
+Anche lato interfaccia: inbox di approvazioni, sessione durevole e persistenza di chat e idee (restano in #286), azioni
+sulle idee (accettare, adattare, rifiutare), streaming dell'esito, scelta del giro o dell'audacia.
