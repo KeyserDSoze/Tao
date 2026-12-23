@@ -70,6 +70,13 @@
       "enabled": true,
       "publicClient": false,
       "standardFlowEnabled": false
+    },
+    {
+      "clientId": "tao-mcp",
+      "name": "Tao MCP audience",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false
     }
   ],
   "clientScopes": [
@@ -91,9 +98,48 @@
           }
         }
       ]
+    },
+    {
+      "name": "tao-mcp-audience",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience tao-mcp",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "tao-mcp",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "tenant_id claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "tenant_id",
+            "claim.value": "${TAO_TENANT_ID}",
+            "jsonType.label": "String",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "Subject (sub) for authenticated API",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
-  "defaultDefaultClientScopes": [
-    "tao-api-audience"
-  ]
+  "defaultDefaultClientScopes": []
 }

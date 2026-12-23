@@ -9,7 +9,7 @@ Questo documento descrive i controlli presenti su `main` e i rischi residui; non
 |---|---|
 | `:59800` (nginx) | legato a `127.0.0.1` di default; header di sicurezza (CSP stretta, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` con `microphone=(self)` per la dettatura nel browser, camera e geolocalizzazione negate), HSTS solo dietro tunnel HTTPS; console Keycloak `/auth/admin` e realm `master` bloccati (404) |
 | `:59801` | console admin Keycloak, solo host |
-| `/api/v1/*` | JWT obbligatorio (issuer, audience `tao-api`, firma, scadenza), `sub` e `tenant_id` unici; rate limit per attore e per tenant; budget del body JSON (dimensione, tempo, concorrenza); limiti header Kestrel; `Cache-Control: no-store` |
+| `/api/v1/*` | JWT obbligatorio (issuer, audience `tao-api`, firma, scadenza), `sub` e `tenant_id` unici; un token solo-MCP (audience `tao-mcp`) è accettato soltanto su `/api/v1/mcp`, ovunque altrove 403; rate limit per attore e per tenant; budget del body JSON (dimensione, tempo, concorrenza); limiti header Kestrel; `Cache-Control: no-store` |
 
 ## Identità e autorizzazione
 
@@ -28,6 +28,17 @@ Questo documento descrive i controlli presenti su `main` e i rischi residui; non
   di Keycloak. Gli utenti restano solo in Keycloak, nessuna tabella utenti Tao. L'API non cambia:
   accetta solo JWT del realm `tao`.
   `GET /api/login-options` (pubblico) espone solo l'elenco dei provider abilitati.
+- **Token MCP separati dai token API** (ADR 0112, Amendment). Un client MCP riceve un token con
+  audience `tao-mcp` (configurabile con `Auth:McpAudience`, deve differire da `Auth:Audience`) e
+  *non* `tao-api`. L'API lo accetta soltanto su `/api/v1/mcp`: la policy di default di ogni altro
+  endpoint (consensi, impostazioni, decisioni, export, cancellazione, …) rifiuta con 403 i token
+  che non hanno l'audience `tao-api`. Quindi un client MCP «di sola lettura» non può darsi da solo
+  `mcp.access`/`assistant.briefing` né modificare dati. Il token web (`tao-web`, audience `tao-api`)
+  continua a funzionare ovunque, MCP compreso. Keycloak: lo scope `tao-mcp-audience` (audience
+  `tao-mcp` + `sub` + `tenant_id`) va assegnato al client MCP **al posto di** `tao-api-audience`,
+  che non è più uno scope di default del realm (`docker/keycloak/configure.sh` lo toglie anche dai
+  realm già installati). Azione manuale: nei client creati a mano prima di questa modifica
+  togliere `tao-api-audience` dai default client scope.
 - Tenant e soggetto arrivano **solo** dal token validato; nessun parametro li sovrascrive.
 - Ogni query passa da `PostgresActorScope` (GUC per transazione) e da **FORCE RLS**; il ruolo
   dell'API non è owner, non ha BYPASSRLS né TRUNCATE (verificato all'avvio). Test su PostgreSQL

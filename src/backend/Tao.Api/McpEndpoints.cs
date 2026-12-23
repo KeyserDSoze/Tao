@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Tao.Application;
@@ -12,6 +13,20 @@ public static class McpEndpoints
 {
     public const string Path = "/api/v1/mcp";
     public const string MetadataPath = "/.well-known/oauth-protected-resource";
+    /// <summary>Authorization policy of the MCP endpoint: any valid token, including MCP-only ones.</summary>
+    public const string Policy = "tao-mcp";
+    public const string DefaultAudience = "tao-mcp";
+
+    /// <summary>
+    /// A token issued for the MCP audience and not for the API (B1, ADR 0112 amendment). It is read-only by
+    /// construction: only the MCP endpoint accepts it. Signature, issuer and audience are validated by JwtBearer
+    /// before this runs, so a missing <c>aud</c> cannot occur in production.
+    /// </summary>
+    public static bool IsMcpOnly(ClaimsPrincipal user, string apiAudience)
+    {
+        var audiences = user.FindAll("aud").Select(c => c.Value).ToArray();
+        return audiences.Length > 0 && !audiences.Contains(apiAudience, StringComparer.Ordinal);
+    }
 
     public static IServiceCollection AddTaoMcp(this IServiceCollection services)
     {
@@ -53,14 +68,14 @@ public static class McpEndpoints
                 var reply = await server.HandleAsync(document.RootElement, new McpCaller(identity.Tenant, identity.Subject), ct);
                 return reply is null ? Results.Accepted() : Results.Content(reply.ToJsonString(), "application/json");
             }
-        }).RequireAuthorization();
+        }).RequireAuthorization(Policy);
 
         // No server-initiated stream and no session to end.
         app.MapMethods(Path, ["GET", "DELETE"], (HttpContext http) =>
         {
             http.Response.Headers.Allow = "POST";
             return Results.StatusCode(StatusCodes.Status405MethodNotAllowed);
-        }).RequireAuthorization();
+        }).RequireAuthorization(Policy);
 
         IResult Metadata(HttpContext http) => Results.Json(new
         {

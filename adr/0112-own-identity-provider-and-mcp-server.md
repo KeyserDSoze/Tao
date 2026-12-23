@@ -82,3 +82,36 @@ decision belongs in Tao's own consent ledger, next to everything else the user a
 - Until step 4 both issuers may coexist; the API accepts the configured issuer(s) explicitly.
 
 Tracking: epic #240 and its issues in `docs/backlog.md`.
+
+## Amendment 2026-12-23 — MCP tokens are accepted on the MCP endpoint only
+
+**Finding.** Step 1 shipped `/api/v1/mcp` behind the same `AddAuthorization()` default as the rest of the
+API, with no audience, scope or client check. A token handed to a "read-only" MCP client was therefore a
+full API token: it could `POST /api/v1/consents` (granting itself `mcp.access` and `assistant.briefing`),
+`PUT /settings`, apply decisions to the provider, export or erase the user's data.
+
+**Decision.**
+
+1. MCP clients get access tokens whose audience is `tao-mcp` (`Auth:McpAudience`, default `tao-mcp`, must
+   differ from `Auth:Audience`) and **not** `tao-api`. JWT validation accepts both audiences
+   (`ValidAudiences`), signature, issuer and lifetime rules are unchanged.
+2. The default authorization policy (used by every `RequireAuthorization()`) now also requires that the
+   token was issued for the API audience: a token with audiences and none of them `tao-api` is refused with
+   403. Only the MCP endpoints use the dedicated `tao-mcp` policy, which accepts any valid token. A web
+   token (`aud = tao-api`) keeps working everywhere, including on the MCP endpoint, so nothing changes for
+   the app; a token carrying both audiences is a full token, by explicit operator choice.
+3. The rule is audience-based because it works with today's Keycloak (audience mapper) and maps to RFC 8707
+   resource indicators with the planned OpenIddict server (step 2): there the MCP clients are restricted to
+   the `mcp:*` scopes and the `resource` of `/api/v1/mcp`, and the issuer must emit `tao-mcp` as the
+   audience for them.
+4. Keycloak (current IdP): the realm gets the `tao-mcp-audience` client scope (audience `tao-mcp`, `sub`,
+   hard-coded `tenant_id`) and a `tao-mcp` audience client. `tao-api-audience` is no longer a realm default
+   client scope — before this a client created for MCP inherited it and received a full token (verified
+   against Keycloak 26.4). `docker/keycloak/configure.sh` applies the same state idempotently to existing
+   installs (it needs `TAO_TENANT_ID` to create the scope; without it, it says so and skips).
+
+**Consequences.** An MCP client that obtains a token can only call MCP tools, which stay read-only and
+gated per call by the user's `mcp.access` consent. Clients created by hand before this change may still
+carry `tao-api-audience`; the operator removes it. Future identity code (step 2+) must keep the invariant:
+no token for MCP may carry the API audience.
+

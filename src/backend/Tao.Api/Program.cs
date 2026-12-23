@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Tao.Api;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using OpenTelemetry.Logs;
@@ -41,6 +42,11 @@ if (string.IsNullOrWhiteSpace(runtimeUser) || string.IsNullOrWhiteSpace(migratio
     throw new InvalidOperationException("Runtime, retention and migration PostgreSQL identities must be distinct.");
 var issuer = builder.Configuration["Auth:Issuer"];
 var audience = builder.Configuration["Auth:Audience"];
+// Tokens for MCP clients carry this audience instead of the API one and reach /api/v1/mcp only.
+var mcpAudience = builder.Configuration["Auth:McpAudience"] is { Length: > 0 } configuredMcpAudience
+    ? configuredMcpAudience : McpEndpoints.DefaultAudience;
+if (string.Equals(mcpAudience, audience, StringComparison.Ordinal))
+    throw new InvalidOperationException("Auth:McpAudience must differ from Auth:Audience.");
 var development = builder.Environment.IsDevelopment();
 // HTTP is accepted only for local development, loopback-only installs and, for the
 // metadata/JWKS back channel, single-label hosts on the private container network.
@@ -70,7 +76,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true, ValidIssuer = issuer,
-            ValidateAudience = true, ValidAudience = audience,
+            ValidateAudience = true, ValidAudiences = [audience, mcpAudience],
             ValidateIssuerSigningKey = true, ValidateLifetime = true,
             RequireSignedTokens = true, RequireExpirationTime = true,
             ClockSkew = TimeSpan.FromMinutes(1)
@@ -80,7 +86,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             OnChallenge = context => McpEndpoints.Challenge(context, builder.Configuration)
         };
     });
-builder.Services.AddAuthorization();
+// Default policy (every RequireAuthorization() without a name): a token issued only for MCP is refused.
+// Only the MCP endpoint opts into the permissive policy, so an MCP client can never reach consents,
+// settings, decisions, export or erasure with its token.
+builder.Services.AddAuthorization(options =>
+{
+    options.DefaultPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser()
+        .RequireAssertion(context => !McpEndpoints.IsMcpOnly(context.User, audience)).Build();
+    options.AddPolicy(McpEndpoints.Policy, policy => policy.RequireAuthenticatedUser());
+});
 // The previous unbounded ASP.NET per-actor policy is replaced with a
 // process-local fixed window whose tracked identities have an explicit cap.
 // Both actor and tenant partitions use only verified OIDC claims upstream.
