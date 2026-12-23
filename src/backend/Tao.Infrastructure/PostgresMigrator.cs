@@ -64,6 +64,31 @@ public sealed class PostgresMigrator(NpgsqlDataSource db, string? runtimeRole = 
         }
     }
 
+    /// <summary>Table grants of the API role: exactly what the registry declares, table by table.</summary>
+    private static string RuntimeGrantSql(string quotedRole)
+    {
+        var sql = new StringBuilder($"GRANT USAGE ON SCHEMA public TO {quotedRole};\n");
+        foreach (var (table, privileges) in PersonalTableRegistry.RuntimeGrants)
+            sql.Append("GRANT ").Append(PrivilegeList(privileges)).Append(" ON TABLE public.").Append(table)
+                .Append(" TO ").Append(quotedRole).Append(";\n");
+        return sql.ToString();
+    }
+
+    /// <summary>The retention role gets EXECUTE on the registry's worker functions and nothing on any table.</summary>
+    private static string RetentionGrantSql(string quotedRole)
+    {
+        var sql = new StringBuilder($"GRANT USAGE ON SCHEMA public TO {quotedRole};\n");
+        foreach (var function in PersonalTableRegistry.WorkerFunctions)
+            sql.Append("GRANT EXECUTE ON FUNCTION public.").Append(function.Signature)
+                .Append(" TO ").Append(quotedRole).Append(";\n");
+        return sql.ToString();
+    }
+
+    private static string PrivilegeList(TablePrivilege privileges) =>
+        string.Join(", ", Enum.GetValues<TablePrivilege>()
+            .Where(p => p is not (TablePrivilege.None or TablePrivilege.ReadWrite) && privileges.HasFlag(p))
+            .Select(p => p.ToString().ToUpperInvariant()));
+
     public async Task MigrateAsync(CancellationToken ct = default)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -114,17 +139,7 @@ public sealed class PostgresMigrator(NpgsqlDataSource db, string? runtimeRole = 
                         "Runtime DB role is missing or has SUPERUSER/BYPASSRLS.");
             }
             var quoted = new NpgsqlCommandBuilder().QuoteIdentifier(runtimeRole);
-            await using var grant = new NpgsqlCommand($"""
-                GRANT USAGE ON SCHEMA public TO {quoted};
-                GRANT SELECT, INSERT, UPDATE, DELETE
-                    ON TABLE public.memory_entries, public.consent_grants,
-                       public.connector_authorizations, public.connector_accounts,
-                       public.triage_decisions, public.connector_actions, public.user_settings,
-                       public.assistant_usage, public.reminders, public.push_subscriptions TO {quoted};
-                GRANT SELECT, INSERT ON TABLE public.push_settings TO {quoted};
-                -- Read-only: lets the API check that the schema is current without the migration identity.
-                GRANT SELECT ON TABLE public.tao_schema_migrations TO {quoted};
-                """, conn, tx);
+            await using var grant = new NpgsqlCommand(RuntimeGrantSql(quoted), conn, tx);
             await grant.ExecuteNonQueryAsync(ct);
         }
         if (!string.IsNullOrWhiteSpace(retentionRole))
@@ -143,17 +158,7 @@ public sealed class PostgresMigrator(NpgsqlDataSource db, string? runtimeRole = 
                         "Retention role is missing or has SUPERUSER/BYPASSRLS.");
             }
             var quoted = new NpgsqlCommandBuilder().QuoteIdentifier(retentionRole);
-            await using var grant = new NpgsqlCommand($"""
-                GRANT USAGE ON SCHEMA public TO {quoted};
-                GRANT EXECUTE ON FUNCTION public.tao_purge_expired_memories(integer)
-                    TO {quoted};
-                GRANT EXECUTE ON FUNCTION public.tao_purge_expired_work_state(integer)
-                    TO {quoted};
-                GRANT EXECUTE ON FUNCTION public.tao_claim_due_reminders(integer, integer)
-                    TO {quoted};
-                GRANT EXECUTE ON FUNCTION public.tao_purge_stale_notifications(integer)
-                    TO {quoted};
-                """, conn, tx);
+            await using var grant = new NpgsqlCommand(RetentionGrantSql(quoted), conn, tx);
             await grant.ExecuteNonQueryAsync(ct);
         }
         await tx.CommitAsync(ct);

@@ -272,10 +272,10 @@ public sealed class PostgresConnectorStore(NpgsqlDataSource db, IEnvelopeEncrypt
     }
 
     internal static EncryptionScope CredentialScope(string tenantId, string ownerSubject, Guid id) =>
-        new(tenantId, ownerSubject, "connector.credentials", id.ToString("N"));
+        new(tenantId, ownerSubject, SealingPurposes.ConnectorCredentials, id.ToString("N"));
 
     private static EncryptionScope AuthorizationScope(string tenantId, string ownerSubject, byte[] stateHash) =>
-        new(tenantId, ownerSubject, "connector.authorization", Convert.ToHexStringLower(stateHash));
+        new(tenantId, ownerSubject, SealingPurposes.ConnectorAuthorization, Convert.ToHexStringLower(stateHash));
 
     private static void Actor(NpgsqlCommand command, string tenantId, string ownerSubject)
     {

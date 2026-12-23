@@ -17,7 +17,7 @@ public static class SealedMemoryPayload
         string Summary, string[] Tags);
 
     private static EncryptionScope Scope(string tenant, string subject, Guid id) =>
-        new(tenant, subject, "memory.payload", id.ToString("N"));
+        new(tenant, subject, SealingPurposes.MemoryPayload, id.ToString("N"));
 
     public static byte[] Encrypt(IEnvelopeEncryption crypto, MemoryEntry memory, Guid canonicalId)
     {

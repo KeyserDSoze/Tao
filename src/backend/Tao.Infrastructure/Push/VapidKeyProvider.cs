@@ -10,7 +10,7 @@ namespace Tao.Infrastructure.Push;
 /// </summary>
 public sealed class VapidKeyProvider(NpgsqlDataSource db, IEnvelopeEncryption crypto) : IVapidPublicKey
 {
-    private static readonly EncryptionScope Scope = new("_system", "vapid", "push.vapid", "1");
+    private static readonly EncryptionScope Scope = new("_system", "vapid", SealingPurposes.PushVapid, "1");
     private readonly SemaphoreSlim _gate = new(1, 1);
     private VapidKeys? _keys;
 

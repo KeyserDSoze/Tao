@@ -345,36 +345,19 @@ public sealed class PostgresPersonalDataService(NpgsqlDataSource db, IEnvelopeEn
         await PostgresActorLock.AcquireAsync(
             actor.Connection, actor.Transaction, tenantId, ownerSubject, ct);
 
-        // First remove authorization. Locking the actor also serializes grants
+        // Registry order: the consent register goes first. Locking the actor also serializes grants
         // and captures; no older in-flight write can commit after this erasure.
-        await using var consentDelete = new NpgsqlCommand("""
-            DELETE FROM consent_grants WHERE tenant_id = @tenant AND owner_sub = @owner
-            """, actor.Connection, actor.Transaction);
-        consentDelete.Parameters.AddWithValue("tenant", tenantId);
-        consentDelete.Parameters.AddWithValue("owner", ownerSubject);
-        var consents = await consentDelete.ExecuteNonQueryAsync(ct);
-
-        await using var memoryDelete = new NpgsqlCommand("""
-            DELETE FROM memory_entries WHERE tenant_id = @tenant AND owner_sub = @owner
-            """, actor.Connection, actor.Transaction);
-        memoryDelete.Parameters.AddWithValue("tenant", tenantId);
-        memoryDelete.Parameters.AddWithValue("owner", ownerSubject);
-        var memories = await memoryDelete.ExecuteNonQueryAsync(ct);
-
-        int accounts;
-        await using (var accountDelete = Command(actor, tenantId, ownerSubject,
-            "DELETE FROM connector_accounts WHERE tenant_id = @tenant AND owner_sub = @owner"))
-            accounts = await accountDelete.ExecuteNonQueryAsync(ct);
-        var workState = 0;
-        foreach (var table in new[] { "connector_authorizations", "triage_decisions", "connector_actions", "user_settings",
-                     "assistant_usage", "reminders", "push_subscriptions" })
+        var deleted = new Dictionary<ErasureCount, int>();
+        foreach (var table in PersonalTableRegistry.Personal)
         {
             await using var delete = Command(actor, tenantId, ownerSubject,
-                $"DELETE FROM {table} WHERE tenant_id = @tenant AND owner_sub = @owner");
-            workState += await delete.ExecuteNonQueryAsync(ct);
+                $"DELETE FROM {table.Name} WHERE tenant_id = @tenant AND owner_sub = @owner");
+            deleted[table.ReportedAs] = deleted.GetValueOrDefault(table.ReportedAs) + await delete.ExecuteNonQueryAsync(ct);
         }
 
         await actor.CommitAsync(ct);
-        return new PersonalDataErasureResult(memories, consents, DateTimeOffset.UtcNow, accounts, workState);
+        return new PersonalDataErasureResult(deleted.GetValueOrDefault(ErasureCount.Memories),
+            deleted.GetValueOrDefault(ErasureCount.Consents), DateTimeOffset.UtcNow,
+            deleted.GetValueOrDefault(ErasureCount.ConnectorAccounts), deleted.GetValueOrDefault(ErasureCount.WorkState));
     }
 }

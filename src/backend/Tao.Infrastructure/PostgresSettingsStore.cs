@@ -65,5 +65,5 @@ public sealed class PostgresSettingsStore(NpgsqlDataSource db, IEnvelopeEncrypti
     }
 
     private static EncryptionScope Scope(string tenantId, string ownerSubject) =>
-        new(tenantId, ownerSubject, "user.settings", "settings");
+        new(tenantId, ownerSubject, SealingPurposes.UserSettings, "settings");
 }

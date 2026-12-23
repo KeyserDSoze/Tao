@@ -116,5 +116,5 @@ public sealed class PostgresPushSubscriptionStore(NpgsqlDataSource db, IEnvelope
     }
 
     internal static EncryptionScope Scope(string tenantId, string ownerSubject, Guid id) =>
-        new(tenantId, ownerSubject, "push.subscription", id.ToString("D"));
+        new(tenantId, ownerSubject, SealingPurposes.PushSubscription, id.ToString("D"));
 }

@@ -147,7 +147,7 @@ public sealed class PostgresReminderStore(NpgsqlDataSource db, IEnvelopeEncrypti
     }
 
     internal static EncryptionScope Scope(string tenantId, string ownerSubject, Guid id) =>
-        new(tenantId, ownerSubject, "reminder.text", id.ToString("D"));
+        new(tenantId, ownerSubject, SealingPurposes.ReminderText, id.ToString("D"));
 
     private static string Repeat(ReminderRepeat repeat) => repeat.ToString().ToLowerInvariant();
 
