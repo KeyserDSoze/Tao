@@ -38,6 +38,7 @@ public sealed class AgentRoomProtocolTests
         {
             Assert.Equal(IdeaStatus.Proposed, i.Status);
             Assert.Equal(IdeaVerdict.Surface, i.Verdict);
+            Assert.Equal("twin-decider", i.VerdictBy);
             Assert.True(i.Verified);
             Assert.Equal("brainstormer", i.AgentId);
             Assert.NotEmpty(i.Refs);
@@ -228,8 +229,8 @@ public sealed class AgentRoomProtocolTests
 
         var i1 = outcome.Ideas.Single(i => i.Id == "i1");
         var i2 = outcome.Ideas.Single(i => i.Id == "i2");
-        Assert.Equal((IdeaVerdict.Surface, 1), (i1.Verdict, i1.Rank));
-        Assert.Equal((IdeaVerdict.Drop, false), (i2.Verdict, i2.Verified));
+        Assert.Equal((IdeaVerdict.Surface, 1, "twin-decider"), (i1.Verdict, i1.Rank, i1.VerdictBy));
+        Assert.Equal((IdeaVerdict.Drop, false, "evidence-verifier"), (i2.Verdict, i2.Verified, i2.VerdictBy));
         Assert.Contains("not supported", i2.VerdictReason, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(["i1", "i2"], outcome.Ideas.Select(i => i.Id));
     }
@@ -285,6 +286,8 @@ public sealed class AgentRoomProtocolTests
         var outcome = await Engine(model).RunAsync(Run(), default);
         Assert.All(outcome.Ideas, i => Assert.Equal(IdeaVerdict.Drop, i.Verdict));
         Assert.All(outcome.Ideas, i => Assert.Null(i.MergedInto));
+        // The drop is Tao's structural rule, not a word of the decider: the outcome says so.
+        Assert.All(outcome.Ideas, i => Assert.Equal("tao", i.VerdictBy));
     }
 
     [Fact]

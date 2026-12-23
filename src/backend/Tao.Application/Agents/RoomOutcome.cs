@@ -8,8 +8,13 @@ public enum RoomStop { None, Budget, Rounds, Converged, Error }
 /// <summary>Every idea is only proposed for now; accepting, adapting or rejecting belong to a later design.</summary>
 public enum IdeaStatus { Proposed }
 
+/// <param name="VerdictBy">
+/// Who decided: the decider's id, the verifier's id when its check overrode the decider, or <c>tao</c> when a structural
+/// rule did (a merge into an idea that is not shown). Null while nobody has decided.
+/// </param>
 public sealed record RoomIdea(string Id, string AgentId, string Text, string Why, string Risk, IReadOnlyList<string> Refs,
-    IdeaStatus Status, bool? Verified, IdeaVerdict? Verdict, string? VerdictReason, int? Rank, string? MergedInto, int Round);
+    IdeaStatus Status, bool? Verified, IdeaVerdict? Verdict, string? VerdictReason, string? VerdictBy, int? Rank,
+    string? MergedInto, int Round);
 
 /// <summary>A message of the trace: why an agent said what it said, with the references that support it.</summary>
 public sealed record TraceMessage(AgentMessageKind Kind, string Text, IReadOnlyList<string> Refs, string? Target,

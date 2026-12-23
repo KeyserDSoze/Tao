@@ -46,6 +46,19 @@ public sealed class AgentRoomBudgetTests
         Assert.True(terse.Tokens < one.Tokens);
     }
 
+    [Fact]
+    public void TheDefaultRunBudgetCoversTheWorstCaseOfAFullDeck()
+    {
+        var full = Enumerable.Range(1, 1 + RoomCards.MaxContextCards).Select(i =>
+            Item(WorkItemKind.Mail, "m" + i, new string('t', 400), new string('p', 400), new string('w', 200),
+                starts: Now.AddHours(i), due: Now.AddHours(i + 1), important: true)).ToArray();
+        var estimate = RoomEstimator.Estimate(DeliberationRoom.Minimal(), RoomBudget.Default, Cards(full),
+            AssistantLanguages.Default, new AssistantBudget(20, 200_000, 700));
+        Assert.Equal(5, estimate.Calls);
+        Assert.True(estimate.Tokens <= RoomBudget.Default.MaxTokens, $"{estimate.Tokens} > {RoomBudget.Default.MaxTokens}");
+        Assert.True(estimate.Tokens <= 200_000 / 4, "one room should not eat more than a quarter of the daily tokens");
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -81,6 +94,7 @@ public sealed class AgentRoomBudgetTests
         // The ideas of the proposer survive but nobody decided on them: they are not shown as chosen.
         Assert.Equal(2, outcome.Ideas.Count);
         Assert.All(outcome.Ideas, i => Assert.Null(i.Verdict));
+        Assert.All(outcome.Ideas, i => Assert.Null(i.VerdictBy));
         Assert.All(outcome.Ideas, i => Assert.Equal(IdeaStatus.Proposed, i.Status));
         Assert.Equal("AI", outcome.Label);
     }

@@ -17,6 +17,7 @@ public sealed class DeliberationEngine
 {
     private const string UnsupportedReason = "Not supported by the cards (checked by the verifier).";
     private const string OrphanMergeReason = "The idea it was merged into is not shown.";
+    private const string StructuralRule = "tao";
 
     private readonly IAgentModelResolver _models;
     private readonly IAssistantUsageStore _usage;
@@ -35,7 +36,7 @@ public sealed class DeliberationEngine
 
     public Task<RoomOutcome> RunAsync(RoomRun run, CancellationToken ct) => new Session(this, run).RunAsync(ct);
 
-    private sealed record Resolved(IdeaVerdict? Verdict, string? Reason, int? Rank, string? MergedInto);
+    private sealed record Resolved(IdeaVerdict? Verdict, string? Reason, string? By, int? Rank, string? MergedInto);
 
     private sealed class IdeaState(string id, AgentMessage message, int round)
     {
@@ -282,9 +283,9 @@ public sealed class DeliberationEngine
         private Dictionary<string, Resolved> Resolve()
         {
             var baseline = _ideas.ToDictionary(i => i.Id, i =>
-                i.Check is { Supported: false } ? new Resolved(IdeaVerdict.Drop, UnsupportedReason, null, null)
-                : i.Decision is { } d ? new Resolved(d.Verdict, d.Text, d.Rank, d.MergeInto)
-                : new Resolved(null, null, null, null));
+                i.Check is { Supported: false } c ? new Resolved(IdeaVerdict.Drop, UnsupportedReason, c.AgentId, null, null)
+                : i.Decision is { } d ? new Resolved(d.Verdict, d.Text, d.AgentId, d.Rank, d.MergeInto)
+                : new Resolved(null, null, null, null, null));
             var result = new Dictionary<string, Resolved>(baseline);
             foreach (var (id, verdict) in baseline.Where(b => b.Value.Verdict == IdeaVerdict.Merge))
             {
@@ -294,7 +295,7 @@ public sealed class DeliberationEngine
                     root = hop.MergedInto;
                 result[id] = root is not null && baseline.TryGetValue(root, out var target) && target.Verdict == IdeaVerdict.Surface
                     ? verdict with { MergedInto = root }
-                    : new Resolved(IdeaVerdict.Drop, OrphanMergeReason, null, null);
+                    : new Resolved(IdeaVerdict.Drop, OrphanMergeReason, StructuralRule, null, null);
             }
             var rank = 0;
             foreach (var id in _ideas.Where(i => result[i.Id].Verdict == IdeaVerdict.Surface)
@@ -315,7 +316,7 @@ public sealed class DeliberationEngine
                 {
                     var r = resolved[i.Id];
                     return new RoomIdea(i.Id, i.Message.AgentId, i.Message.Text, i.Message.Why!, i.Message.Risk!, i.Message.CardRefs,
-                        IdeaStatus.Proposed, i.Check?.Supported, r.Verdict, r.Reason, r.Rank, r.MergedInto, i.Round);
+                        IdeaStatus.Proposed, i.Check?.Supported, r.Verdict, r.Reason, r.By, r.Rank, r.MergedInto, i.Round);
                 }).ToArray();
             var used = await engine._usage.GetAsync(run.TenantId, run.OwnerSubject, run.Day, ct);
             return new RoomOutcome(ideas, _trace.ToArray(),

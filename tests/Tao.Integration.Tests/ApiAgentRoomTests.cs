@@ -71,6 +71,7 @@ public sealed class ApiAgentRoomTests
         Assert.Equal(["i1", "i2"], ideas.Select(i => i.GetProperty("id").GetString()));
         Assert.Equal(("proposed", "surface", "drop"), (ideas[0].GetProperty("status").GetString(),
             ideas[0].GetProperty("verdict").GetString(), ideas[1].GetProperty("verdict").GetString()));
+        Assert.Equal(("twin-decider", "twin-decider"), (ideas[0].GetProperty("verdictBy").GetString(), ideas[1].GetProperty("verdictBy").GetString()));
         Assert.Equal("brainstormer", root.GetProperty("trace")[0].GetProperty("agentId").GetString());
         Assert.Equal("proposer", root.GetProperty("trace")[0].GetProperty("function").GetString());
         Assert.Equal(key, root.GetProperty("cards")[0].GetProperty("key").GetString());
