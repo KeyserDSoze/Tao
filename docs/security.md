@@ -9,6 +9,7 @@ Questo documento descrive i controlli presenti su `main` e i rischi residui; non
 |---|---|
 | `:59800` (nginx) | legato a `127.0.0.1` di default; header di sicurezza (CSP stretta, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` con `microphone=(self)` per la dettatura nel browser, camera e geolocalizzazione negate), HSTS solo dietro tunnel HTTPS; console Keycloak `/auth/admin` e realm `master` bloccati (404) |
 | `:59801` | console admin Keycloak, solo host |
+| `/api/v1/mcp` | server MCP per altre AI: token con audience `tao-mcp` (o web), consenso `mcp.access` a ogni chiamata, output minimizzato e cronologia degli accessi (vedi [Server MCP](#server-mcp-cosa-esce-e-cosa-resta-traccia)); solo POST |
 | `/api/v1/*` | JWT obbligatorio (issuer, audience `tao-api`, firma, scadenza), `sub` e `tenant_id` unici; un token solo-MCP (audience `tao-mcp`) è accettato soltanto su `/api/v1/mcp`, ovunque altrove 403; rate limit per attore e per tenant; budget del body JSON (dimensione, tempo, concorrenza); limiti header Kestrel; `Cache-Control: no-store` |
 
 ## Identità e autorizzazione
@@ -73,6 +74,64 @@ Questo documento descrive i controlli presenti su `main` e i rischi residui; non
   tempo (la chat dell'utente può contenere link): solo lunghezza e caratteri di controllo o invisibili.
 - Nessun invio al modello, nessun profilo, nessun uso del contenuto altrove: è una funzione di sola conservazione.
 
+## Server MCP: cosa esce e cosa resta traccia
+
+Il server MCP (`POST /api/v1/mcp`, [ADR 0112](../adr/0112-own-identity-provider-and-mcp-server.md)) serve **un'altra AI**: è il punto
+in cui i dati dell'utente escono da Tao verso un terzo. Per questo vale la stessa regola del piano del giorno
+([ADR 0107](../adr/0107-assistant-budget-and-evaluation.md)), in un solo posto (`CardMinimization`, usata da `DailyBriefingService`
+e dagli strumenti MCP) e con una sola regola di redazione (`UntrustedPatterns.Redact`, vedi [assistant.md](assistant.md#una-sola-regola-per-link-e-indirizzi)).
+
+| Strumento | Esce | NON esce |
+|---|---|---|
+| `get_today` | per ogni carta: posizione nella risposta (`c1`, `c2`, …), tipo, titolo (redatto, al massimo 200 caratteri), interlocutore (ridotto, al massimo 80), anteprima (redatta, al massimo 140), inizio, fine e scadenza, importante, non letto, priorità deterministica (non è AI), decisione dell'utente; per ogni account: provider, etichetta (redatta, al massimo 80) e stato | link web della carta, indirizzi e-mail, IBAN, IP, domini, identificativi del provider (id di messaggio, di thread, di evento), la chiave della carta (contiene l'id esterno e l'id dell'account), l'indirizzo dell'account collegato, il corpo completo, token e credenziali |
+| `list_connections` | provider, etichetta redatta, data del collegamento, catalogo dei provider e capacità | id interno dell'account, indirizzo e-mail dell'account, token |
+| `get_recap` | conteggi per giorno | qualunque contenuto |
+| `list_integrations` | il catalogo statico delle integrazioni | — |
+
+- **Interlocutore ridotto**: un indirizzo e-mail nudo diventa la sola parte prima di `@` (`organizer@acme.test` → `organizer`), un nome
+  con un indirizzo dentro lo ha sostituito (`Mario Rossi <[email]>`), e anche la parte prima di `@` passa dalla regola
+  (`www.evil.com/login@x.test` → `[link]`).
+- **Redazione**: link, domini nudi, IP, e-mail (anche `(at)`, `[.]`, a larghezza intera, con caratteri invisibili) e IBAN diventano
+  `[link]`, `[email]`, `[iban]`; i testi sono prima ripuliti da caratteri di controllo, invisibili e a capo. Se il motore va in
+  timeout il campo diventa `[link]` (fallisce chiuso). Il controllo gira nel percorso della richiesta, **mai all'avvio** (review 2026-12, M14).
+- **Perché l'anteprima c'è**: è quello che il piano del giorno manda al modello con il consenso `assistant.briefing`; il consenso
+  `mcp.access` ha lo stesso peso (un'altra AI legge la giornata) e una regola identica evita che le due vie divergano. Titolo,
+  nome e anteprima possono ancora contenere nomi di persone e parole di contenuto: non sono riferimenti che «puntano fuori» e il
+  consenso li copre. Se il rischio non è accettabile, la riduzione si stringe in un solo punto (`CardMinimization`) e vale per entrambe le vie.
+- **Limiti noti** (quelli di `UntrustedPatterns`): domini con TLD fuori elenco e senza percorso, numeri di telefono, nomi non ASCII
+  (IDN, omografi), IBAN in minuscolo, travestimenti arbitrari. Il testo delle carte resta dichiarato non affidabile in ogni risposta.
+- Gli errori dei provider non arrivano mai al client: restano `status` codificati (`ok`, `paused`, `reconnect_required`, `unavailable`)
+  e un fallimento è solo `tool_failed`.
+
+**Cronologia degli accessi** (`mcp_access_audit`, migrazione `0011`). Ogni `tools/call` a uno strumento che Tao offre lascia **una riga**,
+anche se rifiutata per mancanza del consenso `mcp.access` (`consent_required`) o finita male (`error`, anche per argomenti non validi):
+
+| Campo | Contenuto |
+|---|---|
+| `id`, `tenant_id`, `owner_sub` | dal token validato; mai dal corpo, dagli header o dalla query |
+| `occurred_at` | istante (orario del database) |
+| `tool` | il nome dello strumento di Tao (`get_today`, …); un nome sconosciuto non è mai scritto: non è un accesso ai dati |
+| `client_id` | il client del token: claim `azp`, altrimenti `client_id` (un solo valore); ASCII visibile, al massimo 128 caratteri, altrimenti vuoto. Un client non può darsi un nome dal corpo né dalla query |
+| `item_count` | quanti elementi conteneva la risposta (0 se rifiutata o fallita) |
+| `outcome` | `ok`, `consent_required`, `error` |
+| `expires_at` | 180 giorni (`Mcp:AuditRetentionDays`, da 30 a 1095) |
+
+- **Nessun contenuto**: non ci sono colonne per argomenti, testi, carte o risposte (un test confronta l'elenco esatto delle colonne) e
+  i `CHECK` del database rifiutano nomi, client ed esiti fuori formato.
+- **Scritta prima della risposta**: se la riga non si può scrivere, l'accesso «non avviene»: il client riceve solo `tool_failed` e
+  nessun dato. `initialize`, `tools/list`, `ping`, strumenti sconosciuti e richieste malformate non toccano dati e non lasciano righe.
+- **Isolamento**: FORCE RLS per attore (`PostgresActorScope`), come ogni tabella personale; l'utente B non vede le righe di A.
+- **Non modificabile dall'API**: il ruolo dell'API ha `SELECT`, `INSERT` e `DELETE` (niente `UPDATE`, niente `TRUNCATE`): una riga non si
+  riscrive. Il `DELETE` serve alla cancellazione dell'account (`POST /api/v1/privacy/erase`); a livello di database non si distingue da una
+  cancellazione fatta da un'API compromessa, quindi è un registro **a prova di modifica ma non di cancellazione** da parte dell'API
+  (un registro a prova di API compromessa richiederebbe un ruolo o un sistema esterno).
+- **Pulizia**: la funzione `SECURITY DEFINER` `tao_purge_expired_mcp_audit(integer)`, eseguibile solo da `tao_retention`
+  ([retention.md](retention.md)).
+- **Lettura**: `GET /api/v1/privacy/mcp-access?limit=&before=` (da 1 a 50, cursore opaco) con il **token API**; il token MCP (audience `tao-mcp`)
+  riceve 403, quindi un client non può leggere cosa ha lasciato. Non sta sotto `/api/v1/mcp`. L'app non la mostra ancora. Compare
+  anche nell'export (`mcpAccessAudit`).
+- **Non è ancora fatto**: il consenso `mcp.access` è **globale**, non per client; il consenso per client resta nel piano dell'ADR 0112 (passo 3).
+
 ## Connettori
 
 - OAuth con PKCE e client secret lato server; state casuale da 256 bit salvato come SHA-256,
@@ -116,6 +175,8 @@ valutato con l'aggiornamento dell'SDK Expo. Mai `npm audit fix --force` (portere
 | Account Keycloak con password debole | non ci sono password Tao con l'accesso social; MFA sul provider, Cloudflare Access davanti al tunnel |
 | Account Google/Microsoft dell'utente compromesso | chi controlla l'account esterno entra in Tao: tenere MFA sul provider, restringere con `GOOGLE_HOSTED_DOMAIN`/`MICROSOFT_TENANT` |
 | Furto del token di sessione nel browser | token solo in memoria, scadenze brevi, CSP; non usare estensioni non fidate |
+| Un client MCP autorizzato legge titoli, nomi e anteprime brevi della giornata | consenso `mcp.access` revocabile, output minimizzato, cronologia degli accessi; il consenso è globale (non per client) finché non c'è il consenso per client |
+| Un'API compromessa cancella la cronologia degli accessi MCP | il ruolo dell'API non può modificare le righe, ma può cancellarle (serve alla cancellazione dell'account); per una prova più forte, un registro esterno |
 | Prompt injection da email/chat | output solo consultivo; nessuna azione automatica (mantenere) |
 | Nessun backup automatico | runbook in epic #221 |
 | CI GitHub non eseguita (budget Actions esaurito) | ripristinare il budget e verificare i workflow su `main` |

@@ -47,7 +47,8 @@ poi `docker compose ... exec ollama ollama pull <modello>`.
 
 Cosa «punta fuori da Tao» lo decide **una sola implementazione**, `UntrustedPatterns` in
 `src/backend/Tao.Domain/Agents/UntrustedPatterns.cs` (dominio, nessun I/O). La usano il piano del giorno
-(`DailyBriefingService`: carte in ingresso, risposta del modello in uscita) e la Stanza degli agenti
+(`DailyBriefingService`: carte in ingresso, risposta del modello in uscita), il server MCP (gli strumenti passano da `CardMinimization`,
+la stessa riduzione di titolo, interlocutore e anteprima del piano: [security.md](security.md#server-mcp-cosa-esce-e-cosa-resta-traccia)) e la Stanza degli agenti
 ([agents-room.md](agents-room.md): `UntrustedText`, `RoomCards`, `AgentReplyParser`, `AgentCharter`, `AgentMessage`).
 Non esistono altre espressioni regolari per link, indirizzi o IBAN nel backend ([ADR 0107](../adr/0107-assistant-budget-and-evaluation.md), amendment del 2026-12-23).
 

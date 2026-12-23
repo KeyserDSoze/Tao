@@ -6,6 +6,7 @@
 | `triage_decisions` | 30 giorni | dall'ultima decisione sulla carta |
 | `connector_actions` | 180 giorni | dalla richiesta dell'azione |
 | `assistant_usage` | 35 giorni | dal giorno del contatore (solo chiamate e token, mai testi) |
+| `mcp_access_audit` | 180 giorni | dalla chiamata allo strumento MCP; finestra configurabile con `Mcp:AuditRetentionDays` (da 30 a 1095, solo per le righe nuove); nessun contenuto, solo strumento, client, numero di elementi ed esito |
 | `connector_authorizations` | 10 minuti | dall'avvio del collegamento; consumata al primo uso |
 | `reminders` | 30 giorni | solo i promemoria una tantum già eseguiti, dalla creazione; quelli ricorrenti o ancora da eseguire restano fino a cancellazione |
 | `push_subscriptions` | 5 errori o 120 giorni | 5 invii falliti, oppure 120 giorni senza un invio riuscito |
@@ -24,11 +25,12 @@ loro scadenza.
 ## Worker
 
 - Gira nel processo API (`RetentionSweepService`): subito all'avvio, poi ogni 15 minuti.
-- Usa il ruolo `tao_retention`, distinto da API e migrazioni, che ha **solo** `EXECUTE` sulle cinque funzioni
+- Usa il ruolo `tao_retention`, distinto da API e migrazioni, che ha **solo** `EXECUTE` sulle sei funzioni
   `SECURITY DEFINER` del registro: `tao_purge_expired_memories(integer)`, `tao_purge_expired_work_state(integer)`,
-  `tao_purge_stale_notifications(integer)`, `tao_purge_stale_conversations(integer, integer)` (quattro purge con SQL
-  fisso, lotti 1–500, `FOR UPDATE SKIP LOCKED`: più istanze sono sicure; l'ultima prende anche la finestra in giorni,
-  1–3650, e il job di pulizia le passa 90) e `tao_claim_due_reminders(integer, integer)` (il claim dei promemoria in scadenza,
+  `tao_purge_stale_notifications(integer)`, `tao_purge_stale_conversations(integer, integer)`,
+  `tao_purge_expired_mcp_audit(integer)` (cinque purge con SQL fisso, lotti 1–500, `FOR UPDATE SKIP LOCKED`: più istanze
+  sono sicure; quella delle conversazioni prende anche la finestra in giorni, 1–3650, e il job di pulizia le passa 90) e
+  `tao_claim_due_reminders(integer, integer)` (il claim dei promemoria in scadenza,
   che restituisce solo identificativi). All'avvio l'API verifica che il ruolo possa eseguire **tutte** le funzioni
   del registro e non possa leggere né modificare le tabelle personali; verifica anche che il ruolo dell'API non ne
   esegua nessuna.

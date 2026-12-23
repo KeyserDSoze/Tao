@@ -115,3 +115,52 @@ gated per call by the user's `mcp.access` consent. Clients created by hand befor
 carry `tao-api-audience`; the operator removes it. Future identity code (step 2+) must keep the invariant:
 no token for MCP may carry the API audience.
 
+
+## Amendment 2026-12-23 (F0.21, #276) — what leaves for an MCP client is minimized, and every access is recorded
+
+**Finding (review A7).** The MCP tools handed another party's AI the raw `detail`, `counterpart` and web `link` of every
+card, the card key (it embeds the provider's external id and Tao's account id), the account id and the connected account's
+e-mail address, and nothing recorded that it had happened. The daily plan sends a model far less, behind its own consent
+(ADR 0107); the MCP server, where the data goes to a third party, sent more and left no trace.
+
+**Decision — output.** The MCP tools follow the same rule as the daily plan, in one place (`CardMinimization`, used by
+`DailyBriefingService` and the tools), through the single redaction rule `UntrustedPatterns.Redact` (ADR 0107, amendment
+"one redaction rule"):
+
+- `get_today` returns, per card: a position in the answer (`c1`, `c2`, … — nothing in Tao accepts it back), the kind, the
+  title (redacted, 200 characters at most), the counterpart (reduced: a bare address becomes its local part, anything else
+  is redacted, 80 at most), a preview (redacted, 140 at most), start, end and due time, important, unread, the deterministic
+  priority and the user's decision. It no longer returns `link`, `key` or `detail` (renamed `preview`, shortened and redacted).
+- Accounts (in `get_today` and `list_connections`) keep provider, a redacted label (80 at most), status and connection date;
+  the account id and the account's e-mail address are gone.
+- The preview stays because the plan sends the same to a model, with a consent of the same weight; one identical rule keeps
+  the two ways from drifting. Names of people and words of content may still appear; links, addresses, IBANs, IPs and
+  provider identifiers may not. The limits are those of `UntrustedPatterns` (a TLD outside the list without a path, phone
+  numbers, non-ASCII names, lowercase IBANs, arbitrary disguises). The redaction runs in the request path, never at startup
+  (review M14).
+
+**Decision — audit.** Every `tools/call` to a tool Tao offers writes one row to the new table `mcp_access_audit` (migration
+`0011`), refused for lack of consent included: `id`, `tenant_id`, `owner_sub` (from the token only), `occurred_at`, `tool`,
+`client_id` (the token's `azp`, else `client_id`; never the body or the query; visible ASCII, 128 at most, empty if absent),
+`item_count`, `outcome` (`ok`, `consent_required`, `error`) and `expires_at`. There is no column for an argument or a text,
+and database `CHECK`s refuse anything outside that shape. Unknown tool names, the handshake and malformed requests write
+nothing (no data is touched, and a client-chosen name would be unbounded input).
+
+- **Fail closed.** The row is written before the answer goes out; if it cannot be written the client gets `tool_failed` and no
+  data. An access that cannot be recorded does not happen.
+- **Table rules.** Actor-scoped with FORCE RLS and `PostgresActorScope`; in the registry (export key `mcpAccessAudit`, erased
+  with the account, counted in the work-state receipt). The API role has `SELECT`, `INSERT` and `DELETE`, no `UPDATE` and no
+  `TRUNCATE`: a row cannot be rewritten. `DELETE` is needed by the erasure (a plain actor-scoped delete like every other
+  table) and cannot be told apart from a deletion by a compromised API: the audit resists modification, not deletion by the
+  API. A stronger guarantee needs an external log.
+- **Retention.** 180 days from the call (`Mcp:AuditRetentionDays`, 30 to 1095, applied to new rows), purged in batches by the
+  `SECURITY DEFINER` function `tao_purge_expired_mcp_audit(integer)`, executable only by the retention role, and called by the
+  retention sweep. It has its own function (not an extension of `tao_purge_expired_work_state`) so that it does not rewrite a
+  function other migrations also change.
+- **Reading it.** `GET /api/v1/privacy/mcp-access?limit=&before=` (1 to 50, opaque keyset cursor, `no-store`) with the normal API
+  token. It is not under `/api/v1/mcp`, and the MCP token (audience `tao-mcp`) is refused by the default policy with 403: a
+  client cannot read what it left. The app has no screen for it yet.
+- No new consent purpose and no change to `ck_consent_purpose`.
+
+**Still open.** The `mcp.access` consent is global, not per client; it remains step 3 of the plan above (consent page and
+revocation per client with the OpenIddict server). Until then the history is the user's only view of which client reads what.

@@ -39,7 +39,7 @@ flowchart TB
 | Progetto | Responsabilità |
 |---|---|
 | `Tao.Domain` | `MemoryEntry`, `ConsentGrant` (scopi `memory.capture`, `assistant.briefing`, `assistant.agents`, `assistant.conversations`, `speech.browser`, `mcp.access`, `notifications.push`), le regole della chat persistita (`Conversations/ConversationRules`), `WorkItem`, chiavi delle carte, priorità deterministica, decisioni di triage, `UserSettings` (account dichiarati, deleghe, modalità dell'agente) |
-| `Tao.Application` | casi d'uso e porte: `MemoryCatalog`, `ConsentService`, `PersonalDataService`, `ConversationService`, `ConnectorService`, `SettingsService`, `TodayService`, `DailyBriefingService`, `IEnvelopeEncryption`, `IConnectorProvider`, `ISettingsStore`, `IChatModel` |
+| `Tao.Application` | casi d'uso e porte: `MemoryCatalog`, `ConsentService`, `PersonalDataService`, `ConversationService`, `ConnectorService`, `SettingsService`, `TodayService`, `DailyBriefingService`, `McpServer` e `CardMinimization` (ciò che può uscire verso un'AI), `IMcpAccessAudit`, `IEnvelopeEncryption`, `IConnectorProvider`, `ISettingsStore`, `IChatModel` |
 | `Tao.Infrastructure` | PostgreSQL (migrazioni embedded, `PostgresActorScope`, guardie di runtime), connettori Graph/Google, modello OpenAI-compatibile, cifratura AES-256-GCM a busta, embeddings |
 | `Tao.Api` | minimal API `/api/v1`, OIDC/JWT, limiti (rate per attore/tenant, budget body JSON, Kestrel), `Cache-Control: no-store`, retention worker |
 
@@ -60,7 +60,7 @@ flowchart TB
   del JWT. Le scritture concorrenti dello stesso attore sono serializzate da un advisory lock.
 - Tabelle personali: `consent_grants`, `memory_entries`, `connector_accounts`, `connector_authorizations`,
   `triage_decisions`, `connector_actions`, `user_settings`, `assistant_usage`, `reminders`, `push_subscriptions`,
-  `conversations`, `conversation_messages`.
+  `conversations`, `conversation_messages`, `mcp_access_audit` (la cronologia degli accessi MCP: nessun contenuto, il ruolo dell'API la aggiunge e la legge ma non la modifica).
   Non personali (dichiarate con il motivo): `push_settings` (la chiave VAPID del server, sigillata) e
   `tao_schema_migrations` (il registro delle migrazioni). L'elenco vive in un solo punto, il **registro dei
   descrittori** `PersonalTableRegistry` (`Tao.Infrastructure/PersonalTableRegistry.cs`): per ogni tabella come si
@@ -80,7 +80,7 @@ flowchart TB
   Il key ring è un file montato in sola lettura (`docker/secrets/envelope.keyring.json`).
 - **Retention**: note 30 giorni, decisioni 30 giorni, audit 180 giorni, autorizzazioni OAuth
   10 minuti, uso dell'assistente 35 giorni, promemoria una tantum eseguiti 30 giorni, dispositivi push dopo 5
-  errori o 120 giorni senza successo, conversazioni 90 giorni dopo l'ultima riga (dettaglio in [retention.md](retention.md)); purge a lotti `SKIP LOCKED`
+  errori o 120 giorni senza successo, conversazioni 90 giorni dopo l'ultima riga, cronologia degli accessi MCP 180 giorni (dettaglio in [retention.md](retention.md)); purge a lotti `SKIP LOCKED`
   ogni 15 minuti tramite funzioni `SECURITY DEFINER`.
 - Migrazioni `NNNN_name.sql` append-only con checksum; una migrazione già applicata non si modifica.
 
@@ -127,7 +127,12 @@ Checklist (il numero della migrazione segue l'ultima esistente):
    esplicita e audit). `GET /api/v1/today/recap` conta le decisioni degli ultimi giorni per gli
    spunti della chat.
 6. **Piano del giorno**: vedi [assistant.md](assistant.md).
-7. **Diritti**: export JSON in streaming e cancellazione transazionale di tutte le tabelle
+7. **Server MCP**: `POST /api/v1/mcp` (token con audience `tao-mcp` o web) serve strumenti di sola lettura ad altre AI. Il consenso
+   `mcp.access` è controllato a ogni chiamata, l'output passa da `CardMinimization` (la stessa regola del piano del giorno: niente
+   link, indirizzi, IBAN, IP, identificativi del provider né chiavi di carta) e ogni chiamata a uno strumento lascia una riga senza
+   contenuto in `mcp_access_audit` prima che la risposta esca; l'utente la legge con `GET /api/v1/privacy/mcp-access` (token API).
+   Vedi [security.md](security.md#server-mcp-cosa-esce-e-cosa-resta-traccia).
+8. **Diritti**: export JSON in streaming e cancellazione transazionale di tutte le tabelle
    personali; prima della cancellazione l'API revoca (best effort) i grant dei provider.
 
 ## Frontend

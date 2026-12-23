@@ -31,6 +31,9 @@ Le colonne sigillate sono dichiarate nel registro `PersonalTableRegistry` (`memo
 `conversation_messages.sealed_text`, `push_settings.sealed_vapid_key`) e gli scopi sono le
 costanti di `SealingPurposes`: un test sullo schema fallisce se una colonna `sealed_*` non è dichiarata.
 
+La cronologia degli accessi MCP (`mcp_access_audit`) non ha colonne sigillate: non contiene alcun contenuto personale, solo il nome dello
+strumento, l'identificativo del client del token, il numero di elementi, l'esito e le date; i `CHECK` del database rifiutano altro.
+
 Restano in chiaro (servono a indici e RLS): tenant, soggetto, sorgente e id esterno delle note,
 timestamp, embedding, provider e id esterno degli account, chiavi delle carte e decisioni, ripetizione, orario e
 fuso dei promemoria, hash dell'endpoint e date delle sottoscrizioni, ruolo, provenienza, id dell'agente (uno slug), ordine
