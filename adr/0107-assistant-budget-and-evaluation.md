@@ -47,3 +47,26 @@ reached the model although the documentation promised otherwise.
 - `IChatModel.CompleteJsonAsync` now takes the answer size and returns the provider's usage.
 - A small local model passes the bar on ordinary scenarios but turns verbose with many cards: the
   evaluation shows it, which is the point.
+
+## Amendment 2026-12-23 — the budget day is the UTC day; calls and tokens are reserved together
+
+**Finding.** The budget day was the user's *local* day, taken from the `timeZone` the client sends. The
+same instant is up to three local dates (UTC-12 … UTC+14), so a client could pick another zone and obtain
+another budget row for the same instant, multiplying the operator's spend. The token check also read the
+counter first and reserved the call afterwards, so two concurrent requests could both pass it.
+
+**Decision.**
+
+- The budget is charged to the **UTC day** (`DateOnly` of `TimeProvider.GetUtcNow()`). `timeZone` only
+  shapes how times are written in the prompt. The new day starts at 00:00 UTC.
+- `IAssistantUsageStore.TryReserveCallAsync` takes the daily token limit as well, and the PostgreSQL
+  upsert refuses the reservation when either `calls >= maxCalls` or `tokens >= maxTokens`, in one
+  statement under the per-actor lock. The separate read-then-reserve is gone. Tokens are still added
+  after the answer (real usage or estimate), so the token cap can be overshot by the calls already in
+  flight, which the call cap bounds.
+- Existing rows keep their day; no migration. Rows written for a non-UTC "local" day simply age out
+  (35 days). On the day of the change a user may see one extra budget window.
+
+**Consequences.** Users far from UTC see the daily budget reset at an unusual local hour. The explanation is
+in `docs/assistant.md`.
+

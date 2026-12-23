@@ -136,7 +136,7 @@ public sealed partial class AssistantTests
     }
 
     [Fact]
-    public async Task TheDailyBudgetStopsTheModelBeforeAnotherCallAndResetsOnTheLocalDay()
+    public async Task TheDailyBudgetStopsTheModelBeforeAnotherCallAndResetsOnTheUtcDay()
     {
         var model = new FakeModel { Prompt = 600, Completion = 300 };
         var (service, _, _, clock) = Create(model, new AssistantBudget(DailyCalls: 3, DailyTokens: 1000, MaxOutputTokens: 500));
@@ -149,11 +149,36 @@ public sealed partial class AssistantTests
         Assert.Equal("assistant_budget_exceeded", exceeded.Message);
         Assert.Equal(2, model.Calls.Count);
 
-        // 23:30 Rome is still the same local day; 00:30 the next day starts a new budget.
-        clock.Set(new DateTimeOffset(2026, 11, 25, 22, 30, 0, TimeSpan.Zero));
-        await Assert.ThrowsAsync<AssistantBudgetExceededException>(() => Generate(service));
+        // The budget day is the UTC day, whatever the client's time zone says: 23:30 UTC is 00:30 in Rome
+        // but still the same budget day; the new one starts at 00:00 UTC.
         clock.Set(new DateTimeOffset(2026, 11, 25, 23, 30, 0, TimeSpan.Zero));
+        await Assert.ThrowsAsync<AssistantBudgetExceededException>(() => Generate(service));
+        clock.Set(new DateTimeOffset(2026, 11, 26, 0, 0, 1, TimeSpan.Zero));
         Assert.Equal(1, (await Generate(service)).Usage.Calls);
+    }
+
+    [Fact]
+    public async Task ChoosingAnotherTimeZoneNeverBuysAnotherDailyBudget()
+    {
+        var model = new FakeModel { Prompt = 10, Completion = 10 };
+        var (service, _, _, clock) = Create(model, new AssistantBudget(DailyCalls: 1, DailyTokens: 100_000, MaxOutputTokens: 500));
+        // At 11:00 UTC the same instant is three different local dates: 24th (UTC-12), 25th, 26th (UTC+14).
+        clock.Set(new DateTimeOffset(2026, 11, 25, 11, 0, 0, TimeSpan.Zero));
+        Assert.Equal(1, (await Generate(service)).Usage.Calls);
+
+        foreach (var id in new[] { "Etc/GMT+12", "Pacific/Kiritimati", "UTC", "Europe/Rome" })
+            await Assert.ThrowsAsync<AssistantBudgetExceededException>(() => service.GenerateAsync(
+                "t", "alice", Now.AddHours(-8), Now.AddHours(16), TimeZoneInfo.FindSystemTimeZoneById(id),
+                AssistantLanguages.Default, default));
+        Assert.Single(model.Calls);
+
+        // The zone still shapes how times are written to the model (and only that).
+        clock.Set(Now.AddDays(1));
+        model.Calls.Clear();
+        await service.GenerateAsync("t", "alice", Now.AddHours(-8), Now.AddHours(16), TimeZoneInfo.Utc,
+            AssistantLanguages.Default, default);
+        Assert.Equal("mer 25 nov 09:00", JsonDocument.Parse(Assert.Single(model.Calls)[1].Content)
+            .RootElement.GetProperty("cards")[0].GetProperty("due").GetString());
     }
 
     [Fact]
@@ -311,10 +336,10 @@ public sealed partial class AssistantTests
         }
 
         public Task<bool> TryReserveCallAsync(string tenantId, string ownerSubject, DateOnly day, int maxCalls,
-            CancellationToken ct)
+            CancellationToken ct, long maxTokens = long.MaxValue)
         {
             var row = _rows.GetValueOrDefault((tenantId, ownerSubject, day));
-            if (row.Calls >= maxCalls) return Task.FromResult(false);
+            if (row.Calls >= maxCalls || row.Tokens >= maxTokens) return Task.FromResult(false);
             _rows[(tenantId, ownerSubject, day)] = (row.Calls + 1, row.Tokens);
             return Task.FromResult(true);
         }

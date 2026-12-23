@@ -48,9 +48,16 @@ poi `docker compose ... exec ollama ollama pull <modello>`.
 
 ## Budget
 
-- Ogni utente ha un budget per **giorno locale** (fuso del client): numero di piani e token.
+- Ogni utente ha un budget per **giorno UTC**: numero di piani e token. Il giorno non dipende dal
+  fuso scelto dal client (`timeZone`), che serve solo a scrivere gli orari nel prompt: altrimenti lo
+  stesso istante varrebbe fino a tre date locali, cioè tre budget, a carico dell'operatore.
+  Il nuovo giorno comincia quindi alle 00:00 UTC (01:00 o 02:00 in Italia).
   Vale solo per le chiamate che arrivano davvero al modello: senza consenso, senza carte aperte o
   con l'assistente non configurato non si consuma nulla.
+- Il controllo dei piani e quello dei token sono un'unica istruzione atomica: richieste concorrenti
+  non possono passare entrambe il limite. I token di una chiamata si sommano solo a risposta
+  arrivata, quindi il tetto dei token può essere superato al massimo dalle chiamate già in corso
+  (al più `LLM_DAILY_CALLS_PER_USER`, ognuna limitata da `LLM_MAX_OUTPUT_TOKENS` in uscita).
 - Superato il limite l'API risponde 429 `assistant_budget_exceeded` senza chiamare il modello.
   Una chiamata fallita (modello non raggiungibile) conta come chiamata; i token no.
 - I token sono quelli dichiarati dal provider (`usage`); se mancano sono stimati in circa un token

@@ -4,8 +4,9 @@ using Tao.Application;
 namespace Tao.Infrastructure;
 
 /// <summary>
-/// Actor-scoped (FORCE RLS) daily counters of assistant model calls. The call budget is one atomic
-/// upsert: concurrent requests cannot exceed it. Rows expire after 35 days (bounded retention purge).
+/// Actor-scoped (FORCE RLS) daily counters of assistant model calls, keyed by UTC day. The call and token
+/// budgets are checked by one atomic upsert: concurrent requests cannot exceed them. Rows expire after 35
+/// days (bounded retention purge).
 /// </summary>
 public sealed class PostgresAssistantUsageStore(NpgsqlDataSource db) : IAssistantUsageStore
 {
@@ -26,18 +27,19 @@ public sealed class PostgresAssistantUsageStore(NpgsqlDataSource db) : IAssistan
     }
 
     public async Task<bool> TryReserveCallAsync(string tenantId, string ownerSubject, DateOnly day, int maxCalls,
-        CancellationToken ct)
+        CancellationToken ct, long maxTokens = long.MaxValue)
     {
         await using var actor = await PostgresActorScope.OpenAsync(db, tenantId, ownerSubject, ct);
         await PostgresActorLock.AcquireAsync(actor.Connection, actor.Transaction, tenantId, ownerSubject, ct);
         await using var command = new NpgsqlCommand("""
             INSERT INTO assistant_usage (tenant_id, owner_sub, day, calls)
-            SELECT @tenant, @owner, @day, 1 WHERE @max >= 1
+            SELECT @tenant, @owner, @day, 1 WHERE @max >= 1 AND @maxTokens >= 1
             ON CONFLICT (tenant_id, owner_sub, day) DO UPDATE SET calls = assistant_usage.calls + 1
-            WHERE assistant_usage.calls < @max
+            WHERE assistant_usage.calls < @max AND assistant_usage.tokens < @maxTokens
             """, actor.Connection, actor.Transaction);
         Bind(command, tenantId, ownerSubject, day);
         command.Parameters.AddWithValue("max", maxCalls);
+        command.Parameters.AddWithValue("maxTokens", maxTokens);
         var taken = await command.ExecuteNonQueryAsync(ct) == 1;
         await actor.CommitAsync(ct);
         return taken;

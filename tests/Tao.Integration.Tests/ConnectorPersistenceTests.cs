@@ -291,6 +291,13 @@ public sealed class ConnectorPersistenceTests
         var reserved = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
             usage.TryReserveCallAsync(tenant, "alice", day, 3, default)));
         Assert.Equal(3, reserved.Count(r => r));
+        // The token limit belongs to the same statement: a spent token budget refuses the reservation
+        // even though calls are left, and a refused reservation changes nothing.
+        Assert.True(await usage.TryReserveCallAsync(tenant, "carol", day, 10, default, maxTokens: 1000));
+        await usage.AddTokensAsync(tenant, "carol", day, 1000, default);
+        Assert.False(await usage.TryReserveCallAsync(tenant, "carol", day, 10, default, maxTokens: 1000));
+        Assert.Equal(new AssistantUsage(1, 1000), await usage.GetAsync(tenant, "carol", day, default));
+        Assert.True(await usage.TryReserveCallAsync(tenant, "carol", day, 10, default, maxTokens: 1001));
         await usage.AddTokensAsync(tenant, "alice", day, 1200, default);
         await usage.AddTokensAsync(tenant, "alice", day, 300, default);
         Assert.Equal(new AssistantUsage(3, 1500), await usage.GetAsync(tenant, "alice", day, default));

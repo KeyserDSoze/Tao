@@ -19,7 +19,7 @@ public interface IChatModel
         CancellationToken ct);
 }
 
-/// <summary>Per-user, per-local-day limits on the operator's model spend.</summary>
+/// <summary>Per-user, per-UTC-day limits on the operator's model spend.</summary>
 public sealed record AssistantBudget(int DailyCalls, long DailyTokens, int MaxOutputTokens)
 {
     public static readonly AssistantBudget Default = new(20, 200_000, 700);
@@ -34,9 +34,12 @@ public sealed record AssistantUsageSnapshot(int Calls, int CallsLimit, long Toke
 public interface IAssistantUsageStore
 {
     Task<AssistantUsage> GetAsync(string tenantId, string ownerSubject, DateOnly day, CancellationToken ct);
-    /// <summary>Atomically takes one call of the day; false when <paramref name="maxCalls"/> is reached.</summary>
+    /// <summary>
+    /// Atomically takes one call of the day; false when <paramref name="maxCalls"/> is reached or the tokens
+    /// already spent have reached <paramref name="maxTokens"/> (one check, so concurrent requests cannot both pass it).
+    /// </summary>
     Task<bool> TryReserveCallAsync(string tenantId, string ownerSubject, DateOnly day, int maxCalls,
-        CancellationToken ct);
+        CancellationToken ct, long maxTokens = long.MaxValue);
     Task AddTokensAsync(string tenantId, string ownerSubject, DateOnly day, long tokens, CancellationToken ct);
 }
 
@@ -79,7 +82,9 @@ public sealed partial class DailyBriefingService(TodayService today, IChatModel 
         await consent.EnsureActiveAsync(tenantId, ownerSubject, Source, ConsentGrant.AssistantBriefing, ct);
         var snapshot = await today.GetAsync(tenantId, ownerSubject, from, to, ct);
         var now = time.GetUtcNow();
-        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, timeZone).DateTime);
+        // The budget protects the operator's spend, so its day is the UTC day: a client-chosen time zone only
+        // shapes how times are written, never which budget row is charged.
+        var day = DateOnly.FromDateTime(now.UtcDateTime);
         var open = snapshot.Items
             .Where(x => x.Triage is null ||
                 (x.Triage.Decision == TriageDecision.Later && x.Triage.SnoozedUntil <= now))
@@ -117,10 +122,8 @@ public sealed partial class DailyBriefingService(TodayService today, IChatModel 
             "\"suggestions\": [{\"ref\": string (the ref of a card), \"preAction\": string (one sentence: " +
             "a concrete preparatory action)}]} with at most 5 suggestions for the most important cards.";
 
-        // The budget is checked only when a model call is really about to happen.
-        var before = await usage.GetAsync(tenantId, ownerSubject, day, ct);
-        if (before.Tokens >= budget.DailyTokens ||
-            !await usage.TryReserveCallAsync(tenantId, ownerSubject, day, budget.DailyCalls, ct))
+        // The budget is checked only when a model call is really about to happen; calls and tokens in one atomic step.
+        if (!await usage.TryReserveCallAsync(tenantId, ownerSubject, day, budget.DailyCalls, ct, budget.DailyTokens))
             throw new AssistantBudgetExceededException();
 
         ChatCompletion completion;
@@ -133,7 +136,7 @@ public sealed partial class DailyBriefingService(TodayService today, IChatModel 
         var spent = (long)(completion.PromptTokens ?? Estimate(system.Length + user.Length)) +
             (completion.CompletionTokens ?? Estimate(completion.Json.Length));
         await usage.AddTokensAsync(tenantId, ownerSubject, day, spent, ct);
-        var used = Snapshot(new AssistantUsage(before.Calls + 1, before.Tokens + spent));
+        var used = Snapshot(await usage.GetAsync(tenantId, ownerSubject, day, ct));
         return Parse(completion.Json, refs.ToDictionary(r => r.Item1, r => r.x.Key), open.Length, now, used);
     }
 
