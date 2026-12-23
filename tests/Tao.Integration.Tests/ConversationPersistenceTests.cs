@@ -38,7 +38,9 @@ public sealed class ConversationPersistenceTests
         Assert.False(string.IsNullOrWhiteSpace(workerCs));
         var admin = NpgsqlDataSource.Create(adminCs!);
         await new PostgresMigrator(admin, "tao_app", "tao_retention").MigrateAsync();
-        var app = NpgsqlDataSource.Create(appCs!);
+        // The concurrent tests start dozens of operations at once; a small pool keeps them within the server's connection slots
+        // (the surplus waits for a free connection, which is also how a busy API behaves).
+        var app = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(appCs!) { MaxPoolSize = 20 }.ConnectionString);
         await PostgresRuntimeGuard.VerifyAsync(app);
         var worker = NpgsqlDataSource.Create(workerCs!);
         await PostgresRetentionRepository.VerifyWorkerRoleAsync(worker);
