@@ -26,8 +26,9 @@
 
 - Tenant e soggetto vengono **solo** dal JWT validato (`tenant_id`, `sub`); mai da body, header o query.
 - Ogni tabella con dati personali è actor-scoped con **FORCE RLS** e usa `PostgresActorScope`;
-  le nuove tabelle vanno aggiunte a `PostgresRuntimeGuard.PersonalTables`, all'export, alla
-  cancellazione e alla retention, con test su PostgreSQL reale (incluso accesso cross-actor).
+  le nuove tabelle vanno dichiarate in `PersonalTableRegistry` (da cui derivano
+  `PostgresRuntimeGuard.PersonalTables`, i GRANT e la cancellazione), nell'export e nella retention,
+  con test su PostgreSQL reale (incluso accesso cross-actor): checklist in `docs/architecture.md`.
 - Contenuti personali e credenziali a riposo sono **sigillati** con `IEnvelopeEncryption`
   (AES-256-GCM, AAD = tenant + owner + purpose + id della riga). Nessun fallback in chiaro.
 - Token OAuth: solo lato server, mai nel browser, mai nei log, mai nell'export.
