@@ -11,10 +11,15 @@ import { answer, currentStep, startSetup, type DraftAccount, type SettingsDto, t
 import { linkAccountOnLatest, saveSetupOnLatest } from '../services/settingsSync';
 import {
   defaultIntegrations, greeting, hints, integrationLines, intentOf, matchChoice, matchChoices, noteText, openingLines,
-  typingMs, welcomeLines, type ChatAction, type DayRecapDto, type IntegrationEntryDto
+  typingMs, welcomeLines, type ChatAction, type IntegrationEntryDto
 } from '../services/chatScript';
+import { bootSignedIn } from '../services/chatBoot';
+import {
+  ConversationStore, isTaoLine, isWidget, type ConversationSession, type Line, type RoomTarget
+} from '../services/conversation';
+import { useConversation } from '../services/useConversation';
 import { connectInPopup, openConnectPopup } from '../services/connectFlow';
-import { defaultRoutes, routesFrom, type AiRouter, type AiRoutesDto, type Listening } from '../services/aiRouter';
+import { defaultRoutes, type AiRouter, type AiRoutesDto, type Listening } from '../services/aiRouter';
 import { SpeechError, speechErrorMessage } from '../services/browserSpeech';
 import type { TodaySource } from '../services/demoToday';
 import { demoProviders } from '../services/demoToday';
@@ -27,11 +32,6 @@ import { LanguagePicker } from './LanguagePicker';
 import { Emerge, SmokeText } from './Emerge';
 import { smokeMs, smokeUnits } from './effects';
 import { serif, web, type Theme } from './theme';
-
-type Line = { id: number; from: 'tao' | 'user'; text: string; start: number; ms: number; hero?: boolean };
-type Widget = { id: number; from: 'tao'; widget: 'today' | 'briefing' };
-type Message = Line | Widget;
-const isTaoLine = (m: Message): m is Line => !('widget' in m) && m.from === 'tao';
 
 export type ChatMode = 'demo' | 'checking' | 'signed-out' | 'signed-in' | 'invalid';
 /** Voice shared with the settings; the AI router decides which engine runs. */
@@ -66,7 +66,10 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
 }) {
   const tr = useT();
   const locale = useLocale();
-  const [messages, setMessages] = useState<Message[]>([]);
+  // The conversation is a store with its own session epoch: see services/conversation.ts.
+  const store = useRef(new ConversationStore()).current;
+  const { messages } = useConversation(store);
+  const chat = useRef<ConversationSession>(store.session());
   const [settings, setSettings] = useState<SettingsDto | null>(null);
   const [providers, setProviders] = useState<ConnectorProviderDto[]>(demo ? demoProviders : []);
   const [assistant, setAssistant] = useState(false);
@@ -85,8 +88,6 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   const [speaking, setSpeaking] = useState(0);
   const [listening, setListening] = useState(false);
   const [preActions, setPreActions] = useState<Record<string, string>>({});
-  const nextId = useRef(0);
-  const live = useRef(true);
   const typingUntil = useRef(0);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const spokenUpTo = useRef(-1);
@@ -98,35 +99,56 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   const submitRef = useRef<(text: string) => void>(() => { });
 
   /** Tao's lines are typed one after the other; the user's appear at once. */
-  function say(text: string, from: 'tao' | 'user' = 'tao', hero = false) {
-    const id = nextId.current++;
+  function sayIn(target: ConversationSession, text: string, from: 'tao' | 'user', hero: boolean) {
     const now = Date.now();
-    scrollTarget.current = 'end';
     if (from === 'user') {
-      setMessages(list => [...list, { id, from, text, start: now, ms: 0 }]);
+      if (target.line({ from, text, start: now, ms: 0, provenance: 'script' }) !== null) scrollTarget.current = 'end';
       return;
     }
     const start = Math.max(now, typingUntil.current);
     // The greeting condenses out of smoke on the web; every other line is typed.
     const smoke = hero && Platform.OS === 'web';
     const ms = still ? 0 : smoke ? smokeMs(smokeUnits(text).length) : typingMs(text);
+    if (target.line({ from, text, start, ms, hero, provenance: 'script' }) === null) return;
+    scrollTarget.current = 'end';
     // The next line starts while the last letters of the greeting are still settling.
     typingUntil.current = start + (smoke ? Math.round(ms * 0.6) : ms + 140);
-    setMessages(list => [...list, { id, from, text, start, ms, hero }]);
     setTyping(true);
     clearTimeout(typingTimer.current);
     typingTimer.current = setTimeout(() => setTyping(false), typingUntil.current - now);
   }
 
+  function say(text: string, from: 'tao' | 'user' = 'tao', hero = false) {
+    sayIn(chat.current, text, from, hero);
+  }
+
+  /**
+   * What an asynchronous flow takes when it starts: a ticket of the current session and a `say` bound to it. After a
+   * logout, a new user or a language change the ticket is dead and the late answer can neither speak nor update.
+   */
+  function begin() {
+    const mine = chat.current;
+    return {
+      alive: mine.alive,
+      say: (text: string, from: 'tao' | 'user' = 'tao', hero = false) => sayIn(mine, text, from, hero)
+    };
+  }
+
   function show(widget: 'today' | 'briefing') {
-    const id = nextId.current++;
-    scrollTarget.current = id;
-    setMessages(list => [...list.filter(m => !('widget' in m) || m.widget !== widget), { id, from: 'tao', widget }]);
+    const id = chat.current.widget({ from: 'tao', widget, provenance: widget === 'briefing' ? 'ai' : 'script' });
+    if (id !== null) scrollTarget.current = id;
+  }
+
+  /** The room of agents opens as its own widget, under the deck, and the chat scrolls to it. */
+  function showRoom(room: RoomTarget) {
+    const id = chat.current.widget({ from: 'tao', widget: 'room', room, provenance: 'agent' });
+    if (id !== null) scrollTarget.current = id;
   }
 
   useEffect(() => {
-    live.current = true;
-    setMessages([]);
+    // A new session. The cleanup below ended the previous one: its epoch is dead, so nothing it still has in
+    // flight (an answer, a failure, a late line) can reach this chat.
+    const mine = chat.current = store.session();
     setSetup(null);
     setQueue(null);
     setPicks([]);
@@ -146,32 +168,20 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       if (invalidReason) say(invalidReason);
     } else if (mode === 'signed-in' && api) {
       setBooting(true);
-      void (async () => {
-        try {
-          const state = await api.settings();
-          const routes = routesFrom(state.ai);
-          // Before the setup there is no day to recap: one request only.
-          let recap: DayRecapDto[] = [];
-          if (state.settings?.onboardingCompletedAt) {
-            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-            recap = (await api.recap(3, zone).catch(() => ({ days: [] as DayRecapDto[] }))).days;
-          }
-          if (!live.current) return;
-          onRoutes(routes);
-          setSettings(state.settings);
-          setProviders(state.providers);
-          setAssistant(routes.briefing === 'server');
-          say(greeting(profileName, state.settings, new Date()), 'tao', true);
-          for (const line of openingLines(state.settings, recap)) say(line);
-        } catch (e) {
-          if (live.current) say(e instanceof CloudApiError ? e.message : tr('chat.settingsFailed'));
-        } finally {
-          if (live.current) setBooting(false);
-        }
-      })();
+      void bootSignedIn({
+        api, profileName, now: new Date(), alive: mine.alive,
+        apply: boot => {
+          onRoutes(boot.routes);
+          setSettings(boot.settings);
+          setProviders(boot.providers);
+          setAssistant(boot.assistant);
+        },
+        say: (text, hero) => say(text, 'tao', hero),
+        fail: say
+      }).finally(() => { if (mine.alive()) setBooting(false); });
     }
     return () => {
-      live.current = false;
+      store.reset();
       clearTimeout(typingTimer.current);
       session.current?.abort();
       session.current = null;
@@ -184,7 +194,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     const tts = voice.router.textToSpeech;
     if (voice.on && !voiceWasOn.current) {
       const latest = [...messages].reverse().find(isTaoLine);
-      spokenUpTo.current = latest ? latest.id - 1 : nextId.current - 1;
+      spokenUpTo.current = latest ? latest.id - 1 : store.getSnapshot().nextId - 1;
     }
     if (!voice.on && voiceWasOn.current) {
       tts?.cancel();
@@ -192,7 +202,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     }
     voiceWasOn.current = voice.on;
     if (!voice.on || !tts) {
-      spokenUpTo.current = Math.max(spokenUpTo.current, nextId.current - 1);
+      spokenUpTo.current = Math.max(spokenUpTo.current, store.getSnapshot().nextId - 1);
       return;
     }
     for (const m of messages) {
@@ -234,6 +244,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   }
 
   async function save(draft: SettingsDto) {
+    const { alive, say } = begin();
     if (!api) {
       setSettings({ ...draft, onboardingCompletedAt: new Date().toISOString() });
       say(tr('chat.demoSaved'));
@@ -243,14 +254,14 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     try {
       // On top of what the server holds now: a re-run keeps the links to the connected accounts.
       const saved = await saveSetupOnLatest(api, draft);
-      if (!live.current) return;
+      if (!alive()) return;
       setSettings(saved);
       say(tr('chat.saved'));
       startConnectQueue(saved);
     } catch (e) {
-      if (live.current) say(e instanceof CloudApiError ? e.message : tr('chat.saveFailed'));
+      if (alive()) say(e instanceof CloudApiError ? e.message : tr('chat.saveFailed'));
     } finally {
-      if (live.current) setBusy(false);
+      if (alive()) setBusy(false);
     }
   }
 
@@ -268,6 +279,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
 
   async function connectFirst() {
     if (!api || !queue?.length || !settings || Platform.OS !== 'web') return;
+    const { alive, say } = begin();
     const target = queue[0];
     const popup = openConnectPopup();
     if (!popup) { say(tr('chat.popupBlocked')); return; }
@@ -275,30 +287,31 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     setBusy(true);
     try {
       const account = await connectInPopup(api, target.provider, popup, new AbortController().signal);
-      if (!live.current) return;
+      if (!alive()) return;
       if (!account) { say(tr('chat.connectCancelled')); return; }
       // The chat's copy of the settings can be older than the server's (the settings screen saves on its own):
       // only the link is applied, on top of the latest document, never the whole stale copy.
       const linked = await linkAccountOnLatest(api, target.id, target.provider, account.id);
-      if (!live.current) return;
+      if (!alive()) return;
       if (linked) setSettings(linked);
       say(tr('chat.connected', { label: target.label, account: account.displayName }));
       nextInQueue();
     } catch (e) {
-      if (live.current) say(e instanceof CloudApiError ? e.message : tr('chat.connectFailed'));
+      if (alive()) say(e instanceof CloudApiError ? e.message : tr('chat.connectFailed'));
     } finally {
-      if (live.current) setBusy(false);
+      if (alive()) setBusy(false);
     }
   }
 
   /** Finished setup with accounts still to connect: offer the connections; otherwise (re)start the setup. */
   async function setupOrConnect(source: MemoryApi) {
+    const { alive } = begin();
     let current = settings;
     try {
       current = (await source.settings()).settings;
-      if (live.current) setSettings(current);
+      if (alive()) setSettings(current);
     } catch { /* the copy we have is only used to choose what to ask */ }
-    if (!live.current) return;
+    if (!alive()) return;
     if (current?.onboardingCompletedAt && current.accounts.some(a => !a.connectedAccountId)) startConnectQueue(current);
     else beginSetup();
   }
@@ -326,7 +339,8 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       case 'memory': onOpenMemory(); break;
       case 'settings': onOpenSettings(); break;
       case 'integrations': {
-        const sayAll = (entries: readonly IntegrationEntryDto[]) => integrationLines(entries).forEach(line => say(line));
+        const asked = begin();
+        const sayAll = (entries: readonly IntegrationEntryDto[]) => integrationLines(entries).forEach(line => asked.say(line));
         // The server catalog when signed in; the built-in list otherwise (demo, offline, older server).
         if (api) void api.integrationCatalog().then(r => sayAll(r.entries), () => sayAll(defaultIntegrations));
         else sayAll(defaultIntegrations);
@@ -376,15 +390,16 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     const tts = voice.router.textToSpeech;
     if (!tts) return;
     if (voice.on) { voice.setOn(false); return; }
+    const { alive, say } = begin();
     const lang = localeInfo(locale).tag;
     const kind = await tts.availability(lang);
-    if (!live.current) return;
+    if (!alive()) return;
     if (kind === 'none') { say(tr('voice.none')); return; }
     if (kind === 'local') { await tts.ready(false, lang); voice.setOn(true); return; }
     // Only an online voice: Tao's text would leave the device.
     if (mode === 'signed-out') { say(tr('voice.signInForOnline')); return; }
     const allowed = await speechAllowed();
-    if (!live.current) return;
+    if (!alive()) return;
     if (allowed === 'yes') { await tts.ready(true, lang); voice.setOn(true); }
     else if (allowed === 'no') askForSpeech('voice');
   }
@@ -392,8 +407,9 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   async function toggleMic() {
     if (session.current) { session.current.stop(); return; }
     if (!voice.router.speechToText || busy) return;
+    const { alive } = begin();
     const allowed = await speechAllowed();
-    if (!live.current) return;
+    if (!alive()) return;
     if (allowed === 'yes') listen();
     else if (allowed === 'no') askForSpeech('dictation');
   }
@@ -401,15 +417,16 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   /** Checked every time: a consent revoked elsewhere stops the browser's speech services at once. */
   async function speechAllowed(): Promise<'yes' | 'no' | 'error'> {
     if (!api) return demoSpeech ? 'yes' : 'no';
+    const { alive, say } = begin();
     setBusy(true);
     try {
       const grants = await api.listConsents();
       return grants.some(g => g.source === SPEECH_SOURCE && g.purpose === SPEECH_PURPOSE && g.active) ? 'yes' : 'no';
     } catch (e) {
-      if (live.current) say(e instanceof CloudApiError ? e.message : tr('speech.checkFailed'));
+      if (alive()) say(e instanceof CloudApiError ? e.message : tr('speech.checkFailed'));
       return 'error';
     } finally {
-      if (live.current) setBusy(false);
+      if (alive()) setBusy(false);
     }
   }
 
@@ -420,6 +437,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
 
   async function acceptSpeech() {
     const then = askSpeech;
+    const { alive, say } = begin();
     setAskSpeech(null);
     say(tr('speech.accept'), 'user');
     if (api) {
@@ -427,19 +445,19 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       try {
         await api.grantBrowserSpeech();
       } catch (e) {
-        if (live.current) say(e instanceof CloudApiError ? e.message : tr('speech.saveFailed'));
+        if (alive()) say(e instanceof CloudApiError ? e.message : tr('speech.saveFailed'));
         return;
       } finally {
-        if (live.current) setBusy(false);
+        if (alive()) setBusy(false);
       }
-      if (!live.current) return;
+      if (!alive()) return;
       say(tr('speech.active'));
     } else {
       setDemoSpeech(true);
       say(tr('speech.activeDemo'));
     }
     if (then === 'dictation') listen();
-    if (then === 'voice' && await voice.router.textToSpeech?.ready(true, localeInfo(locale).tag) && live.current) voice.setOn(true);
+    if (then === 'voice' && await voice.router.textToSpeech?.ready(true, localeInfo(locale).tag) && alive()) voice.setOn(true);
   }
 
   function declineSpeech() {
@@ -451,24 +469,25 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   function listen() {
     const stt = voice.router.speechToText;
     if (!stt || session.current) return;
+    const { alive, say } = begin();
     // Tao stops talking, otherwise the microphone would hear it.
     voice.router.textToSpeech?.cancel();
-    const current = stt.listen({ lang: localeInfo(locale).tag, onInterim: text => { if (live.current) setInput(text); } });
+    const current = stt.listen({ lang: localeInfo(locale).tag, onInterim: text => { if (alive()) setInput(text); } });
     session.current = current;
     setListening(true);
     current.result.then(text => {
-      if (!live.current) return;
+      if (!alive()) return;
       setInput('');
       if (text) submitRef.current(text);
       else say(tr('speech.notUnderstood'));
     }, (e: unknown) => {
-      if (!live.current) return;
+      if (!alive()) return;
       setInput('');
       const message = speechErrorMessage(e instanceof SpeechError ? e.code : '');
       if (message) say(message);
     }).finally(() => {
       if (session.current === current) session.current = null;
-      if (live.current) setListening(false);
+      if (alive()) setListening(false);
     });
   }
 
@@ -534,7 +553,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
         contentContainerStyle={[styles.welcome, { paddingHorizontal: compact ? 22 : 32 }]}>
         {avatar(compact ? 112 : 144)}
         <View style={styles.welcomeText}>
-          {messages.map(m => 'widget' in m ? null : lineView(m, true))}
+          {messages.map(m => isWidget(m) ? null : lineView(m, true))}
         </View>
         {(mode === 'signed-out' || mode === 'demo') && messages.length > 0 && (
           <View key={'login-' + lastId} style={styles.loginWrap}>
@@ -563,7 +582,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       </View>
       <ScrollView ref={scroller} style={styles.fill} onContentSizeChange={follow}
         contentContainerStyle={[styles.column, { paddingHorizontal: compact ? 16 : 24 }]}>
-        {messages.map(m => 'widget' in m ? (
+        {messages.map(m => isWidget(m) ? (
           <Appear key={m.id} still={still} delay={pause()} style={styles.widget} onLayout={e => {
             widgetTops.current.set(m.id, e.nativeEvent.layout.y);
             if (scrollTarget.current === m.id) follow();
