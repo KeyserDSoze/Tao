@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
+using Tao.Api;
 using Tao.Application;
 using Tao.Infrastructure;
 using Xunit;
@@ -119,6 +121,19 @@ public sealed class McpAccessAuditTests
             await using var attempt = db.App.CreateCommand(sql);
             Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => attempt.ExecuteNonQueryAsync())).SqlState);
         }
+        Assert.Equal(2, (await AllAsync(audit, tenant, "alice")).Count);
+
+        // A delete is bound to the actor like everything else: it reaches no line without a scope, nor a line of another actor.
+        await using (var bareDelete = db.App.CreateCommand("DELETE FROM mcp_access_audit"))
+            Assert.Equal(0, await bareDelete.ExecuteNonQueryAsync());
+        await using (var asAlice = await ActorScopeAsync(db.App, tenant, "alice"))
+        {
+            await using var foreign = new NpgsqlCommand(
+                "DELETE FROM mcp_access_audit WHERE tenant_id = @tenant AND owner_sub = 'bob'", asAlice.Connection, asAlice.Transaction);
+            foreign.Parameters.AddWithValue("tenant", tenant);
+            Assert.Equal(0, await foreign.ExecuteNonQueryAsync());
+        }
+        Assert.Single(await AllAsync(audit, tenant, "bob"));
         Assert.Equal(2, (await AllAsync(audit, tenant, "alice")).Count);
     }
 
@@ -256,6 +271,35 @@ public sealed class McpAccessAuditTests
             Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => read.ExecuteScalarAsync())).SqlState);
         await using (var forbidden = db.App.CreateCommand("SELECT public.tao_purge_expired_mcp_audit(10)"))
             Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => forbidden.ExecuteScalarAsync())).SqlState);
+    }
+
+    [Fact]
+    public async Task TheRetentionSweepOfTheApiRemovesExpiredLinesOnItsOwn()
+    {
+        await using var db = await DatabasesAsync();
+        var audit = new PostgresMcpAccessAudit(db.App, new McpAccessAuditOptions());
+        var tenant = Tenant("mcp-audit-sweep");
+        await audit.RecordAsync(tenant, "alice", "get_today", "c", 1, McpAccessOutcome.Ok, default);
+        await audit.RecordAsync(tenant, "bob", "get_today", "c", 1, McpAccessOutcome.Ok, default);
+        await using (var age = db.Admin.CreateCommand(
+            "UPDATE mcp_access_audit SET expires_at = now() - interval '1 second' WHERE tenant_id = @tenant AND owner_sub = 'alice'"))
+        {
+            age.Parameters.AddWithValue("tenant", tenant);
+            Assert.Equal(1, await age.ExecuteNonQueryAsync());
+        }
+
+        using var sweep = new RetentionSweepService(db.Worker, NullLogger<RetentionSweepService>.Instance);
+        await sweep.StartAsync(default);
+        try
+        {
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(15);
+            while (await CountAsync(db.Admin, tenant, "alice") > 0 && DateTimeOffset.UtcNow < deadline)
+                await Task.Delay(50);
+        }
+        finally { await sweep.StopAsync(default); }
+
+        Assert.Equal(0, await CountAsync(db.Admin, tenant, "alice"));
+        Assert.Equal(1, await CountAsync(db.Admin, tenant, "bob"));
     }
 
     private static async Task<PostgresActorScope> ActorScopeAsync(NpgsqlDataSource db, string tenant, string owner) =>
