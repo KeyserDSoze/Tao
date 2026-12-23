@@ -359,7 +359,7 @@ export const ja: Messages = {
   'settings.notesButton': 'メモとプライバシー',
   'settings.loadFailed': '設定を取得できません。',
   'settings.saveFailed': '保存できませんでした。',
-  'settings.footer': 'TAO · 0.5 · プライバシー・バイ・デザイン · あなたの確認なしには何もしません',
+  'settings.footer': 'TAO · {version} · プライバシー・バイ・デザイン · あなたの確認なしには何もしません',
 
   'memory.kicker': 'メモリーとプライバシー',
   'memory.title': 'あなたのメモ。\nあなたのデータ。',

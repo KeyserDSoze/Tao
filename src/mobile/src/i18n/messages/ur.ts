@@ -365,7 +365,7 @@ export const ur: Messages = {
   'settings.notesButton': 'نوٹس اور رازداری',
   'settings.loadFailed': 'ترتیبات دستیاب نہیں۔',
   'settings.saveFailed': 'محفوظ کرنا ناکام رہا۔',
-  'settings.footer': 'TAO · 0.5 · ڈیزائن سے رازداری · آپ کی تصدیق کے بغیر کوئی کارروائی نہیں',
+  'settings.footer': 'TAO · {version} · ڈیزائن سے رازداری · آپ کی تصدیق کے بغیر کوئی کارروائی نہیں',
 
   'memory.kicker': 'یادداشت اور رازداری',
   'memory.title': 'آپ کے نوٹس۔\nآپ کا ڈیٹا۔',

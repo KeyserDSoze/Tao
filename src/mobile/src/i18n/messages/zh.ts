@@ -359,7 +359,7 @@ export const zh: Messages = {
   'settings.notesButton': '笔记与隐私',
   'settings.loadFailed': '无法获取设置。',
   'settings.saveFailed': '保存失败。',
-  'settings.footer': 'TAO · 0.5 · 隐私优先设计 · 未经你确认不执行任何操作',
+  'settings.footer': 'TAO · {version} · 隐私优先设计 · 未经你确认不执行任何操作',
 
   'memory.kicker': '记忆与隐私',
   'memory.title': '你的笔记。\n你的数据。',

@@ -365,7 +365,7 @@ export const nl: Messages = {
   'settings.notesButton': 'Notities en privacy',
   'settings.loadFailed': 'Instellingen niet beschikbaar.',
   'settings.saveFailed': 'Opslaan mislukt.',
-  'settings.footer': 'TAO · 0.5 · PRIVACY BY DESIGN · GEEN ACTIE ZONDER JOUW BEVESTIGING',
+  'settings.footer': 'TAO · {version} · PRIVACY BY DESIGN · GEEN ACTIE ZONDER JOUW BEVESTIGING',
 
   'memory.kicker': 'GEHEUGEN EN PRIVACY',
   'memory.title': 'Jouw notities.\nJouw gegevens.',

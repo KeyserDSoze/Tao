@@ -22,10 +22,29 @@ test('the privacy policy follows the language and the Google statement stays in 
   await expect(page.getByText("Tao's use and transfer of information received from Google APIs", { exact: false })).toBeVisible();
   await page.getByTestId('language-de').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Datenschutzerklärung');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de-DE');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await page.getByTestId('language-ar').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('سياسة الخصوصية');
   await expect(page.getByText("Tao's use and transfer of information received from Google APIs", { exact: false })).toBeVisible();
+  // Right-to-left languages turn the whole page around, and the document says which language it is in.
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar-EG');
+  await expect(page.getByTestId('legal-privacy')).toHaveAttribute('dir', 'rtl');
+  await page.getByTestId('language-it').click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'it-IT');
 });
+
+for (const [code, tag, dir] of [['ar', 'ar-EG', 'rtl'], ['ur', 'ur-PK', 'rtl'], ['fa', 'fa-IR', 'rtl'], ['ja', 'ja-JP', 'ltr']] as const) {
+  test(`opening /privacy directly in ${code} sets the document language and direction`, async ({ page }) => {
+    await page.addInitScript(language => window.localStorage.setItem('tao.locale', language), code);
+    await page.goto(`${base}/privacy`);
+    await expect(page.locator('html')).toHaveAttribute('lang', tag);
+    await expect(page.locator('html')).toHaveAttribute('dir', dir);
+    await expect(page.getByTestId('legal-privacy')).toHaveAttribute('dir', dir);
+  });
+}
 
 test('the home page links to both pages and the pages link back, without a hash', async ({ page }) => {
   await page.goto(`${base}/`);

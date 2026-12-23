@@ -387,7 +387,7 @@ export const ar: Messages = {
   'settings.notesButton': 'الملاحظات والخصوصية',
   'settings.loadFailed': 'الإعدادات غير متاحة.',
   'settings.saveFailed': 'فشل الحفظ.',
-  'settings.footer': 'TAO · 0.5 · الخصوصية بالتصميم · لا إجراء دون تأكيدك',
+  'settings.footer': 'TAO · {version} · الخصوصية بالتصميم · لا إجراء دون تأكيدك',
 
   'memory.kicker': 'الذاكرة والخصوصية',
   'memory.title': 'ملاحظاتك.\nبياناتك.',

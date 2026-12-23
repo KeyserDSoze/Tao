@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 const base = (process.env.TAO_WEB_BASE_PATH ?? '').replace(/\/+$/, '');
+const appVersion = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;
 const newer = {
   version: '9.0.0', build: 'feed1234abcd', builtAt: '2030-01-01T10:00:00Z',
   releases: [{ version: '9.0.0', date: '2030-01-01', notes: { en: ['Brand new things.'], it: ['Cose nuovissime.'] } }]
@@ -41,6 +43,9 @@ test('Settings shows the version and what is new', async ({ page }) => {
   await page.goto(base + '/');
   await page.getByTestId('open-settings').click();
   await expect(page.getByTestId('app-version')).toContainText(/Tao \d+\.\d+\.\d+/);
+  // The version in the footer and in the panel is the one of package.json, not a number typed into the catalogs.
+  await expect(page.getByTestId('app-version')).toContainText(`Tao ${appVersion}`);
+  await expect(page.getByTestId('settings-footer')).toContainText(`TAO · ${appVersion} ·`);
   await expect(page.getByTestId('app-update-mode')).toContainText('chiede prima');
 });
 

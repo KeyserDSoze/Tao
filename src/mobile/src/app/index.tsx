@@ -29,7 +29,7 @@ import { loginOptions, type ConnectorProviderId } from '../services/memoryApi';
 import { createDemoToday } from '../services/demoToday';
 import { createAiRouter, defaultRoutes, noAiRouter, type AiRoutesDto } from '../services/aiRouter';
 import { browserEngines } from '../services/browserSpeech';
-import { intlTag, localeInfo, t as translateNow, useLocale, useT, type MessageKey } from '../i18n';
+import { intlTag, t as translateNow, useDocumentLanguage, useT, type MessageKey } from '../i18n';
 
 type LocalMemo = { id: string; source: string; occurredAt: string; content: string; tags: string[]; time: string };
 const webMode: WebMode = Platform.OS === 'web' ? configuredWebMode() : { kind: 'demo' };
@@ -45,15 +45,10 @@ const timelineMemo = (item: RemoteMemory): LocalMemo => ({
 
 export default function Home() {
   const t = useT();
-  const locale = useLocale();
   const updates = useAppUpdates();
-  const rtl = localeInfo(locale).rtl === true;
   // The document follows the language: screen readers, hyphenation, form controls and RTL text.
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    document.documentElement.lang = localeInfo(locale).tag;
-    document.documentElement.dir = rtl ? 'rtl' : 'ltr';
-  }, [locale, rtl]);
+  const { lang, dir } = useDocumentLanguage();
+  const rtl = dir === 'rtl';
   const device = useColorScheme();
   const [override, setOverride] = useState<'light' | 'dark' | null>(null);
   // The static export is rendered without a device: keep the first client render identical
@@ -564,7 +559,7 @@ export default function Home() {
     .map(x => x[0]!.toUpperCase()).join('') || '⚙︎';
   const glass = { backgroundColor: p.mode === 'dark' ? 'rgba(20,22,30,0.55)' : 'rgba(255,255,255,0.7)' };
   return (
-    <View style={styles.app} {...({ dir: rtl ? 'rtl' : 'ltr', lang: localeInfo(locale).tag } as object)}>
+    <View style={styles.app} {...({ dir, lang } as object)}>
       <Backdrop theme={p} still={still} />
       {/* A tiny header: the brand brings back the chat, the right button opens settings or the sign-in. */}
       <View style={[styles.header, { paddingHorizontal: compact ? 14 : 22 }]}>

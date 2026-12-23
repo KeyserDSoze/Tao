@@ -379,7 +379,7 @@ export const ru: Messages = {
   'settings.notesButton': 'Заметки и конфиденциальность',
   'settings.loadFailed': 'Настройки недоступны.',
   'settings.saveFailed': 'Не удалось сохранить.',
-  'settings.footer': 'TAO · 0.5 · PRIVACY BY DESIGN · НИКАКИХ ДЕЙСТВИЙ БЕЗ ТВОЕГО ПОДТВЕРЖДЕНИЯ',
+  'settings.footer': 'TAO · {version} · PRIVACY BY DESIGN · НИКАКИХ ДЕЙСТВИЙ БЕЗ ТВОЕГО ПОДТВЕРЖДЕНИЯ',
 
   'memory.kicker': 'ПАМЯТЬ И КОНФИДЕНЦИАЛЬНОСТЬ',
   'memory.title': 'Твои заметки.\nТвои данные.',

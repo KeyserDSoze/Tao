@@ -365,7 +365,7 @@ export const bn: Messages = {
   'settings.notesButton': 'নোট ও গোপনীয়তা',
   'settings.loadFailed': 'সেটিংস পাওয়া যাচ্ছে না।',
   'settings.saveFailed': 'সংরক্ষণ ব্যর্থ হয়েছে।',
-  'settings.footer': 'TAO · 0.5 · নকশা থেকেই গোপনীয়তা · আপনার নিশ্চিতকরণ ছাড়া কোনো পদক্ষেপ নয়',
+  'settings.footer': 'TAO · {version} · নকশা থেকেই গোপনীয়তা · আপনার নিশ্চিতকরণ ছাড়া কোনো পদক্ষেপ নয়',
 
   'memory.kicker': 'স্মৃতি ও গোপনীয়তা',
   'memory.title': 'আপনার নোট।\nআপনার ডেটা।',

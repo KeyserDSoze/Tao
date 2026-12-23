@@ -365,7 +365,7 @@ export const fa: Messages = {
   'settings.notesButton': 'یادداشت‌ها و حریم خصوصی',
   'settings.loadFailed': 'تنظیمات در دسترس نیست.',
   'settings.saveFailed': 'ذخیره ناموفق بود.',
-  'settings.footer': 'TAO · 0.5 · حریم خصوصی از طراحی · هیچ اقدامی بدون تأیید شما',
+  'settings.footer': 'TAO · {version} · حریم خصوصی از طراحی · هیچ اقدامی بدون تأیید شما',
 
   'memory.kicker': 'حافظه و حریم خصوصی',
   'memory.title': 'یادداشت‌های شما.\nداده‌های شما.',

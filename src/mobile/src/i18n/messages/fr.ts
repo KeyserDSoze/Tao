@@ -365,7 +365,7 @@ export const fr: Messages = {
   'settings.notesButton': 'Notes et confidentialité',
   'settings.loadFailed': 'Réglages indisponibles.',
   'settings.saveFailed': 'L’enregistrement a échoué.',
-  'settings.footer': 'TAO · 0.5 · PRIVACY BY DESIGN · AUCUNE ACTION SANS TA CONFIRMATION',
+  'settings.footer': 'TAO · {version} · PRIVACY BY DESIGN · AUCUNE ACTION SANS TA CONFIRMATION',
 
   'memory.kicker': 'MÉMOIRE ET CONFIDENTIALITÉ',
   'memory.title': 'Tes notes.\nTes données.',

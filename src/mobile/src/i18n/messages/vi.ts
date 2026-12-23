@@ -359,7 +359,7 @@ export const vi: Messages = {
   'settings.notesButton': 'Ghi chú và quyền riêng tư',
   'settings.loadFailed': 'Không có dữ liệu cài đặt.',
   'settings.saveFailed': 'Lưu không thành công.',
-  'settings.footer': 'TAO · 0.5 · QUYỀN RIÊNG TƯ TỪ THIẾT KẾ · KHÔNG HÀNH ĐỘNG NẾU CHƯA CÓ XÁC NHẬN CỦA BẠN',
+  'settings.footer': 'TAO · {version} · QUYỀN RIÊNG TƯ TỪ THIẾT KẾ · KHÔNG HÀNH ĐỘNG NẾU CHƯA CÓ XÁC NHẬN CỦA BẠN',
 
   'memory.kicker': 'BỘ NHỚ VÀ QUYỀN RIÊNG TƯ',
   'memory.title': 'Ghi chú của bạn.\nDữ liệu của bạn.',

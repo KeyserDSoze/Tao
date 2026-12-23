@@ -1,5 +1,5 @@
-import { useCallback, useSyncExternalStore } from 'react';
-import { detectLocale, localeInfo, type Locale } from './locales';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { detectLocale, documentLanguage, localeInfo, type Locale } from './locales';
 import { it } from './messages/it';
 import { en } from './messages/en';
 import { zh } from './messages/zh';
@@ -100,4 +100,19 @@ export function useLocale(): Locale {
 export function useT() {
   const locale = useLocale();
   return useCallback((key: MessageKey, params?: Params) => translate(locale, key, params), [locale]);
+}
+
+/**
+ * Keeps `<html lang dir>` in the language of the app (screen readers, hyphenation, form controls and RTL text).
+ * Every page that can be opened on its own (the chat, /privacy, /terms) uses it, and returns the same values
+ * for its own root view.
+ */
+export function useDocumentLanguage(): { lang: string; dir: 'ltr' | 'rtl' } {
+  const { lang, dir } = documentLanguage(useLocale());
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
+  }, [lang, dir]);
+  return { lang, dir };
 }

@@ -34,6 +34,12 @@ const byCode = new Map<string, LocaleInfo>(LOCALES.map(l => [l.code, l]));
 export const isLocale = (value: unknown): value is Locale => typeof value === 'string' && byCode.has(value);
 export const localeInfo = (code: Locale): LocaleInfo => byCode.get(code)!;
 
+/** What a page says about its language: the BCP 47 tag (screen readers, hyphenation) and the writing direction. */
+export const documentLanguage = (code: Locale): { lang: string; dir: 'ltr' | 'rtl' } => {
+  const info = localeInfo(code);
+  return { lang: info.tag, dir: info.rtl ? 'rtl' : 'ltr' };
+};
+
 /** First supported language among the user's preferences ("pt-BR" -> pt, "zh-TW" -> zh). */
 export function matchLocale(preferences: readonly string[]): Locale | null {
   for (const preference of preferences) {

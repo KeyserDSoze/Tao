@@ -365,7 +365,7 @@ export const it = {
   'settings.notesButton': 'Note e privacy',
   'settings.loadFailed': 'Impostazioni non disponibili.',
   'settings.saveFailed': 'Salvataggio non riuscito.',
-  'settings.footer': 'TAO · 0.5 · PRIVACY BY DESIGN · NESSUNA AZIONE SENZA LA TUA CONFERMA',
+  'settings.footer': 'TAO · {version} · PRIVACY BY DESIGN · NESSUNA AZIONE SENZA LA TUA CONFERMA',
 
   'memory.kicker': 'MEMORIA E PRIVACY',
   'memory.title': 'Le tue note.\nI tuoi dati.',

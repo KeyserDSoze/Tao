@@ -365,7 +365,7 @@ export const hi: Messages = {
   'settings.notesButton': 'नोट और गोपनीयता',
   'settings.loadFailed': 'सेटिंग उपलब्ध नहीं।',
   'settings.saveFailed': 'सहेजना विफल रहा।',
-  'settings.footer': 'TAO · 0.5 · डिज़ाइन से गोपनीयता · आपकी पुष्टि के बिना कोई कार्रवाई नहीं',
+  'settings.footer': 'TAO · {version} · डिज़ाइन से गोपनीयता · आपकी पुष्टि के बिना कोई कार्रवाई नहीं',
 
   'memory.kicker': 'स्मृति और गोपनीयता',
   'memory.title': 'आपके नोट।\nआपका डेटा।',

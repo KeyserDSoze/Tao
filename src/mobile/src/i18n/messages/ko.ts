@@ -359,7 +359,7 @@ export const ko: Messages = {
   'settings.notesButton': '메모 및 개인정보',
   'settings.loadFailed': '설정을 불러올 수 없습니다.',
   'settings.saveFailed': '저장하지 못했습니다.',
-  'settings.footer': 'TAO · 0.5 · 설계 단계부터의 개인정보 보호 · 당신의 확인 없이는 어떤 작업도 하지 않습니다',
+  'settings.footer': 'TAO · {version} · 설계 단계부터의 개인정보 보호 · 당신의 확인 없이는 어떤 작업도 하지 않습니다',
 
   'memory.kicker': '기억 및 개인정보',
   'memory.title': '나의 메모.\n나의 데이터.',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LOCALES, catalogs, detectLocale, isLocale, matchLocale, setLocale, translate, type Locale, type MessageKey
+  LOCALES, catalogs, detectLocale, documentLanguage, isLocale, matchLocale, setLocale, translate, type Locale, type MessageKey
 } from '../../src/mobile/src/i18n';
 import { intentOf, noteText, normalizeText } from '../../src/mobile/src/services/chatScript';
 import { classifyMemo } from '../../src/mobile/src/domain/tags';
@@ -36,6 +36,25 @@ describe('language catalogs', () => {
   it.each(LOCALES.map(l => l.code))('%s keeps the same intent keyword lists shape and a note word', (code: Locale) => {
     for (const key of ['intent.note', 'intent.setup', 'intent.briefing', 'intent.today', 'intent.settings', 'intent.memory'] as const)
       expect(translate(code, key).split('|').filter(w => w.trim()).length, `${code} ${key}`).toBeGreaterThan(0);
+  });
+});
+
+describe('the document follows the language', () => {
+  it('says the BCP 47 tag of the language and turns Arabic, Urdu and Persian right-to-left', () => {
+    expect(documentLanguage('it')).toEqual({ lang: 'it-IT', dir: 'ltr' });
+    expect(documentLanguage('ja')).toEqual({ lang: 'ja-JP', dir: 'ltr' });
+    for (const [code, lang] of [['ar', 'ar-EG'], ['ur', 'ur-PK'], ['fa', 'fa-IR']] as const)
+      expect(documentLanguage(code), code).toEqual({ lang, dir: 'rtl' });
+    expect(LOCALES.filter(l => documentLanguage(l.code).dir === 'rtl').map(l => l.code)).toEqual(['ar', 'ur', 'fa']);
+  });
+});
+
+describe('the version shown in the footer is never typed into a catalog', () => {
+  it.each(LOCALES.map(l => l.code))('%s takes the version from the app', (code: Locale) => {
+    const footer = catalogs[code]['settings.footer'];
+    expect(footer, code).toContain('{version}');
+    expect(footer, `${code} has a version written by hand`).not.toMatch(/\d+\.\d+/);
+    expect(translate(code, 'settings.footer', { version: '7.8.9' })).toContain('7.8.9');
   });
 });
 

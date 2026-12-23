@@ -365,7 +365,7 @@ export const tr: Messages = {
   'settings.notesButton': 'Notlar ve gizlilik',
   'settings.loadFailed': 'Ayarlar kullanılamıyor.',
   'settings.saveFailed': 'Kaydedilemedi.',
-  'settings.footer': 'TAO · 0.5 · TASARIMDAN GİZLİLİK · ONAYIN OLMADAN HİÇBİR EYLEM YOK',
+  'settings.footer': 'TAO · {version} · TASARIMDAN GİZLİLİK · ONAYIN OLMADAN HİÇBİR EYLEM YOK',
 
   'memory.kicker': 'BELLEK VE GİZLİLİK',
   'memory.title': 'Notların.\nVerilerin.',

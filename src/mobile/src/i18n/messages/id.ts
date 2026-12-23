@@ -359,7 +359,7 @@ export const id: Messages = {
   'settings.notesButton': 'Catatan dan privasi',
   'settings.loadFailed': 'Pengaturan tidak tersedia.',
   'settings.saveFailed': 'Gagal menyimpan.',
-  'settings.footer': 'TAO · 0.5 · PRIVASI SEJAK RANCANGAN · TANPA AKSI TANPA KONFIRMASIMU',
+  'settings.footer': 'TAO · {version} · PRIVASI SEJAK RANCANGAN · TANPA AKSI TANPA KONFIRMASIMU',
 
   'memory.kicker': 'MEMORI DAN PRIVASI',
   'memory.title': 'Catatanmu.\nDatamu.',

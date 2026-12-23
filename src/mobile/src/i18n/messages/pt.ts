@@ -365,7 +365,7 @@ export const pt: Messages = {
   'settings.notesButton': 'Notas e privacidade',
   'settings.loadFailed': 'Configurações indisponíveis.',
   'settings.saveFailed': 'Não foi possível salvar.',
-  'settings.footer': 'TAO · 0.5 · PRIVACIDADE DESDE A CONCEPÇÃO · NENHUMA AÇÃO SEM A SUA CONFIRMAÇÃO',
+  'settings.footer': 'TAO · {version} · PRIVACIDADE DESDE A CONCEPÇÃO · NENHUMA AÇÃO SEM A SUA CONFIRMAÇÃO',
 
   'memory.kicker': 'MEMÓRIA E PRIVACIDADE',
   'memory.title': 'As suas notas.\nOs seus dados.',

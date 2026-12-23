@@ -379,7 +379,7 @@ export const pl: Messages = {
   'settings.notesButton': 'Notatki i prywatność',
   'settings.loadFailed': 'Ustawienia niedostępne.',
   'settings.saveFailed': 'Zapis się nie udał.',
-  'settings.footer': 'TAO · 0.5 · PRIVACY BY DESIGN · ŻADNEJ AKCJI BEZ TWOJEGO POTWIERDZENIA',
+  'settings.footer': 'TAO · {version} · PRIVACY BY DESIGN · ŻADNEJ AKCJI BEZ TWOJEGO POTWIERDZENIA',
 
   'memory.kicker': 'PAMIĘĆ I PRYWATNOŚĆ',
   'memory.title': 'Twoje notatki.\nTwoje dane.',

@@ -365,7 +365,7 @@ export const de: Messages = {
   'settings.notesButton': 'Notizen und Datenschutz',
   'settings.loadFailed': 'Einstellungen nicht verfügbar.',
   'settings.saveFailed': 'Speichern fehlgeschlagen.',
-  'settings.footer': 'TAO · 0.5 · PRIVACY BY DESIGN · KEINE AKTION OHNE DEINE BESTÄTIGUNG',
+  'settings.footer': 'TAO · {version} · PRIVACY BY DESIGN · KEINE AKTION OHNE DEINE BESTÄTIGUNG',
 
   'memory.kicker': 'GEDÄCHTNIS UND DATENSCHUTZ',
   'memory.title': 'Deine Notizen.\nDeine Daten.',
