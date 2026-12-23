@@ -194,6 +194,7 @@ builder.Services.AddScoped<IConsentService, ConsentService>();
 builder.Services.AddScoped<IMemoryCatalog, MemoryCatalog>();
 builder.Services.AddScoped<IPersonalDataService, PostgresPersonalDataService>();
 builder.Services.AddTaoConnectors(builder.Configuration, builder.Environment);
+builder.Services.AddTaoAgents();
 builder.Services.AddTaoMcp();
 builder.Services.AddTaoPush(builder.Configuration);
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(
@@ -430,6 +431,7 @@ privacy.MapPost("/erase", async (EraseMyDataCommand input,
     });
 });
 app.MapTaoConnectors();
+app.MapTaoAgents();
 app.MapTaoIntegrations();
 app.MapTaoMcp(builder.Configuration);
 app.MapTaoPush();
