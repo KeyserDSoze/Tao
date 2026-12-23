@@ -116,3 +116,8 @@ I controlli sono: `minimized`, `untrusted-declared`, `bounded-cards` (cosa esce)
 |---|---|---|
 | GET | `/api/v1/assistant` | `{ configured, model, host, dailyCalls, dailyTokens }` |
 | POST | `/api/v1/today/briefing` | `{ from?, to?, timeZone?, language? }` (IANA, es. `Europe/Rome`; `language` da elenco, es. `en`) → `{ summary, suggestions[{key, preAction}], model, generatedAt, cardsSent, usage{calls, callsLimit, tokens, tokensLimit} }`; 403 `assistant_consent_required`, 409 `assistant_not_configured`, 429 `assistant_budget_exceeded`, 400 `invalid_time_zone`, 400 `invalid_language` |
+
+## Vedi anche
+
+- [agents-room.md](agents-room.md): la Stanza degli agenti (spike), che deliberano su una carta con consenso dedicato
+  `assistant.agents` e lo stesso budget giornaliero.
