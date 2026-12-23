@@ -75,6 +75,24 @@ public static partial class UntrustedPatterns
     private static partial Regex Iban();
 
     /// <summary>
+    /// Runs every pattern a few times over a short sample, so that the first real text does not pay for the cold start
+    /// (JIT and first allocations: on a small, busy host the first scan took half a second, more than the match
+    /// timeout). A scan that times out here is simply repeated; nothing is returned and nothing depends on the result.
+    /// Call it once while the process starts.
+    /// </summary>
+    public static void WarmUp()
+    {
+        const string sample = "Pranzo con Marco alle 9.30, v1.2 S.p.A. report.pdf; scrivi a boss(at)evil[.]com, vedi " +
+            "evil.com/login, https://evil.test/x, 10.0.0.1:8080 e IT60X0542811101000000123456";
+        for (var round = 0; round < 3; round++)
+        {
+            ContainsOutboundReference(sample);
+            Redact(sample);
+            RemoveOutboundReferences(sample);
+        }
+    }
+
+    /// <summary>
     /// True when the text contains a link, an address, a bare domain, an IP literal or an IBAN. A text that is too long
     /// to scan, or that makes a pattern time out, counts as containing one: it is refused, never let through unchecked.
     /// </summary>

@@ -30,6 +30,14 @@ public sealed class AgentRoomDomainTests
     }
 
     [Fact]
+    public void TheBuiltInRosterPassesTheSameStrictCheckAsAnyCharterAUserWillWrite()
+    {
+        Assert.All(BuiltInCharters.All, c =>
+            Assert.Equal(c, AgentCharter.Create(c.Id, c.Name, c.Function, c.Mandate, c.Audacity, c.DataScope,
+                c.ModelTier, c.MaxOutputTokens)));
+    }
+
+    [Fact]
     public void EachBuiltInSeesOnlyWhatItNeeds()
     {
         Assert.Equal(AgentDataScope.All, BuiltInCharters.Brainstormer.DataScope);

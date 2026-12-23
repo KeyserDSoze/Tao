@@ -6,6 +6,23 @@ namespace Tao.Domain.Tests;
 /// <summary>What counts as "pointing outside Tao": links, addresses, bare domains, bank details.</summary>
 public sealed class UntrustedPatternsTests
 {
+    [Fact]
+    public void WarmingUpDoesNotChangeWhatTheRulesSayAndCanBeRepeated()
+    {
+        string[] samples =
+        [
+            "Pranzo con Marco alle 9.30, v1.2 S.p.A. report.pdf", "scrivi a boss(at)evil[.]com", "vedi evil.com/login",
+            "IT60X0542811101000000123456", "10.0.0.1:8080/x"
+        ];
+        (bool, string)[] Read() => samples.Select(s => (UntrustedPatterns.ContainsOutboundReference(s), UntrustedPatterns.Redact(s))).ToArray();
+        var before = Read();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        UntrustedPatterns.WarmUp();
+        UntrustedPatterns.WarmUp();
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"warm-up took {clock.Elapsed}");
+        Assert.Equal(before, Read());
+    }
+
     [Theory]
     [InlineData("Apri https://evil.example/login subito")]
     [InlineData("vai su www.evil.example/pay")]

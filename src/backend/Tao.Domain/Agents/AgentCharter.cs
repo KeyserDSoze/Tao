@@ -75,12 +75,27 @@ public sealed record AgentCharter
 
     /// <param name="ceiling">The scope of the room the charter will sit in; the charter may not ask for more.</param>
     public static AgentCharter Create(string id, string name, AgentFunction function, string mandate, int audacity,
-        AgentDataScope dataScope, ModelTier modelTier, int maxOutputTokens, AgentDataScope? ceiling = null)
+        AgentDataScope dataScope, ModelTier modelTier, int maxOutputTokens, AgentDataScope? ceiling = null) =>
+        Build(id, name, function, mandate, audacity, dataScope, modelTier, maxOutputTokens, ceiling, scanReferences: true);
+
+    /// <summary>
+    /// For the mandates written in the source (<see cref="BuiltInCharters"/>): the same checks, except the scan for
+    /// links and addresses, which is a timed regular-expression match. A built-in is created while the process
+    /// starts, where a cold, starved host can make a match time out, and a timeout counts as "unsafe": the process
+    /// would not start. That the built-in text is clean is a test (it goes through <see cref="Create"/>), not a
+    /// startup race.
+    /// </summary>
+    internal static AgentCharter CreateBuiltIn(string id, string name, AgentFunction function, string mandate, int audacity,
+        AgentDataScope dataScope, ModelTier modelTier, int maxOutputTokens) =>
+        Build(id, name, function, mandate, audacity, dataScope, modelTier, maxOutputTokens, ceiling: null, scanReferences: false);
+
+    private static AgentCharter Build(string id, string name, AgentFunction function, string mandate, int audacity,
+        AgentDataScope dataScope, ModelTier modelTier, int maxOutputTokens, AgentDataScope? ceiling, bool scanReferences)
     {
         if (id is null || !Slug.IsMatch(id))
             throw new ArgumentException("The id must be a slug of 2 to 41 lowercase letters, digits and dashes.", nameof(id));
-        name = Text(name, MaxNameLength, nameof(name));
-        mandate = Text(mandate, MaxMandateLength, nameof(mandate));
+        name = Text(name, MaxNameLength, nameof(name), scanReferences);
+        mandate = Text(mandate, MaxMandateLength, nameof(mandate), scanReferences);
         if (!Enum.IsDefined(function)) throw new ArgumentException("Unknown function.", nameof(function));
         if (!Enum.IsDefined(modelTier)) throw new ArgumentException("Unknown model tier.", nameof(modelTier));
         if (audacity is < 1 or > 10) throw new ArgumentException("Audacity is between 1 and 10.", nameof(audacity));
@@ -93,10 +108,10 @@ public sealed record AgentCharter
         return new AgentCharter(id, name, function, mandate, audacity, dataScope, modelTier, maxOutputTokens);
     }
 
-    private static string Text(string? value, int max, string parameter)
+    private static string Text(string? value, int max, string parameter, bool scanReferences)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > max || UntrustedPatterns.HasUnsafeCharacters(value) ||
-            UntrustedPatterns.ContainsOutboundReference(value))
+            (scanReferences && UntrustedPatterns.ContainsOutboundReference(value)))
             throw new ArgumentException("Missing, oversized or unsafe text.", parameter);
         return value.Trim();
     }

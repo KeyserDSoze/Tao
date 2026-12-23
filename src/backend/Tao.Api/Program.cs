@@ -238,6 +238,7 @@ builder.WebHost.ConfigureKestrel(options =>
         options.Limits, requestHeadersTimeoutMs,
         maxRequestHeadersTotalBytes, maxRequestHeaderCount));
 var app = builder.Build();
+Tao.Domain.Agents.UntrustedPatterns.WarmUp();
 // Every /api/v1 response (including authentication/limit/errors and streaming)
 // is personal or security-relevant; OnStarting overrides downstream header changes.
 app.Use(ApiPrivateResponseCachePolicy.InvokeAsync);
