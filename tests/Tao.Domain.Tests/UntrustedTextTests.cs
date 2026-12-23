@@ -31,10 +31,39 @@ public sealed class UntrustedTextTests
     [InlineData("mail boss@evil.test")]
     [InlineData("IBAN IT60X0542811101000000123456")]
     [InlineData("ｅｖｉｌ．ｃｏｍ")]
+    [InlineData("mail boss(at)evil.test")]
+    [InlineData("mail boss[at]evil[.]test")]
+    [InlineData("go to evil(dot)com")]
+    [InlineData("go to evil\u3002com")]
+    [InlineData("go to evil.ninja/login")]
     public void CheckRejectsAnythingThatPointsOutsideTao(string text)
     {
         Assert.Equal(TextCheck.Outbound, UntrustedText.Check(text, 200, out var clean));
         Assert.Equal("", clean);
+    }
+
+    [Theory]
+    [InlineData("Riunione ore 9.30, v1.2 (S.p.A.), p.es. report.pdf e notes.md")]
+    [InlineData("Totale € 1.200,50 il 10.5.2026; Fig. 3.5 e N.B. dott.ssa Rossi, ecc. a.b x.y")]
+    [InlineData("Tel: 06 1234567, Data: 10 maggio")]
+    public void OrdinaryTextWithDotsAndNumbersPassesUntouched(string text)
+    {
+        Assert.Equal(TextCheck.Ok, UntrustedText.Check(text, 200, out var clean));
+        Assert.Equal(text, clean);
+        Assert.Equal(text, UntrustedText.ForPrompt(text, 200));
+    }
+
+    [Fact]
+    public void ForPromptRedactsDisguisedAddressesAndDots()
+    {
+        var text = UntrustedText.ForPrompt("Scrivi a boss(at)evil[.]com o boss[at]evil.test, vedi evil(dot)com/login e evil\u3002com", 200);
+        Assert.Equal("Scrivi a [email] o [email], vedi [link] e [link]", text);
+    }
+
+    [Fact]
+    public void ForPromptCatchesFullWidthLettersWithADisguisedDot()
+    {
+        Assert.Equal("Vai su [link]", UntrustedText.ForPrompt("Vai su ｅｖｉｌ(dot)ｃｏｍ/login", 200));
     }
 
     [Fact]
