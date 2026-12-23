@@ -647,7 +647,7 @@ public sealed class ConversationPersistenceTests
     }
 
     [Fact]
-    public async Task ALineWrittenWhileTheConsentIsRevokedNeverSurvivesTheRevocation()
+    public async Task AConversationOrALineWrittenWhileTheConsentIsRevokedNeverSurvivesTheRevocation()
     {
         await using var db = await DatabasesAsync();
         var store = new PostgresConversationStore(db.App, TestEnvelopeCrypto.Create());
@@ -661,9 +661,14 @@ public sealed class ConversationPersistenceTests
             await consents.GrantAsync(grant, default);
             var conversation = await store.CreateAsync(tenant, "alice", "corsa", default);
 
+            // Lines in the existing conversation and brand new conversations, all at the same time as the revocation.
             var writers = Enumerable.Range(0, 6).Select(async i =>
             {
-                try { await store.AddMessageAsync(tenant, "alice", conversation.Id, User("riga " + i), default); }
+                try
+                {
+                    await store.AddMessageAsync(tenant, "alice", conversation.Id, User("riga " + i), default);
+                    await store.CreateAsync(tenant, "alice", "nuova " + i, default);
+                }
                 catch (ConsentRequiredException) { }
             }).ToArray();
             var revoke = consents.RevokeAsync(tenant, "alice", grant.Id, DateTimeOffset.UtcNow, default);
