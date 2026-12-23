@@ -128,3 +128,22 @@ that include cross-actor access.
 - Whether the Twin's predictions may use the connectors' content beyond the cards of the day (needs the event cache
   discussed in ADR 0108).
 - How the approvals inbox reaches the user when the app is closed (durable session for push, ADR 0113).
+
+## Amendment 2026-12-23: choices for the first phase (proposed defaults, to be confirmed by the owner)
+
+The status of this ADR stays *Proposed*. These are the choices the first implementation (conversations, issue #281) rests
+on; each can be changed by amending this section.
+
+- **Retention of a conversation:** 90 days after its last message; the user can delete one or all at any time; revoking
+  `assistant.conversations` deletes all of them in the same step. The window is a parameter of the purge function.
+- **Persona claims (from #282):** as proposed in decision 4 (an inferred claim expires with its evidence after 30 days,
+  a confirmed one is re-confirmed every 180 days).
+- **Event cache (open question 2):** none in the first versions. The Twin's predictions use only the cards of the day that
+  the user already sees; the cache is decided with calibration (#287).
+- **Approvals inbox (open question 3):** in-app first. A push notification, when it exists, carries a generic "something
+  to review" and never content; opening it needs a signed-in session, so a durable session is part of #286.
+- **What a conversation keeps:** only the text lines the user sees, with their provenance. The payload of widgets (cards,
+  plans, room outcomes) is never stored: it belongs to the connectors' data and stays there.
+- **Migration numbers** are assigned per branch to avoid collisions: 0010 conversations, 0011 MCP access audit. A migration
+  that widens `ck_consent_purpose` lists every purpose accepted so far.
+
