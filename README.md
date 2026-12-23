@@ -186,7 +186,7 @@ container, monitoraggio, allarmi e budget). Decisioni e costo stimato (circa 55 
 # Web (Expo SDK 58)
 cd src/mobile && npm ci && npm run typecheck && npm test && npm run build:web && npm run test:e2e
 
-# Backend (.NET SDK 10.0.404, vedi global.json)
+# Backend (.NET SDK 10.0.405, runtime 10.0.16, vedi global.json)
 dotnet test tests/Tao.Domain.Tests/Tao.Domain.Tests.csproj
 # Integrazione su PostgreSQL reale (ruoli tao_app / tao_retention, vedi .github/workflows/ci.yml)
 TAO_TEST_DB=... TAO_TEST_APP_DB=... TAO_TEST_RETENTION_DB=... TAO_TEST_KEYRING_FILE=... \

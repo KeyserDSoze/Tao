@@ -64,3 +64,26 @@ Official references:
 - https://github.com/dotnet/dotnet-docker/blob/main/README.sdk.md
 - https://github.com/dotnet/dotnet-docker/blob/main/README.aspnet.md
 - https://github.com/dotnet/dotnet-docker/blob/main/documentation/supported-tags.md
+
+## Amendment 2026-12-23 — baseline raised to SDK 10.0.405 / runtime 10.0.16 (#269)
+
+Reason: runtime and shared-framework packages up to 10.0.15 are affected by
+[GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) / CVE-2026-128145 (denial of service on crafted JSON or CBOR
+input in `System.Text.Json`, `System.Formats.Cbor` and `Microsoft.Bcl.Cryptography`, CVSS 7.5, fixed in 10.0.16, released
+2026-12-08). An SDK update alone does not patch a runtime image, so the SDK and both container stages move together.
+
+- Official release metadata (`releases.json` of channel 10.0): 10.0.16 ships SDK **10.0.405** (feature band 10.0.4xx, the same
+  as the previous baseline 10.0.404) and runtime/ASP.NET Core 10.0.16.
+- `global.json` SDK `10.0.405` (the `rollForward` policy is unchanged); `Dockerfile.api` build stage checks
+  `dotnet --version = 10.0.405`, runtime stage checks `Microsoft.NETCore.App` and `Microsoft.AspNetCore.App` `10.0.16`.
+- ADR 0088 pinning rules apply unchanged; the multiarch index digests read from the Microsoft Artifact Registry
+  (`Docker-Content-Digest` of the manifest list, with linux/amd64, linux/arm64 and linux/arm descriptors):
+  - `sdk:10.0.405-noble@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e`
+  - `aspnet:10.0.16-noble@sha256:48d998547a4ababd526e52f9d11420393ca8671648025978813ec7f46feae8b4`
+- NuGet: `Microsoft.AspNetCore.Authentication.JwtBearer` and `Microsoft.AspNetCore.Mvc.Testing` 10.0.16; all locks
+  regenerated and restored with `--locked-mode`. The direct `Microsoft.Bcl.Cryptography` 10.0.16 reference is still
+  required: `Microsoft.IdentityModel.Tokens` (8.19.2, and also 8.25.0) depends on 10.0.2, which NuGet audit reports (NU1903)
+  as soon as the reference is removed (checked with `dotnet nuget why`).
+- Evidence is local, not CI: locked restore and `dotnet list package --vulnerable --include-transitive` clean on all six
+  projects, `docker build` of `Dockerfile.api` on amd64, Domain and Integration tests. Only amd64 was built; arm64 and
+  GitHub Actions were not run.
