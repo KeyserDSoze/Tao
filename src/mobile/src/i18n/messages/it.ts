@@ -553,5 +553,7 @@ export const it = {
   'callback.working': 'Completamento del collegamento…',
   'callback.invalid': 'Risposta non valida. Chiudi questa finestra e riprova da Tao.',
   'callback.denied': 'Accesso annullato o negato. Puoi chiudere questa finestra.',
-  'callback.done': 'Fatto: torna alla finestra di Tao. Questa finestra si chiude da sola.'
+  'callback.done': 'Fatto: torna alla finestra di Tao. Questa finestra si chiude da sola.',
+  'error.agents_consent_required': 'Attiva prima il brainstorming con agenti AI: serve un consenso dedicato.',
+  'error.card_not_found': 'Questa carta non c’è più: aggiorna la giornata e riprova.'
 } as const;

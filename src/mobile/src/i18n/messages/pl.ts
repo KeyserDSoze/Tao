@@ -567,5 +567,7 @@ export const pl: Messages = {
   'callback.working': 'Kończę łączenie…',
   'callback.invalid': 'Nieprawidłowa odpowiedź. Zamknij to okno i spróbuj ponownie z Tao.',
   'callback.denied': 'Logowanie anulowane lub odrzucone. Możesz zamknąć to okno.',
-  'callback.done': 'Gotowe: wróć do okna Tao. To okno zamknie się samo.'
+  'callback.done': 'Gotowe: wróć do okna Tao. To okno zamknie się samo.',
+  'error.agents_consent_required': 'Najpierw włącz burzę mózgów z agentami AI: wymaga osobnej zgody.',
+  'error.card_not_found': 'Tej karty już nie ma: odśwież dzień i spróbuj ponownie.'
 };

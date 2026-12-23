@@ -553,5 +553,7 @@ export const tr: Messages = {
   'callback.working': 'Bağlantı tamamlanıyor…',
   'callback.invalid': 'Geçersiz yanıt. Bu pencereyi kapat ve Tao’dan yeniden dene.',
   'callback.denied': 'Giriş iptal edildi veya reddedildi. Bu pencereyi kapatabilirsin.',
-  'callback.done': 'Tamam: Tao penceresine dön. Bu pencere kendiliğinden kapanır.'
+  'callback.done': 'Tamam: Tao penceresine dön. Bu pencere kendiliğinden kapanır.',
+  'error.agents_consent_required': 'Önce yapay zeka ajanlarıyla beyin fırtınasını aç: ayrı bir onay gerekir.',
+  'error.card_not_found': 'Bu kart artık yok: gününü yenile ve tekrar dene.'
 };

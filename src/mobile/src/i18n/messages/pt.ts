@@ -553,5 +553,7 @@ export const pt: Messages = {
   'callback.working': 'Concluindo a conexão…',
   'callback.invalid': 'Resposta inválida. Feche esta janela e tente de novo a partir do Tao.',
   'callback.denied': 'Acesso cancelado ou negado. Você pode fechar esta janela.',
-  'callback.done': 'Pronto: volte à janela do Tao. Esta janela se fecha sozinha.'
+  'callback.done': 'Pronto: volte à janela do Tao. Esta janela se fecha sozinha.',
+  'error.agents_consent_required': 'Ative primeiro o brainstorming com agentes de IA: é preciso um consentimento próprio.',
+  'error.card_not_found': 'Este cartão não existe mais: atualize o seu dia e tente de novo.'
 };

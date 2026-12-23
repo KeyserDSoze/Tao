@@ -547,5 +547,7 @@ export const zh: Messages = {
   'callback.working': '正在完成连接……',
   'callback.invalid': '响应无效。请关闭此窗口，然后从 Tao 重试。',
   'callback.denied': '登录已取消或被拒绝。你可以关闭此窗口。',
-  'callback.done': '完成：请回到 Tao 窗口。此窗口会自动关闭。'
+  'callback.done': '完成：请回到 Tao 窗口。此窗口会自动关闭。',
+  'error.agents_consent_required': '请先开启与 AI 智能体的头脑风暴：这需要单独的同意。',
+  'error.card_not_found': '这张卡片已不存在：请刷新今天的内容后重试。'
 };

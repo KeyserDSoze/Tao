@@ -547,5 +547,7 @@ export const id: Messages = {
   'callback.working': 'Menyelesaikan koneksi…',
   'callback.invalid': 'Respons tidak valid. Tutup jendela ini dan coba lagi dari Tao.',
   'callback.denied': 'Proses masuk dibatalkan atau ditolak. Kamu boleh menutup jendela ini.',
-  'callback.done': 'Selesai: kembali ke jendela Tao. Jendela ini menutup sendiri.'
+  'callback.done': 'Selesai: kembali ke jendela Tao. Jendela ini menutup sendiri.',
+  'error.agents_consent_required': 'Aktifkan dulu curah gagasan dengan agen AI: ini butuh persetujuan tersendiri.',
+  'error.card_not_found': 'Kartu ini sudah tidak ada: segarkan harimu dan coba lagi.'
 };

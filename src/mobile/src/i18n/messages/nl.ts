@@ -553,5 +553,7 @@ export const nl: Messages = {
   'callback.working': 'Koppeling wordt afgerond…',
   'callback.invalid': 'Ongeldig antwoord. Sluit dit venster en probeer het opnieuw vanuit Tao.',
   'callback.denied': 'Inloggen geannuleerd of geweigerd. Je kunt dit venster sluiten.',
-  'callback.done': 'Klaar: ga terug naar het Tao-venster. Dit venster sluit vanzelf.'
+  'callback.done': 'Klaar: ga terug naar het Tao-venster. Dit venster sluit vanzelf.',
+  'error.agents_consent_required': 'Zet eerst het brainstormen met AI-agenten aan: daar is een eigen toestemming voor nodig.',
+  'error.card_not_found': 'Deze kaart bestaat niet meer: vernieuw je dag en probeer het opnieuw.'
 };

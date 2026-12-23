@@ -2,6 +2,7 @@ import type { WebCloudConfig } from './config';
 import type { ReturnTypeMemo } from '../domain/tags';
 import type { SettingsDto } from './setupFlow';
 import type { DayRecapDto, IntegrationEntryDto } from './chatScript';
+import { parseRoomEstimate, parseRoomOutcome, type RoomEstimateDto, type RoomOutcomeDto, type RoomRequestDto } from './room';
 import { t } from '../i18n';
 
 export type ConsentDto = {
@@ -118,6 +119,8 @@ export type BriefingDto = {
 };
 export const ASSISTANT_SOURCE = 'assistant';
 export const ASSISTANT_PURPOSE = 'assistant.briefing';
+/** The room of agents has its own consent: neither the briefing nor the notes stand for it. */
+export const AGENTS_PURPOSE = 'assistant.agents';
 export const SPEECH_SOURCE = 'voice';
 export const SPEECH_PURPOSE = 'speech.browser';
 export const MCP_SOURCE = 'mcp';
@@ -162,7 +165,8 @@ const knownErrors = new Set([
   'apply_not_supported', 'applied_to_source', 'invalid_item', 'invalid_decision', 'invalid_snooze', 'invalid_window',
   'assistant_not_configured', 'assistant_consent_required', 'model_error', 'model_unreachable', 'model_rate_limited',
   'invalid_model_output', 'invalid_time_zone', 'invalid_language', 'delegation_required', 'invalid_settings',
-  'assistant_budget_exceeded', 'notification_consent_required', 'too_many_reminders', 'invalid_subscription'
+  'assistant_budget_exceeded', 'notification_consent_required', 'too_many_reminders', 'invalid_subscription',
+  'agents_consent_required', 'card_not_found'
 ] as const);
 type KnownError = typeof knownErrors extends Set<infer C> ? C : never;
 const isKnownError = (code: string): code is KnownError => knownErrors.has(code as KnownError);
@@ -225,7 +229,8 @@ export class MemoryApi {
     return bearer;
   }
 
-  private async request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  private async request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown,
+    signal?: AbortSignal): Promise<T> {
     const epoch = this.session?.currentEpoch() ?? 0;
     const bearer = await this.bearerFor(epoch);
     let response: Response;
@@ -240,10 +245,13 @@ export class MemoryApi {
           Accept: 'application/json',
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' })
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) })
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(signal ? { signal } : {})
       });
-    } catch {
+    } catch (error) {
       this.assertCurrent(epoch);
+      // A request the caller cancelled is not a network failure: nobody is waiting for it.
+      if (signal?.aborted) throw error;
       throw new CloudApiError(t('error.unreachable'), 0);
     }
     // Do not even deserialize an old account's HTTP result after logout.
@@ -255,7 +263,9 @@ export class MemoryApi {
       }
       const raw = await errorCode(response);
       // The reminder form validates its fields itself: a server-side miss reads as a generic invalid request.
-      const code = raw && /^invalid_(text|repeat|time|time_zone|date)$/.test(raw) ? 'invalid_request' : raw;
+      // Only there: elsewhere (the daily plan, the room) `invalid_time_zone` has its own message.
+      const code = raw && path.startsWith('/api/v1/reminders') && /^invalid_(text|repeat|time|time_zone|date)$/.test(raw)
+        ? 'invalid_request' : raw;
       this.assertCurrent(epoch);
       if (code && isKnownError(code))
         throw new CloudApiError(t(`error.${code}`), response.status, code);
@@ -381,6 +391,32 @@ export class MemoryApi {
   briefing(from: Date, to: Date, timeZone: string, language: string): Promise<BriefingDto> {
     return this.request('POST', '/api/v1/today/briefing',
       { from: from.toISOString(), to: to.toISOString(), timeZone, language });
+  }
+  grantAssistantAgents(): Promise<ConsentDto> {
+    return this.request('POST', '/api/v1/consents', {
+      source: ASSISTANT_SOURCE,
+      purpose: AGENTS_PURPOSE,
+      policyVersion: 'agents-v1',
+      expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
+      accepted: true
+    });
+  }
+  /** The most a room on this card can cost, before anything runs. Needs no consent and counts nothing. */
+  async roomEstimate(room: RoomRequestDto, signal?: AbortSignal): Promise<RoomEstimateDto> {
+    const query = new URLSearchParams({
+      key: room.key, from: room.from.toISOString(), to: room.to.toISOString(), timeZone: room.timeZone, language: room.language
+    });
+    const estimate = parseRoomEstimate(await this.request('GET', '/api/v1/agents/room/estimate?' + query.toString(), undefined, signal));
+    if (!estimate) throw new CloudApiError(t('error.invalid_model_output'), 502, 'invalid_model_output');
+    return estimate;
+  }
+  /** Agents deliberate on one card. AI advice: labeled, never stored, never executed. */
+  async runRoom(room: RoomRequestDto, signal?: AbortSignal): Promise<RoomOutcomeDto> {
+    const outcome = parseRoomOutcome(await this.request('POST', '/api/v1/agents/room', {
+      key: room.key, from: room.from.toISOString(), to: room.to.toISOString(), timeZone: room.timeZone, language: room.language
+    }, signal));
+    if (!outcome) throw new CloudApiError(t('error.invalid_model_output'), 502, 'invalid_model_output');
+    return outcome;
   }
   grantBrowserSpeech(): Promise<ConsentDto> {
     return this.request('POST', '/api/v1/consents', {

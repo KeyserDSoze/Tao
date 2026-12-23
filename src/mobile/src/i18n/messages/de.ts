@@ -553,5 +553,7 @@ export const de: Messages = {
   'callback.working': 'Verbindung wird abgeschlossen …',
   'callback.invalid': 'Ungültige Antwort. Schließe dieses Fenster und versuche es erneut aus Tao.',
   'callback.denied': 'Anmeldung abgebrochen oder abgelehnt. Du kannst dieses Fenster schließen.',
-  'callback.done': 'Fertig: Kehre zum Tao-Fenster zurück. Dieses Fenster schließt sich von selbst.'
+  'callback.done': 'Fertig: Kehre zum Tao-Fenster zurück. Dieses Fenster schließt sich von selbst.',
+  'error.agents_consent_required': 'Aktiviere zuerst das Brainstorming mit KI-Agenten: Dafür braucht es eine eigene Einwilligung.',
+  'error.card_not_found': 'Diese Karte gibt es nicht mehr: Aktualisiere deinen Tag und versuche es erneut.'
 };

@@ -547,5 +547,7 @@ export const ja: Messages = {
   'callback.working': '接続を完了しています…',
   'callback.invalid': '応答が無効です。このウィンドウを閉じて、Tao からもう一度お試しください。',
   'callback.denied': 'ログインはキャンセルまたは拒否されました。このウィンドウは閉じて構いません。',
-  'callback.done': '完了しました。Tao のウィンドウに戻ってください。このウィンドウは自動的に閉じます。'
+  'callback.done': '完了しました。Tao のウィンドウに戻ってください。このウィンドウは自動的に閉じます。',
+  'error.agents_consent_required': '先にAIエージェントとのブレインストーミングをオンにしてください。専用の同意が必要です。',
+  'error.card_not_found': 'このカードはもうありません。今日の内容を更新してもう一度お試しください。'
 };

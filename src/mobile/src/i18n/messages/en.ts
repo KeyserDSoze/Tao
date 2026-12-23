@@ -553,5 +553,7 @@ export const en: Messages = {
   'callback.working': 'Completing the connection…',
   'callback.invalid': 'Invalid response. Close this window and try again from Tao.',
   'callback.denied': 'Sign-in cancelled or denied. You can close this window.',
-  'callback.done': 'Done: go back to the Tao window. This window closes by itself.'
+  'callback.done': 'Done: go back to the Tao window. This window closes by itself.',
+  'error.agents_consent_required': 'Turn on the AI agents brainstorming first: it needs its own consent.',
+  'error.card_not_found': 'This card is gone: refresh your day and try again.'
 };

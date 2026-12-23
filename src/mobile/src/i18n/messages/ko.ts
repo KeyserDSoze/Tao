@@ -547,5 +547,7 @@ export const ko: Messages = {
   'callback.working': '연결을 완료하는 중…',
   'callback.invalid': '응답이 유효하지 않습니다. 이 창을 닫고 Tao에서 다시 시도해 주세요.',
   'callback.denied': '로그인이 취소되었거나 거부되었습니다. 이 창을 닫으셔도 됩니다.',
-  'callback.done': '완료되었습니다. Tao 창으로 돌아가세요. 이 창은 자동으로 닫힙니다.'
+  'callback.done': '완료되었습니다. Tao 창으로 돌아가세요. 이 창은 자동으로 닫힙니다.',
+  'error.agents_consent_required': '먼저 AI 에이전트와의 브레인스토밍을 켜 주세요. 별도의 동의가 필요해요.',
+  'error.card_not_found': '이 카드는 더 이상 없어요. 오늘 내용을 새로 고치고 다시 시도하세요.'
 };

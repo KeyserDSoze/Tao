@@ -553,5 +553,7 @@ export const es: Messages = {
   'callback.working': 'Completando la conexión…',
   'callback.invalid': 'Respuesta no válida. Cierra esta ventana e inténtalo de nuevo desde Tao.',
   'callback.denied': 'Acceso cancelado o denegado. Puedes cerrar esta ventana.',
-  'callback.done': 'Listo: vuelve a la ventana de Tao. Esta ventana se cierra sola.'
+  'callback.done': 'Listo: vuelve a la ventana de Tao. Esta ventana se cierra sola.',
+  'error.agents_consent_required': 'Activa primero la lluvia de ideas con agentes de IA: necesita un consentimiento propio.',
+  'error.card_not_found': 'Esta tarjeta ya no existe: actualiza tu día e inténtalo de nuevo.'
 };

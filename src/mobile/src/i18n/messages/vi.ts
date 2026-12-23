@@ -547,5 +547,7 @@ export const vi: Messages = {
   'callback.working': 'Đang hoàn tất kết nối…',
   'callback.invalid': 'Phản hồi không hợp lệ. Hãy đóng cửa sổ này và thử lại từ Tao.',
   'callback.denied': 'Đăng nhập đã bị hủy hoặc từ chối. Bạn có thể đóng cửa sổ này.',
-  'callback.done': 'Xong: hãy quay lại cửa sổ Tao. Cửa sổ này sẽ tự đóng.'
+  'callback.done': 'Xong: hãy quay lại cửa sổ Tao. Cửa sổ này sẽ tự đóng.',
+  'error.agents_consent_required': 'Hãy bật động não cùng các tác nhân AI trước: cần có sự đồng ý riêng.',
+  'error.card_not_found': 'Thẻ này không còn nữa: hãy làm mới ngày của bạn rồi thử lại.'
 };
