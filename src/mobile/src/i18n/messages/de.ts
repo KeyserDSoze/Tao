@@ -628,5 +628,14 @@ export const de: Messages = {
   'demo.room.objection': 'Ein 25-Minuten-Block könnte mit bereits festen Terminen kollidieren.',
   'demo.room.defence': 'Der Block lässt sich zwischen zwei Termine legen, ohne einen zu verschieben.',
   'demo.room.reason': 'Beide Ideen halten und berühren keine bestehenden Verpflichtungen.',
-  'room.simulated': 'Simuliert, keine KI'
+  'room.simulated': 'Simuliert, keine KI',
+
+  'error.conversations_consent_required': 'Unterhaltungen sind ausgeschaltet: Schalte sie in den Einstellungen ein.',
+  'error.conversation_not_found': 'Diese Unterhaltung gibt es nicht mehr.',
+  'error.conversation_full': 'Diese Unterhaltung hat das Limit von 500 Zeilen erreicht: Ich beginne eine neue.',
+  'error.conversation_limit': 'Du hast das Limit von 50 gespeicherten Unterhaltungen erreicht: Lösche einige im Verlauf.',
+  'error.invalid_message': 'Diese Zeile kann nicht gespeichert werden: Sie ist leer, zu lang oder enthält nicht erlaubte Zeichen.',
+  'error.invalid_title': 'Der Titel ist ungültig: höchstens 80 Zeichen, ohne Steuerzeichen.',
+  'error.conversations_invalid_response': 'Ungültige Antwort des Servers. Versuche es noch einmal.',
+  'ledger.purpose.assistant.conversations': 'Gespeicherte Unterhaltungen'
 };

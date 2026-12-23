@@ -628,5 +628,14 @@ export const it = {
   'demo.room.objection': 'Un blocco di 25 minuti potrebbe scontrarsi con gli impegni già fissati.',
   'demo.room.defence': 'Il blocco si può mettere tra due impegni, senza spostarne nessuno.',
   'demo.room.reason': 'Entrambe le idee reggono e non toccano impegni già presi.',
-  'room.simulated': 'Simulato, non AI'
+  'room.simulated': 'Simulato, non AI',
+
+  'error.conversations_consent_required': 'Le conversazioni non sono attive: attivale dalle impostazioni.',
+  'error.conversation_not_found': 'Questa conversazione non c’è più.',
+  'error.conversation_full': 'Questa conversazione ha raggiunto il limite di 500 righe: ne comincio una nuova.',
+  'error.conversation_limit': 'Hai raggiunto il limite di 50 conversazioni salvate: cancellane qualcuna dallo storico.',
+  'error.invalid_message': 'Questa riga non si può salvare: è vuota, troppo lunga o contiene caratteri non ammessi.',
+  'error.invalid_title': 'Il titolo non è valido: massimo 80 caratteri, senza caratteri di controllo.',
+  'error.conversations_invalid_response': 'Risposta del server non valida. Riprova.',
+  'ledger.purpose.assistant.conversations': 'Conversazioni salvate'
 } as const;

@@ -622,5 +622,14 @@ export const ko: Messages = {
   'demo.room.objection': '25분짜리 블록이 이미 잡힌 일정과 부딪힐 수 있어요.',
   'demo.room.defence': '어느 쪽도 옮기지 않고 두 일정 사이에 블록을 둘 수 있어요.',
   'demo.room.reason': '두 아이디어 모두 타당하고 기존 일정을 건드리지 않아요.',
-  'room.simulated': '시뮬레이션, AI 아님'
+  'room.simulated': '시뮬레이션, AI 아님',
+
+  'error.conversations_consent_required': '대화 저장이 꺼져 있어요. 설정에서 켜 주세요.',
+  'error.conversation_not_found': '이 대화는 더 이상 없어요.',
+  'error.conversation_full': '이 대화가 500줄 한도에 도달했어요. 새 대화를 시작할게요.',
+  'error.conversation_limit': '저장된 대화 50개 한도에 도달했어요. 기록에서 몇 개를 삭제해 주세요.',
+  'error.invalid_message': '이 줄은 저장할 수 없어요. 비어 있거나, 너무 길거나, 허용되지 않는 문자가 들어 있어요.',
+  'error.invalid_title': '제목이 올바르지 않아요. 최대 80자이며 제어 문자는 쓸 수 없어요.',
+  'error.conversations_invalid_response': '서버의 응답이 올바르지 않아요. 다시 시도해 주세요.',
+  'ledger.purpose.assistant.conversations': '저장된 대화'
 };

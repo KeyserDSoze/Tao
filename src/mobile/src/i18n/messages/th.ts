@@ -622,5 +622,14 @@ export const th: Messages = {
   'demo.room.objection': 'ช่วง 25 นาทีอาจชนกับนัดที่กำหนดไว้แล้ว',
   'demo.room.defence': 'ช่วงเวลานี้วางไว้ระหว่างสองนัดได้โดยไม่ต้องขยับนัดใดเลย',
   'demo.room.reason': 'ทั้งสองความคิดไปได้ และไม่แตะต้องนัดที่มีอยู่',
-  'room.simulated': 'จำลอง ไม่ใช่ AI'
+  'room.simulated': 'จำลอง ไม่ใช่ AI',
+
+  'error.conversations_consent_required': 'การสนทนาถูกปิดอยู่: เปิดได้ในการตั้งค่า',
+  'error.conversation_not_found': 'การสนทนานี้ไม่มีแล้ว',
+  'error.conversation_full': 'การสนทนานี้ถึงขีดจำกัด 500 บรรทัดแล้ว: ฉันจะเริ่มการสนทนาใหม่',
+  'error.conversation_limit': 'คุณถึงขีดจำกัด 50 การสนทนาที่บันทึกไว้แล้ว: ลบบางส่วนออกจากประวัติ',
+  'error.invalid_message': 'บันทึกบรรทัดนี้ไม่ได้: เป็นบรรทัดว่าง ยาวเกินไป หรือมีอักขระที่ไม่อนุญาต',
+  'error.invalid_title': 'ชื่อไม่ถูกต้อง: ไม่เกิน 80 ตัวอักษร และห้ามมีอักขระควบคุม',
+  'error.conversations_invalid_response': 'เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง โปรดลองอีกครั้ง',
+  'ledger.purpose.assistant.conversations': 'การสนทนาที่บันทึกไว้'
 };

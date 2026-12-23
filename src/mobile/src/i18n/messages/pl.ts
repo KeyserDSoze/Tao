@@ -642,5 +642,14 @@ export const pl: Messages = {
   'demo.room.objection': '25-minutowy blok może kolidować z już ustalonymi zobowiązaniami.',
   'demo.room.defence': 'Blok można wstawić między dwa zobowiązania, nie przesuwając żadnego.',
   'demo.room.reason': 'Oba pomysły się bronią i nie ruszają istniejących zobowiązań.',
-  'room.simulated': 'Symulacja, nie AI'
+  'room.simulated': 'Symulacja, nie AI',
+
+  'error.conversations_consent_required': 'Rozmowy są wyłączone: włącz je w ustawieniach.',
+  'error.conversation_not_found': 'Tej rozmowy już nie ma.',
+  'error.conversation_full': 'Ta rozmowa osiągnęła limit 500 wierszy: zaczynam nową.',
+  'error.conversation_limit': 'Osiągnięto limit 50 zapisanych rozmów: usuń kilka z historii.',
+  'error.invalid_message': 'Tego wiersza nie można zapisać: jest pusty, za długi lub zawiera niedozwolone znaki.',
+  'error.invalid_title': 'Tytuł jest nieprawidłowy: maksymalnie 80 znaków, bez znaków sterujących.',
+  'error.conversations_invalid_response': 'Nieprawidłowa odpowiedź serwera. Spróbuj jeszcze raz.',
+  'ledger.purpose.assistant.conversations': 'Zapisane rozmowy'
 };

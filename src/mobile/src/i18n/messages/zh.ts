@@ -622,5 +622,14 @@ export const zh: Messages = {
   'demo.room.objection': '25 分钟的时间段可能与已定的安排冲突。',
   'demo.room.defence': '这段时间可以放在两项安排之间，不必挪动任何一项。',
   'demo.room.reason': '两个想法都站得住，也不触及已有的安排。',
-  'room.simulated': '模拟，非 AI'
+  'room.simulated': '模拟，非 AI',
+
+  'error.conversations_consent_required': '对话已关闭：请在设置中开启。',
+  'error.conversation_not_found': '这段对话已不存在。',
+  'error.conversation_full': '这段对话已达到 500 行的上限：我会开始一段新的对话。',
+  'error.conversation_limit': '已保存的对话达到 50 段的上限：请在历史记录中删除一些。',
+  'error.invalid_message': '这一行无法保存：它是空的、太长，或包含不允许的字符。',
+  'error.invalid_title': '标题无效：最多 80 个字符，且不能包含控制字符。',
+  'error.conversations_invalid_response': '服务器的回复无效。请重试。',
+  'ledger.purpose.assistant.conversations': '已保存的对话'
 };

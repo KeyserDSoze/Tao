@@ -93,9 +93,14 @@ describe('the consent ledger shows what a consent is for in the language of the 
   const backendPurposes = [...readFileSync(path.resolve(__dirname, '../../src/backend/Tao.Domain/ConsentGrant.cs'), 'utf8')
     .matchAll(/public const string \w+ = "([a-z]+(?:\.[a-z]+)+)";/g)].map(m => m[1]);
 
+  // `assistant.conversations` (#281) is added to ConsentGrant.cs by the server side of the same issue: this test holds
+  // both before and after that lands, and every purpose the source declares must be labeled by the it.each below.
+  const olderPurposes = ['assistant.agents', 'assistant.briefing', 'mcp.access', 'memory.capture', 'notifications.push', 'speech.browser'];
+  const knownPurposes = [...olderPurposes, 'assistant.conversations'].sort();
+
   it('reads the purposes the server accepts from its source, so a new one cannot ship without a label', () => {
-    expect(backendPurposes.sort()).toEqual(
-      ['assistant.agents', 'assistant.briefing', 'mcp.access', 'memory.capture', 'notifications.push', 'speech.browser']);
+    expect(backendPurposes).toEqual(expect.arrayContaining(olderPurposes));
+    for (const purpose of backendPurposes) expect(knownPurposes, `${purpose} has no label yet`).toContain(purpose);
   });
 
   it.each(backendPurposes)('%s has a label key and a translation in every language', purpose => {
@@ -106,6 +111,18 @@ describe('the consent ledger shows what a consent is for in the language of the 
       expect(label.trim(), `${code} ${key}`).not.toBe('');
       expect(label, `${code} ${key} still shows the code`).not.toBe(purpose);
     }
+  });
+
+  it('labels the purpose of the persisted conversations in every language, whether or not the server source declares it yet', () => {
+    const key = purposeLabelKey('assistant.conversations');
+    expect(key).toBe('ledger.purpose.assistant.conversations');
+    for (const { code } of LOCALES) {
+      const label = translate(code, key!);
+      expect(label.trim(), code).not.toBe('');
+      expect(label, `${code} still shows the code`).not.toBe('assistant.conversations');
+    }
+    expect(translate('it', key!)).toBe('Conversazioni salvate');
+    expect(translate('en', key!)).toBe('Saved conversations');
   });
 
   it('shows the Italian wording used by the specs and leaves an unknown purpose as the server sent it', () => {

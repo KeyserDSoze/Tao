@@ -650,5 +650,14 @@ export const ar: Messages = {
   'demo.room.objection': 'قد تتعارض فترة من 25 دقيقة مع التزامات محددة مسبقًا.',
   'demo.room.defence': 'يمكن وضع الفترة بين التزامين دون إزاحة أيٍّ منهما.',
   'demo.room.reason': 'الفكرتان صالحتان ولا تمسّان التزامات قائمة.',
-  'room.simulated': 'محاكاة، وليست ذكاءً اصطناعيًا'
+  'room.simulated': 'محاكاة، وليست ذكاءً اصطناعيًا',
+
+  'error.conversations_consent_required': 'المحادثات متوقفة: فعّلها من الإعدادات.',
+  'error.conversation_not_found': 'هذه المحادثة لم تعد موجودة.',
+  'error.conversation_full': 'بلغت هذه المحادثة حدّ 500 سطر: سأبدأ محادثة جديدة.',
+  'error.conversation_limit': 'بلغتَ حدّ 50 محادثة محفوظة: احذف بعضها من السجل.',
+  'error.invalid_message': 'لا يمكن حفظ هذا السطر: فهو فارغ أو طويل جدًا أو يحتوي على رموز غير مسموح بها.',
+  'error.invalid_title': 'العنوان غير صالح: 80 حرفًا على الأكثر ودون رموز تحكّم.',
+  'error.conversations_invalid_response': 'ردّ غير صالح من الخادم. حاول مرة أخرى.',
+  'ledger.purpose.assistant.conversations': 'المحادثات المحفوظة'
 };

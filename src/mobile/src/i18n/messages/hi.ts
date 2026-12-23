@@ -628,5 +628,14 @@ export const hi: Messages = {
   'demo.room.objection': '25 मिनट का खंड पहले से तय प्रतिबद्धताओं से टकरा सकता है।',
   'demo.room.defence': 'यह खंड किसी को हटाए बिना दो प्रतिबद्धताओं के बीच रखा जा सकता है।',
   'demo.room.reason': 'दोनों विचार टिकते हैं और मौजूदा प्रतिबद्धताओं को नहीं छूते।',
-  'room.simulated': 'नकल, AI नहीं'
+  'room.simulated': 'नकल, AI नहीं',
+
+  'error.conversations_consent_required': 'बातचीतें बंद हैं: उन्हें सेटिंग में चालू करें।',
+  'error.conversation_not_found': 'यह बातचीत अब मौजूद नहीं है।',
+  'error.conversation_full': 'इस बातचीत की 500 पंक्तियों की सीमा पूरी हो गई है: मैं नई शुरू कर रहा हूँ।',
+  'error.conversation_limit': 'सहेजी गई 50 बातचीतों की सीमा पूरी हो गई है: इतिहास से कुछ हटा दें।',
+  'error.invalid_message': 'यह पंक्ति सहेजी नहीं जा सकती: यह खाली है, बहुत लंबी है या इसमें अनुमति रहित वर्ण हैं।',
+  'error.invalid_title': 'शीर्षक मान्य नहीं है: अधिकतम 80 वर्ण, बिना नियंत्रण वर्णों के।',
+  'error.conversations_invalid_response': 'सर्वर का उत्तर मान्य नहीं है। फिर कोशिश करें।',
+  'ledger.purpose.assistant.conversations': 'सहेजी गई बातचीतें'
 };

@@ -622,5 +622,14 @@ export const id: Messages = {
   'demo.room.objection': 'Blok 25 menit bisa bentrok dengan komitmen yang sudah ditetapkan.',
   'demo.room.defence': 'Blok bisa ditaruh di antara dua komitmen tanpa menggeser satu pun.',
   'demo.room.reason': 'Kedua gagasan bertahan dan tidak menyentuh komitmen yang sudah ada.',
-  'room.simulated': 'Simulasi, bukan AI'
+  'room.simulated': 'Simulasi, bukan AI',
+
+  'error.conversations_consent_required': 'Percakapan dinonaktifkan: aktifkan di pengaturan.',
+  'error.conversation_not_found': 'Percakapan ini sudah tidak ada.',
+  'error.conversation_full': 'Percakapan ini mencapai batas 500 baris: aku mulai yang baru.',
+  'error.conversation_limit': 'Kamu mencapai batas 50 percakapan tersimpan: hapus beberapa dari riwayat.',
+  'error.invalid_message': 'Baris ini tidak bisa disimpan: kosong, terlalu panjang, atau berisi karakter yang tidak diizinkan.',
+  'error.invalid_title': 'Judul tidak valid: maksimal 80 karakter, tanpa karakter kontrol.',
+  'error.conversations_invalid_response': 'Balasan server tidak valid. Coba lagi.',
+  'ledger.purpose.assistant.conversations': 'Percakapan tersimpan'
 };

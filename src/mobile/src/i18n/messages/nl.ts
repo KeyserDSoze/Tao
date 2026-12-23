@@ -628,5 +628,14 @@ export const nl: Messages = {
   'demo.room.objection': 'Een blok van 25 minuten kan botsen met afspraken die al vastliggen.',
   'demo.room.defence': 'Het blok kan tussen twee afspraken, zonder er een te verschuiven.',
   'demo.room.reason': 'Beide ideeën houden stand en raken bestaande afspraken niet aan.',
-  'room.simulated': 'Gesimuleerd, geen AI'
+  'room.simulated': 'Gesimuleerd, geen AI',
+
+  'error.conversations_consent_required': 'Gesprekken staan uit: zet ze aan in de instellingen.',
+  'error.conversation_not_found': 'Dit gesprek bestaat niet meer.',
+  'error.conversation_full': 'Dit gesprek heeft de limiet van 500 regels bereikt: ik begin een nieuw gesprek.',
+  'error.conversation_limit': 'Je hebt de limiet van 50 opgeslagen gesprekken bereikt: verwijder er een paar uit de geschiedenis.',
+  'error.invalid_message': 'Deze regel kan niet worden opgeslagen: hij is leeg, te lang of bevat niet toegestane tekens.',
+  'error.invalid_title': 'De titel is ongeldig: maximaal 80 tekens, zonder stuurtekens.',
+  'error.conversations_invalid_response': 'Ongeldig antwoord van de server. Probeer het opnieuw.',
+  'ledger.purpose.assistant.conversations': 'Opgeslagen gesprekken'
 };

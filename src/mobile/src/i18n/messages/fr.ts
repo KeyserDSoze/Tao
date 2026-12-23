@@ -628,5 +628,14 @@ export const fr: Messages = {
   'demo.room.objection': 'Un créneau de 25 minutes pourrait heurter des engagements déjà fixés.',
   'demo.room.defence': 'Le créneau peut se placer entre deux engagements, sans en déplacer aucun.',
   'demo.room.reason': 'Les deux idées tiennent et ne touchent à aucun engagement déjà pris.',
-  'room.simulated': 'Simulé, pas de l’IA'
+  'room.simulated': 'Simulé, pas de l’IA',
+
+  'error.conversations_consent_required': 'Les conversations sont désactivées : active-les dans les réglages.',
+  'error.conversation_not_found': 'Cette conversation n’existe plus.',
+  'error.conversation_full': 'Cette conversation a atteint la limite de 500 lignes : j’en commence une nouvelle.',
+  'error.conversation_limit': 'Tu as atteint la limite de 50 conversations enregistrées : supprime-en dans l’historique.',
+  'error.invalid_message': 'Cette ligne ne peut pas être enregistrée : elle est vide, trop longue ou contient des caractères non autorisés.',
+  'error.invalid_title': 'Le titre n’est pas valide : 80 caractères au maximum, sans caractères de contrôle.',
+  'error.conversations_invalid_response': 'Réponse non valide du serveur. Réessaie.',
+  'ledger.purpose.assistant.conversations': 'Conversations enregistrées'
 };

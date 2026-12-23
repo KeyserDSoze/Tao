@@ -622,5 +622,14 @@ export const vi: Messages = {
   'demo.room.objection': 'Khoảng 25 phút có thể đụng độ với các cam kết đã định.',
   'demo.room.defence': 'Khoảng thời gian này có thể đặt giữa hai cam kết mà không dời cái nào.',
   'demo.room.reason': 'Cả hai ý tưởng đều đứng vững và không động đến cam kết đã có.',
-  'room.simulated': 'Mô phỏng, không phải AI'
+  'room.simulated': 'Mô phỏng, không phải AI',
+
+  'error.conversations_consent_required': 'Cuộc trò chuyện đang tắt: hãy bật trong phần cài đặt.',
+  'error.conversation_not_found': 'Cuộc trò chuyện này không còn nữa.',
+  'error.conversation_full': 'Cuộc trò chuyện này đã đạt giới hạn 500 dòng: mình bắt đầu một cuộc mới.',
+  'error.conversation_limit': 'Bạn đã đạt giới hạn 50 cuộc trò chuyện đã lưu: hãy xóa bớt trong lịch sử.',
+  'error.invalid_message': 'Không thể lưu dòng này: dòng trống, quá dài hoặc chứa ký tự không được phép.',
+  'error.invalid_title': 'Tiêu đề không hợp lệ: tối đa 80 ký tự, không có ký tự điều khiển.',
+  'error.conversations_invalid_response': 'Máy chủ trả lời không hợp lệ. Hãy thử lại.',
+  'ledger.purpose.assistant.conversations': 'Cuộc trò chuyện đã lưu'
 };

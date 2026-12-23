@@ -642,5 +642,14 @@ export const ru: Messages = {
   'demo.room.objection': '25-минутный блок может столкнуться с уже назначенными делами.',
   'demo.room.defence': 'Блок можно поставить между двумя делами, не сдвигая ни одно.',
   'demo.room.reason': 'Обе идеи выдерживают проверку и не трогают уже принятые обязательства.',
-  'room.simulated': 'Симуляция, не ИИ'
+  'room.simulated': 'Симуляция, не ИИ',
+
+  'error.conversations_consent_required': 'Беседы отключены: включи их в настройках.',
+  'error.conversation_not_found': 'Этой беседы больше нет.',
+  'error.conversation_full': 'Эта беседа достигла лимита в 500 строк: начинаю новую.',
+  'error.conversation_limit': 'Достигнут лимит в 50 сохранённых бесед: удали несколько в истории.',
+  'error.invalid_message': 'Эту строку нельзя сохранить: она пустая, слишком длинная или содержит недопустимые символы.',
+  'error.invalid_title': 'Недопустимое название: не больше 80 символов и без управляющих символов.',
+  'error.conversations_invalid_response': 'Недопустимый ответ сервера. Попробуй ещё раз.',
+  'ledger.purpose.assistant.conversations': 'Сохранённые беседы'
 };

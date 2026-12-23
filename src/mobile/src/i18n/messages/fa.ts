@@ -628,5 +628,14 @@ export const fa: Messages = {
   'demo.room.objection': 'یک بازهٔ ۲۵ دقیقه‌ای ممکن است با تعهدهای از پیش تعیین‌شده برخورد کند.',
   'demo.room.defence': 'این بازه را می‌توان بین دو تعهد گذاشت، بی‌آنکه یکی را جابه‌جا کرد.',
   'demo.room.reason': 'هر دو ایده پابرجاست و به تعهدهای موجود دست نمی‌زند.',
-  'room.simulated': 'شبیه‌سازی، نه هوش مصنوعی'
+  'room.simulated': 'شبیه‌سازی، نه هوش مصنوعی',
+
+  'error.conversations_consent_required': 'گفتگوها خاموش است: آن را در تنظیمات روشن کنید.',
+  'error.conversation_not_found': 'این گفتگو دیگر وجود ندارد.',
+  'error.conversation_full': 'این گفتگو به حد 500 خط رسیده است: گفتگوی تازه‌ای شروع می‌کنم.',
+  'error.conversation_limit': 'به حد 50 گفتگوی ذخیره‌شده رسیده‌اید: چند مورد را از تاریخچه پاک کنید.',
+  'error.invalid_message': 'این خط ذخیره نمی‌شود: خالی است، بیش از حد طولانی است یا نویسه‌های غیرمجاز دارد.',
+  'error.invalid_title': 'عنوان معتبر نیست: حداکثر 80 نویسه و بدون نویسهٔ کنترلی.',
+  'error.conversations_invalid_response': 'پاسخ نامعتبر از سرور. دوباره تلاش کنید.',
+  'ledger.purpose.assistant.conversations': 'گفتگوهای ذخیره‌شده'
 };

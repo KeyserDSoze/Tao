@@ -622,5 +622,14 @@ export const ja: Messages = {
   'demo.room.objection': '25分の枠は、すでに決まっている予定とぶつかるかもしれません。',
   'demo.room.defence': 'その枠は、どちらも動かさずに2つの予定の間に置けます。',
   'demo.room.reason': 'どちらのアイデアも成り立ち、既存の予定に触れません。',
-  'room.simulated': 'シミュレーション（AIではありません）'
+  'room.simulated': 'シミュレーション（AIではありません）',
+
+  'error.conversations_consent_required': '会話の保存はオフです。設定でオンにしてください。',
+  'error.conversation_not_found': 'この会話はもうありません。',
+  'error.conversation_full': 'この会話は500行の上限に達しました。新しい会話を始めます。',
+  'error.conversation_limit': '保存できる会話の上限（50件）に達しました。履歴からいくつか削除してください。',
+  'error.invalid_message': 'この行は保存できません。空であるか、長すぎるか、使えない文字が含まれています。',
+  'error.invalid_title': 'タイトルが正しくありません。80文字以内で、制御文字は使えません。',
+  'error.conversations_invalid_response': 'サーバーから無効な応答がありました。もう一度お試しください。',
+  'ledger.purpose.assistant.conversations': '保存された会話'
 };

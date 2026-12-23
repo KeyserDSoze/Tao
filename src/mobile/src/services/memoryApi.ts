@@ -3,7 +3,14 @@ import type { ReturnTypeMemo } from '../domain/tags';
 import type { SettingsDto } from './setupFlow';
 import type { DayRecapDto, IntegrationEntryDto } from './chatScript';
 import { parseRoomEstimate, parseRoomOutcome, type RoomEstimateDto, type RoomOutcomeDto, type RoomRequestDto } from './room';
+import {
+  CONVERSATIONS_POLICY, CONVERSATIONS_PURPOSE, CONVERSATIONS_SOURCE, CONVERSATION_ID, CONVERSATION_ERROR_CODES, CONVERSATION_LIMITS,
+  parseConversationDetail, parseConversationPage, parseConversationSummary, parseStoredMessage,
+  type ConversationDetailDto, type ConversationPageDto, type ConversationSummaryDto, type NewMessageDto, type StoredMessageDto
+} from './conversations';
 import { t } from '../i18n';
+
+export { CONVERSATIONS_PURPOSE, CONVERSATIONS_SOURCE };
 
 export type ConsentDto = {
   id: string;
@@ -166,7 +173,7 @@ const knownErrors = new Set([
   'assistant_not_configured', 'assistant_consent_required', 'model_error', 'model_unreachable', 'model_rate_limited',
   'invalid_model_output', 'invalid_time_zone', 'invalid_language', 'delegation_required', 'invalid_settings',
   'assistant_budget_exceeded', 'notification_consent_required', 'too_many_reminders', 'invalid_subscription',
-  'agents_consent_required', 'card_not_found'
+  'agents_consent_required', 'card_not_found', ...CONVERSATION_ERROR_CODES
 ] as const);
 type KnownError = typeof knownErrors extends Set<infer C> ? C : never;
 const isKnownError = (code: string): code is KnownError => knownErrors.has(code as KnownError);
@@ -229,7 +236,7 @@ export class MemoryApi {
     return bearer;
   }
 
-  private async request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown,
+  private async request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown,
     signal?: AbortSignal): Promise<T> {
     const epoch = this.session?.currentEpoch() ?? 0;
     const bearer = await this.bearerFor(epoch);
@@ -417,6 +424,72 @@ export class MemoryApi {
     }, signal));
     if (!outcome) throw new CloudApiError(t('error.invalid_model_output'), 502, 'invalid_model_output');
     return outcome;
+  }
+  /** The persisted conversations have their own consent: no other purpose stands for it, and it implies no other. */
+  grantConversations(signal?: AbortSignal): Promise<ConsentDto> {
+    return this.request('POST', '/api/v1/consents', {
+      source: CONVERSATIONS_SOURCE,
+      purpose: CONVERSATIONS_PURPOSE,
+      policyVersion: CONVERSATIONS_POLICY,
+      // The longest the server allows is 90 days; a day less keeps a fast client clock from being refused.
+      expiresAt: new Date(Date.now() + 89 * 24 * 3600 * 1000).toISOString(),
+      accepted: true
+    }, signal);
+  }
+
+  /** A reply of the conversations through its strict reader: one that does not have the shape of the contract is refused. */
+  private async conversationReply<T>(call: Promise<unknown>, read: (raw: unknown) => T | null): Promise<T> {
+    let raw: unknown;
+    try { raw = await call; }
+    catch (error) {
+      // A body that is not JSON: nothing to show, and for a write we cannot tell whether it landed.
+      if (error instanceof SyntaxError) throw new CloudApiError(t('error.conversations_invalid_response'), 502, 'invalid_response');
+      throw error;
+    }
+    const value = read(raw);
+    if (value === null) throw new CloudApiError(t('error.conversations_invalid_response'), 502, 'invalid_response');
+    return value;
+  }
+  private conversationPath(id: string, suffix = ''): string {
+    if (!CONVERSATION_ID.test(id)) throw new Error(t('error.invalidId'));
+    return '/api/v1/conversations/' + encodeURIComponent(id) + suffix;
+  }
+  private pageQuery(limit: number | undefined, before: string | undefined): string {
+    const query = new URLSearchParams();
+    if (limit !== undefined) query.set('limit', String(Math.min(Math.max(Math.floor(limit), 1), CONVERSATION_LIMITS.pageLines)));
+    if (before !== undefined) query.set('before', before);
+    const text = query.toString();
+    return text === '' ? '' : '?' + text;
+  }
+
+  listConversations(limit?: number, before?: string, signal?: AbortSignal): Promise<ConversationPageDto> {
+    return this.conversationReply(
+      this.request('GET', '/api/v1/conversations' + this.pageQuery(limit, before), undefined, signal), parseConversationPage);
+  }
+  createConversation(title?: string, signal?: AbortSignal): Promise<ConversationSummaryDto> {
+    return this.conversationReply(
+      this.request('POST', '/api/v1/conversations', title === undefined ? {} : { title }, signal), parseConversationSummary);
+  }
+  getConversation(id: string, limit?: number, before?: string, signal?: AbortSignal): Promise<ConversationDetailDto> {
+    return this.conversationReply(
+      this.request('GET', this.conversationPath(id) + this.pageQuery(limit, before), undefined, signal), parseConversationDetail);
+  }
+  renameConversation(id: string, title: string, signal?: AbortSignal): Promise<ConversationSummaryDto> {
+    return this.conversationReply(this.request('PATCH', this.conversationPath(id), { title }, signal), parseConversationSummary);
+  }
+  appendMessage(id: string, message: NewMessageDto, signal?: AbortSignal): Promise<StoredMessageDto> {
+    const body: NewMessageDto = {
+      role: message.role, provenance: message.provenance, ...(message.agentId === undefined ? {} : { agentId: message.agentId }),
+      text: message.text
+    };
+    return this.conversationReply(this.request('POST', this.conversationPath(id, '/messages'), body, signal), parseStoredMessage);
+  }
+  /** Idempotent: a conversation that is not there answers 204 too. One can delete without the consent. */
+  deleteConversation(id: string, signal?: AbortSignal): Promise<void> {
+    return this.request('DELETE', this.conversationPath(id), undefined, signal);
+  }
+  deleteAllConversations(signal?: AbortSignal): Promise<void> {
+    return this.request('DELETE', '/api/v1/conversations', undefined, signal);
   }
   grantBrowserSpeech(): Promise<ConsentDto> {
     return this.request('POST', '/api/v1/consents', {

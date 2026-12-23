@@ -628,5 +628,14 @@ export const es: Messages = {
   'demo.room.objection': 'Un bloque de 25 minutos podría chocar con compromisos ya fijados.',
   'demo.room.defence': 'El bloque puede ir entre dos compromisos, sin mover ninguno.',
   'demo.room.reason': 'Las dos ideas se sostienen y no tocan compromisos ya asumidos.',
-  'room.simulated': 'Simulado, no IA'
+  'room.simulated': 'Simulado, no IA',
+
+  'error.conversations_consent_required': 'Las conversaciones están desactivadas: actívalas en los ajustes.',
+  'error.conversation_not_found': 'Esta conversación ya no existe.',
+  'error.conversation_full': 'Esta conversación ha llegado al límite de 500 líneas: empiezo una nueva.',
+  'error.conversation_limit': 'Has llegado al límite de 50 conversaciones guardadas: borra alguna del historial.',
+  'error.invalid_message': 'Esta línea no se puede guardar: está vacía, es demasiado larga o contiene caracteres no permitidos.',
+  'error.invalid_title': 'El título no es válido: máximo 80 caracteres, sin caracteres de control.',
+  'error.conversations_invalid_response': 'Respuesta no válida del servidor. Inténtalo de nuevo.',
+  'ledger.purpose.assistant.conversations': 'Conversaciones guardadas'
 };

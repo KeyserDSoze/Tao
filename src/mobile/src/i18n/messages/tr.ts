@@ -628,5 +628,14 @@ export const tr: Messages = {
   'demo.room.objection': '25 dakikalık bir blok, önceden belirlenmiş taahhütlerle çakışabilir.',
   'demo.room.defence': 'Blok, hiçbirini kaydırmadan iki taahhüdün arasına konabilir.',
   'demo.room.reason': 'İki fikir de ayakta kalıyor ve mevcut taahhütlere dokunmuyor.',
-  'room.simulated': 'Simülasyon, YZ değil'
+  'room.simulated': 'Simülasyon, YZ değil',
+
+  'error.conversations_consent_required': 'Sohbetler kapalı: ayarlardan aç.',
+  'error.conversation_not_found': 'Bu sohbet artık yok.',
+  'error.conversation_full': 'Bu sohbet 500 satırlık sınıra ulaştı: yenisini başlatıyorum.',
+  'error.conversation_limit': 'Kayıtlı 50 sohbet sınırına ulaştın: geçmişten bazılarını sil.',
+  'error.invalid_message': 'Bu satır kaydedilemiyor: boş, çok uzun veya izin verilmeyen karakterler içeriyor.',
+  'error.invalid_title': 'Başlık geçerli değil: en fazla 80 karakter, denetim karakteri olmadan.',
+  'error.conversations_invalid_response': 'Sunucudan geçersiz yanıt geldi. Yeniden dene.',
+  'ledger.purpose.assistant.conversations': 'Kayıtlı sohbetler'
 };

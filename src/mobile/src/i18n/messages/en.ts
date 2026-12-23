@@ -628,5 +628,14 @@ export const en: Messages = {
   'demo.room.objection': 'A 25-minute block could clash with commitments already set.',
   'demo.room.defence': 'The block can go between two commitments, without moving either.',
   'demo.room.reason': 'Both ideas hold up and leave existing commitments untouched.',
-  'room.simulated': 'Simulated, not AI'
+  'room.simulated': 'Simulated, not AI',
+
+  'error.conversations_consent_required': 'Conversations are off: turn them on in the settings.',
+  'error.conversation_not_found': 'This conversation no longer exists.',
+  'error.conversation_full': 'This conversation has reached the limit of 500 lines: I’m starting a new one.',
+  'error.conversation_limit': 'You have reached the limit of 50 saved conversations: delete some from the history.',
+  'error.invalid_message': 'This line cannot be saved: it is empty, too long or contains characters that are not allowed.',
+  'error.invalid_title': 'The title is not valid: at most 80 characters, with no control characters.',
+  'error.conversations_invalid_response': 'Invalid reply from the server. Please try again.',
+  'ledger.purpose.assistant.conversations': 'Saved conversations'
 };

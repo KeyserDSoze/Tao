@@ -628,5 +628,14 @@ export const bn: Messages = {
   'demo.room.objection': '২৫ মিনিটের ব্লক আগে থেকে ঠিক করা প্রতিশ্রুতির সঙ্গে সংঘাত করতে পারে।',
   'demo.room.defence': 'কোনোটি না সরিয়ে ব্লকটি দুই প্রতিশ্রুতির মাঝখানে রাখা যায়।',
   'demo.room.reason': 'দুটি ধারণাই টেকসই এবং বিদ্যমান প্রতিশ্রুতি ছোঁয় না।',
-  'room.simulated': 'অনুকরণ, AI নয়'
+  'room.simulated': 'অনুকরণ, AI নয়',
+
+  'error.conversations_consent_required': 'কথোপকথন বন্ধ আছে: সেটিংসে গিয়ে চালু করুন।',
+  'error.conversation_not_found': 'এই কথোপকথনটি আর নেই।',
+  'error.conversation_full': 'এই কথোপকথন 500 লাইনের সীমায় পৌঁছেছে: আমি নতুন একটি শুরু করছি।',
+  'error.conversation_limit': 'সংরক্ষিত 50টি কথোপকথনের সীমায় পৌঁছেছেন: ইতিহাস থেকে কিছু মুছে ফেলুন।',
+  'error.invalid_message': 'এই লাইনটি সংরক্ষণ করা যাবে না: এটি খালি, খুব বড় বা অনুমোদিত নয় এমন অক্ষর আছে।',
+  'error.invalid_title': 'শিরোনাম বৈধ নয়: সর্বোচ্চ 80টি অক্ষর, কোনো নিয়ন্ত্রণ অক্ষর ছাড়া।',
+  'error.conversations_invalid_response': 'সার্ভারের উত্তর বৈধ নয়। আবার চেষ্টা করুন।',
+  'ledger.purpose.assistant.conversations': 'সংরক্ষিত কথোপকথন'
 };

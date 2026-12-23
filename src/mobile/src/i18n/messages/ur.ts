@@ -628,5 +628,14 @@ export const ur: Messages = {
   'demo.room.objection': '25 منٹ کا حصہ پہلے سے طے وعدوں سے ٹکرا سکتا ہے۔',
   'demo.room.defence': 'یہ حصہ کسی کو ہٹائے بغیر دو وعدوں کے درمیان رکھا جا سکتا ہے۔',
   'demo.room.reason': 'دونوں خیالات ٹھیک بیٹھتے ہیں اور موجودہ وعدوں کو نہیں چھوتے۔',
-  'room.simulated': 'نقل، AI نہیں'
+  'room.simulated': 'نقل، AI نہیں',
+
+  'error.conversations_consent_required': 'گفتگوئیں بند ہیں: انہیں سیٹنگز میں چالو کریں۔',
+  'error.conversation_not_found': 'یہ گفتگو اب موجود نہیں۔',
+  'error.conversation_full': 'اس گفتگو کی 500 سطروں کی حد پوری ہو گئی ہے: میں نئی گفتگو شروع کر رہا ہوں۔',
+  'error.conversation_limit': 'محفوظ شدہ 50 گفتگوؤں کی حد پوری ہو گئی ہے: ہسٹری سے کچھ حذف کریں۔',
+  'error.invalid_message': 'یہ سطر محفوظ نہیں ہو سکتی: یہ خالی ہے، بہت لمبی ہے یا ناقابلِ قبول حروف پر مشتمل ہے۔',
+  'error.invalid_title': 'عنوان درست نہیں: زیادہ سے زیادہ 80 حروف، کنٹرول حروف کے بغیر۔',
+  'error.conversations_invalid_response': 'سرور کا جواب درست نہیں۔ دوبارہ کوشش کریں۔',
+  'ledger.purpose.assistant.conversations': 'محفوظ شدہ گفتگوئیں'
 };
