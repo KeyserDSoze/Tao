@@ -33,7 +33,13 @@ poi `docker compose ... exec ollama ollama pull <modello>`.
   dalle categorie delegate nelle impostazioni.
 - Mai inviati: identificativi, chiavi delle carte, link, indirizzi email completi, token.
 - Anche il testo di titolo e anteprima viene ripulito prima dell'invio: link, indirizzi email e IBAN
-  citati in una mail diventano `[link]`, `[email]`, `[iban]`.
+  citati in una mail diventano `[link]`, `[email]`, `[iban]`. Valgono anche i **domini nudi**
+  (`evil.com/login`, `sub.evil.co.uk`), gli indirizzi IP con porta o percorso, gli schemi mascherati
+  (`hxxps://`) e i punti camuffati (`evil[.]com`, `evil(dot)com`, `boss(at)evil.com`).
+  I domini nudi si riconoscono con un elenco chiuso di TLD (`com`, `net`, `org`, `it`, `io`, ...
+  più i riservati `example`, `test`), quindi `9.30`, `v1.2`, `S.p.A.`, `p.es.`, `report.pdf` o `notes.md`
+  restano com'erano; un dominio con un TLD fuori elenco è riconosciuto solo se ha un percorso (`x.ninja/login`).
+  Il controllo guarda solo i primi 1000 caratteri di ogni campo (poi il testo è comunque troncato).
 - Senza carte aperte il modello non viene chiamato e il riepilogo è vuoto: la lingua dell'utente
   la dice il client.
 - Il risultato non viene salvato: resta nella pagina finché non ricarichi.
@@ -96,7 +102,9 @@ I controlli sono: `minimized`, `untrusted-declared`, `bounded-cards` (cosa esce)
   riferimenti sconosciuti vengono scartati.
 - L'output non contiene mai link o indirizzi email: nel riepilogo vengono rimossi, un suggerimento che
   ne contiene è scartato. Un'istruzione iniettata non può quindi portare un link di phishing o un
-  destinatario nel piano.
+  destinatario nel piano. Gli stessi schemi della sezione precedente (domini nudi, IP, forme
+  camuffate) valgono anche qui; un TLD fuori dall'elenco senza percorso (`evil.ninja`) non è
+  riconosciuto: l'output resta solo testo, non è mai un link cliccabile né un'azione.
 - L'output è etichettato "AI", è solo testo e non esegue mai azioni.
 - Errori del modello: codici `model_error`, `model_unreachable` (anche per il timeout di 90 secondi),
   `model_rate_limited`, `invalid_model_output` (502) senza il corpo della risposta del provider.

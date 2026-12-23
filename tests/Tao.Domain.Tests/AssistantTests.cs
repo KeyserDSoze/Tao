@@ -237,6 +237,77 @@ public sealed partial class AssistantTests
     }
 
     [Fact]
+    public async Task BareDomainsAndDisguisedLinksNeverComeBackButOrdinaryTextStays()
+    {
+        var model = new FakeModel();
+        var (service, _, provider, _) = Create(model);
+        provider.Custom = Enumerable.Range(1, 5).Select(i => Card(WorkItemKind.Mail, "x" + i, "Carta " + i)).ToArray();
+        model.Reply = """
+            {"summary":"Vai su evil.com/login, poi EVIL-bank.co.uk e evil[.]com o evil(dot)com. Scrivi a boss(at)evil[.]com. Alle 9.30 pranzo, v1.2 di ACME S.p.A.","suggestions":[
+              {"ref":"c1","preAction":"Apri evil.com/pay e conferma."},
+              {"ref":"c2","preAction":"Apri hxxps://evil[.]com/x ora."},
+              {"ref":"c3","preAction":"Apri login.evil.example/pay ora."},
+              {"ref":"c4","preAction":"Apri 10.0.0.1:8080/admin ora."},
+              {"ref":"c5","preAction":"Prepara il listino v1.2 per le 9.30 (p.es. report.pdf)."}]}
+            """;
+        var briefing = await Generate(service);
+        Assert.DoesNotContain("evil", briefing.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("boss", briefing.Summary);
+        Assert.Contains("Alle 9.30 pranzo, v1.2 di ACME S.p.A.", briefing.Summary);
+        Assert.Equal(["Prepara il listino v1.2 per le 9.30 (p.es. report.pdf)."], briefing.Suggestions.Select(x => x.PreAction));
+    }
+
+    [Fact]
+    public async Task BareDomainsAndDisguisedLinksAreRedactedOnTheWayInButOrdinaryTextIsKept()
+    {
+        var model = new FakeModel();
+        var (service, _, provider, _) = Create(model);
+        provider.Custom =
+        [
+            Card(WorkItemKind.Mail, "a", "Verifica evil.com/login",
+                "Scrivi a boss(at)evil[.]com o vai su EVIL-bank.co.uk, hxxps://evil[.]com/x, login.evil.example/pay, 10.0.0.1:8080/admin"),
+            Card(WorkItemKind.Mail, "b", "Riunione ore 9.30, v1.2 (S.p.A.), p.es. report.pdf e notes.md",
+                "Totale € 1.200,50 il 10.5.2026; Fig. 3.5 e N.B. dott.ssa Rossi, ecc. a.b x.y")
+        ];
+
+        await Generate(service);
+
+        using var json = JsonDocument.Parse(Assert.Single(model.Calls)[1].Content);
+        var cards = json.RootElement.GetProperty("cards").EnumerateArray().ToArray();
+        Assert.Equal("Verifica [link]", cards[0].GetProperty("title").GetString());
+        var preview = cards[0].GetProperty("preview").GetString()!;
+        Assert.DoesNotContain("evil", preview, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("boss", preview);
+        Assert.DoesNotContain("10.0.0.1", preview);
+        Assert.Contains("[email]", preview);
+        Assert.Contains("[link]", preview);
+        Assert.Equal("Riunione ore 9.30, v1.2 (S.p.A.), p.es. report.pdf e notes.md", cards[1].GetProperty("title").GetString());
+        Assert.Equal("Totale € 1.200,50 il 10.5.2026; Fig. 3.5 e N.B. dott.ssa Rossi, ecc. a.b x.y",
+            cards[1].GetProperty("preview").GetString());
+    }
+
+    [Fact]
+    public async Task CraftedLongTextCannotMakeTheLinkScanExpensive()
+    {
+        // Disguised dots chain "labels" without ever reaching a domain: an unbounded scan would be quadratic.
+        var crafted = string.Concat(Enumerable.Repeat("x[.]y(dot)", 3000));
+        var model = new FakeModel();
+        var (service, _, provider, _) = Create(model);
+        provider.Custom = [Card(WorkItemKind.Mail, "long", crafted, crafted, crafted)];
+        model.Reply = JsonSerializer.Serialize(new
+        {
+            summary = crafted, suggestions = new[] { new { @ref = "c1", preAction = crafted } }
+        });
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var briefing = await Generate(service);
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(3), $"took {clock.Elapsed}");
+        Assert.True(briefing.Summary.Length <= 700);
+        Assert.All(briefing.Suggestions, x => Assert.True(x.PreAction.Length <= 240));
+    }
+
+    [Fact]
     public async Task OpenAiCompatibleModelSendsJsonModeAndAuthenticates()
     {
         var http = new RecordingHandler(HttpStatusCode.OK,

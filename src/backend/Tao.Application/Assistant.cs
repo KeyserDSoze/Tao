@@ -146,22 +146,55 @@ public sealed partial class DailyBriefingService(TodayService today, IChatModel 
     private static int Estimate(int characters) => Math.Max(1, (characters + 3) / 4);
 
     // The cards carry no links or addresses to the model, so none are allowed back: an injected
-    // instruction cannot smuggle a phishing link or a recipient into the plan.
-    [GeneratedRegex(@"(?:https?://|www\.)\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+", RegexOptions.IgnoreCase)]
-    private static partial Regex LinkOrAddress();
+    // instruction cannot smuggle a phishing link or a recipient into the plan. The same patterns redact the
+    // cards on the way in and clean the answer on the way out, bare domains and disguised dots included.
+    private const string Dot = @"(?:[.\u3002\uFF0E\uFF61]|\[\.\]|\(\.\)|\{\.\}|\[dot\]|\(dot\))";
 
-    [GeneratedRegex(@"(?:https?://|www\.)\S+", RegexOptions.IgnoreCase)]
+    // A closed list of top-level domains keeps "9.30", "v1.2", "S.p.A." or "notes.md" from reading as a domain.
+    private const string Tlds = "com|net|org|info|biz|edu|gov|int|io|co|it|eu|de|fr|es|uk|us|ru|cn|su|ch|nl|be|pl|pt|se|no|dk|fi|" +
+        "jp|kr|in|br|mx|ca|au|nz|za|tr|ir|ua|xyz|top|site|online|shop|store|app|dev|ai|me|tv|cc|ly|ws|tk|ml|ga|cf|gq|" +
+        "link|click|live|fun|icu|vip|cloud|tech|pro|example|test|invalid|localhost|local|internal";
+
+    // Schemes (including the defanged "hxxp"), www, mailto/javascript/data.
+    [GeneratedRegex(@"(?:\b[a-z][a-z0-9+.-]{1,15}://|\bwww" + Dot + @"|\b(?:javascript|data|mailto):)\S*", RegexOptions.IgnoreCase)]
     private static partial Regex Link();
 
-    [GeneratedRegex(@"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"[\w.+-]+(?:@|\(at\)|\[at\])[\w-]+(?:" + Dot + @"[\w-]+)+", RegexOptions.IgnoreCase)]
     private static partial Regex Address();
+
+    // evil.com, sub.evil.co.uk:8080, evil.com/login (the label before the TLD has two characters or more, so
+    // "p.es." is not a domain), or any dotted name followed by a path (evil.ninja/login).
+    [GeneratedRegex(@"(?<![\w@.-])(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?" + Dot + @")*[a-z0-9][a-z0-9-]*[a-z0-9]" + Dot +
+        "(?:" + Tlds + @")(?![\w-])(?::\d{1,5})?(?:[/?#]\S*)?|(?:[a-z0-9-]+" + Dot + @")+[a-z]{3,24}[/?#]\S*)", RegexOptions.IgnoreCase)]
+    private static partial Regex Domain();
+
+    [GeneratedRegex(@"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\w)(?::\d+)?(?:/\S*)?")]
+    private static partial Regex IpAddress();
 
     [GeneratedRegex(@"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?\b")]
     private static partial Regex Iban();
 
+    // Card text and model output are untrusted: the patterns only ever see a bounded prefix (every caller clips to
+    // far less), so crafted input cannot make the scan expensive.
+    private const int MaxScanLength = 1000;
+    private const int MaxSummaryScanLength = 2000;
+
+    private static string Bounded(string text, int max) => text.Length <= max ? text : text[..max];
+
     /// <summary>Card text may quote links, addresses and bank details: none of them goes to the model.</summary>
     private static string Redact(string text) =>
-        Iban().Replace(Address().Replace(Link().Replace(text, "[link]"), "[email]"), "[iban]");
+        Iban().Replace(IpAddress().Replace(Domain().Replace(Link().Replace(
+            Address().Replace(Bounded(text, MaxScanLength), "[email]"), "[link]"), "[link]"), "[link]"), "[iban]");
+
+    private static bool HasOutboundReference(string text)
+    {
+        text = Bounded(text, MaxScanLength);
+        return Address().IsMatch(text) || Link().IsMatch(text) || Domain().IsMatch(text) || IpAddress().IsMatch(text);
+    }
+
+    private static string StripOutboundReferences(string text) =>
+        IpAddress().Replace(Domain().Replace(Link().Replace(
+            Address().Replace(Bounded(text, MaxSummaryScanLength), ""), ""), ""), "");
 
     private DailyBriefing Parse(string raw, IReadOnlyDictionary<string, string> keys, int sent, DateTimeOffset now,
         AssistantUsageSnapshot used)
@@ -183,13 +216,13 @@ public sealed partial class DailyBriefingService(TodayService today, IChatModel 
                         !entry.TryGetProperty("preAction", out var action) || action.ValueKind != JsonValueKind.String ||
                         !keys.TryGetValue(reference.GetString()!, out var key) ||
                         suggestions.Any(s => s.Key == key) || string.IsNullOrWhiteSpace(action.GetString()) ||
-                        LinkOrAddress().IsMatch(action.GetString()!))
+                        HasOutboundReference(action.GetString()!))
                         continue;
                     suggestions.Add(new BriefingSuggestion(key, Clip(action.GetString()!, 240)));
                     if (suggestions.Count == MaxSuggestions) break;
                 }
             }
-            var clean = LinkOrAddress().Replace(summary.GetString()!, "");
+            var clean = StripOutboundReferences(summary.GetString()!);
             return new DailyBriefing(Clip(clean, 700), suggestions, model.Model, now, sent, used);
         }
         catch (JsonException e)

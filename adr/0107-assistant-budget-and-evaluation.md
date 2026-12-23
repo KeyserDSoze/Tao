@@ -70,3 +70,11 @@ counter first and reserved the call afterwards, so two concurrent requests could
 **Consequences.** Users far from UTC see the daily budget reset at an unusual local hour. The explanation is
 in `docs/assistant.md`.
 
+**Amendment (same day): "no links" covers bare domains.** The redaction and the output guard only knew
+`http(s)://`, `www.` and e-mail addresses, so `evil.com/login` passed in both directions. They now also
+catch bare domains with a closed list of TLDs (so `9.30`, `v1.2`, `S.p.A.` and file names stay), IPv4
+with a port or path, any dotted name followed by a path, `hxxp`, and disguised dots (`[.]`, `(dot)`,
+full-width dots, `(at)`). Redaction runs addresses first, then links, domains, IPs and IBANs. The scan sees
+only a bounded prefix of each text because the domain pattern is quadratic on crafted chains of disguised
+dots. Residual risk: a domain on a TLD outside the list and without a path is not recognised.
+
