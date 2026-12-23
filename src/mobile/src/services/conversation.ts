@@ -8,7 +8,13 @@ import type { SessionTicket } from './sessionEpoch';
 export type Provenance = 'script' | 'ai' | 'agent';
 type Origin = { provenance: Provenance; agentId?: string };
 
-export type Line = Origin & { id: number; from: 'tao' | 'user'; text: string; start: number; ms: number; hero?: boolean };
+export type Line = Origin & {
+  id: number; from: 'tao' | 'user'; text: string; start: number; ms: number; hero?: boolean;
+  /** Said by the app at every opening (greeting, hints of the day): shown, never saved with a conversation. */
+  ephemeral?: boolean;
+  /** Read back from a saved conversation: shown at once, never spoken, never saved again. */
+  restored?: boolean;
+};
 
 /** The card a room deliberates on, and the titles of the open cards (in memory only) to name the cards it cites. */
 export type RoomTarget = { key: string; title: string; titles: Readonly<Record<string, string>> };
@@ -28,6 +34,7 @@ export type NewWidget = WithoutId<Widget>;
 export type ConversationAction =
   | { type: 'reset' }
   | { type: 'line'; epoch: number; line: NewLine }
+  | { type: 'restore'; epoch: number; lines: readonly NewLine[] }
   | { type: 'widget'; epoch: number; widget: NewWidget };
 
 export const emptyConversation = (): ConversationState => ({ epoch: 0, nextId: 0, messages: [] });
@@ -41,6 +48,12 @@ export function conversationReducer(state: ConversationState, action: Conversati
   if (action.epoch !== state.epoch) return state;
   if (action.type === 'line')
     return { ...state, nextId: state.nextId + 1, messages: [...state.messages, { ...action.line, id: state.nextId }] };
+  // A saved conversation goes before whatever the chat already said (the greeting is typed after it), with new ids.
+  if (action.type === 'restore') {
+    if (action.lines.length === 0) return state;
+    const restored = action.lines.map((line, i): Message => ({ ...line, id: state.nextId + i, restored: true }));
+    return { ...state, nextId: state.nextId + restored.length, messages: [...restored, ...state.messages] };
+  }
   // One widget of each kind at a time: showing it again moves it to the end.
   const kept = state.messages.filter(m => !isWidget(m) || m.widget !== action.widget.widget);
   return { ...state, nextId: state.nextId + 1, messages: [...kept, { ...action.widget, id: state.nextId } as Widget] };
@@ -50,6 +63,8 @@ export function conversationReducer(state: ConversationState, action: Conversati
 export type ConversationSession = SessionTicket & {
   /** The id of the new line, or null when this session is over (nothing was written). */
   line(line: NewLine): number | null;
+  /** Puts the lines of a saved conversation at the top; false when this session is over or there is nothing to put. */
+  restore(lines: readonly NewLine[]): boolean;
   widget(widget: NewWidget): number | null;
 };
 
@@ -85,6 +100,11 @@ export class ConversationStore {
       epoch,
       alive: () => this.state.epoch === epoch,
       line: line => this.dispatch({ type: 'line', epoch, line }),
+      restore: lines => {
+        if (lines.length === 0 || this.state.epoch !== epoch) return false;
+        this.dispatch({ type: 'restore', epoch, lines });
+        return true;
+      },
       widget: widget => this.dispatch({ type: 'widget', epoch, widget })
     };
   }

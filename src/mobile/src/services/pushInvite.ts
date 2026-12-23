@@ -13,14 +13,16 @@ export function shouldInvite(input: {
     !input.otherPromptOpen;
 }
 
-export function loadInviteAnswer(local: Pick<Storage, 'getItem'> | null, session: Pick<Storage, 'getItem'> | null): InviteAnswer {
+/** `key` tells one invite from another: the notifications and the conversations each remember their own answer. */
+export function loadInviteAnswer(local: Pick<Storage, 'getItem'> | null, session: Pick<Storage, 'getItem'> | null,
+  key: string = INVITE_KEY): InviteAnswer {
   try {
-    if (local?.getItem(INVITE_KEY) === 'never') return 'never';
-    return session?.getItem(INVITE_KEY) === 'later' ? 'later' : null;
+    if (local?.getItem(key) === 'never') return 'never';
+    return session?.getItem(key) === 'later' ? 'later' : null;
   } catch { return null; }
 }
 
 export function saveInviteAnswer(local: Pick<Storage, 'setItem'> | null, session: Pick<Storage, 'setItem'> | null,
-  answer: 'never' | 'later'): void {
-  try { (answer === 'never' ? local : session)?.setItem(INVITE_KEY, answer); } catch { /* private mode */ }
+  answer: 'never' | 'later', key: string = INVITE_KEY): void {
+  try { (answer === 'never' ? local : session)?.setItem(key, answer); } catch { /* private mode */ }
 }

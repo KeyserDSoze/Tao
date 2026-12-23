@@ -132,3 +132,39 @@ describe('the conversation store', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 });
+
+describe('restoring a saved conversation', () => {
+  const saved = (text: string, from: 'tao' | 'user' = 'tao'): Omit<Line, 'id'> =>
+    line(text, { from, provenance: 'script', start: 0, ms: 0 });
+
+  it('puts the saved lines first, in order, with ids of their own, and marks them as restored', () => {
+    let state = emptyConversation();
+    state = conversationReducer(state, { type: 'line', epoch: 0, line: line('Ciao, sono Tao') });
+    state = conversationReducer(state, { type: 'restore', epoch: 0, lines: [saved('prima', 'user'), saved('seconda')] });
+    expect(texts(state.messages)).toEqual(['prima', 'seconda', 'Ciao, sono Tao']);
+    const restored = state.messages.filter(m => !isWidget(m) && m.restored === true);
+    expect(restored.map(m => !isWidget(m) && m.text)).toEqual(['prima', 'seconda']);
+    // Ids stay unique and keep growing: the voice and the keys of the list rely on it.
+    expect(new Set(state.messages.map(m => m.id)).size).toBe(3);
+    expect(state.nextId).toBe(3);
+    expect(state.messages.find(m => !isWidget(m) && m.text === 'Ciao, sono Tao')?.restored).toBeUndefined();
+  });
+
+  it('is dropped, with the same state back, when it comes from a session that ended', () => {
+    const state = conversationReducer(emptyConversation(), { type: 'reset' });
+    expect(conversationReducer(state, { type: 'restore', epoch: 0, lines: [saved('tardi')] })).toBe(state);
+  });
+
+  it('through a session: returns false when it is over, true when it landed, and does nothing for no lines', () => {
+    const store = new ConversationStore();
+    const mine = store.session();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    expect(mine.restore([])).toBe(false);
+    expect(listener).not.toHaveBeenCalled();
+    expect(mine.restore([saved('uno')])).toBe(true);
+    store.reset();
+    expect(mine.restore([saved('due')])).toBe(false);
+    expect(texts(store.getSnapshot().messages)).toEqual([]);
+  });
+});

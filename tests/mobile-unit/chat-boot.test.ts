@@ -110,3 +110,59 @@ describe('the signed-in chat opens only for the session that asked', () => {
     expect(out.apply).not.toHaveBeenCalled();
   });
 });
+
+describe('what has to be known before the greeting (a conversation taken up again)', () => {
+  const api = { settings: async () => state(), recap: async () => ({ days: [] }) };
+
+  it('starts at the same time as the settings and holds the greeting until it is done, so the old lines come first', async () => {
+    const store = new ConversationStore();
+    const order: string[] = [];
+    const early = deferred<void>();
+    const out = sink();
+    out.say.mockImplementationOnce(() => { order.push('greeting'); });
+    out.apply.mockImplementation(() => { order.push('apply'); });
+    const booting = bootSignedIn({
+      api: { ...api, settings: async () => { order.push('settings'); return state(); } },
+      profileName: null, now: new Date(), alive: store.session().alive, ...out,
+      before: async () => { order.push('before-start'); await early.promise; order.push('before-end'); }
+    });
+    await vi.waitFor(() => expect(order).toEqual(['before-start', 'settings']));
+    expect(out.say).not.toHaveBeenCalled();
+    early.resolve();
+    await booting;
+    expect(order).toEqual(['before-start', 'settings', 'before-end', 'apply', 'greeting']);
+  });
+
+  it('a hook that fails does not take the greeting away', async () => {
+    const store = new ConversationStore();
+    const out = sink();
+    await bootSignedIn({
+      api, profileName: null, now: new Date(), alive: store.session().alive, ...out,
+      before: async () => { throw new Error('conversations down'); }
+    });
+    expect(out.say).toHaveBeenCalled();
+    expect(out.fail).not.toHaveBeenCalled();
+  });
+
+  it('a session that ended while it waited says nothing at all', async () => {
+    const store = new ConversationStore();
+    const early = deferred<void>();
+    const out = sink();
+    const booting = bootSignedIn({
+      api, profileName: null, now: new Date(), alive: store.session().alive, ...out, before: () => early.promise
+    });
+    store.reset();
+    early.resolve();
+    await booting;
+    expect(out.apply).not.toHaveBeenCalled();
+    expect(out.say).not.toHaveBeenCalled();
+    expect(out.fail).not.toHaveBeenCalled();
+  });
+
+  it('without a hook nothing changes', async () => {
+    const store = new ConversationStore();
+    const out = sink();
+    await bootSignedIn({ api, profileName: null, now: new Date(), alive: store.session().alive, ...out });
+    expect(out.say).toHaveBeenCalled();
+  });
+});

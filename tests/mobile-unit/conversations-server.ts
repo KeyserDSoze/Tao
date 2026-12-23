@@ -48,6 +48,9 @@ export function fakeConversationsServer() {
     faults: [] as Fault[],
     gate: null as Promise<void> | null,
     started: null as (() => void) | null,
+    /** How many requests are being served at once, and the most there ever were: the client must write one line at a time. */
+    inFlight: 0,
+    maxInFlight: 0,
     /** Messages the server holds for a conversation, as the test sees them. */
     linesOf: (id: string) => server.conversations.find(c => c.id === id)?.messages ?? [],
     mine: () => server.conversations.filter(c => c.owner === 'me'),
@@ -187,16 +190,20 @@ export function fakeConversationsServer() {
     const call: Call = { method, url, path: url.pathname, body, headers: (init.headers ?? {}) as Record<string, string>, init };
     server.calls.push(call);
     server.started?.();
-    if (server.gate) await server.gate;
-    if (init.signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
-    const fault = server.faults.find(f => f.times > 0 && f.match(call));
-    if (fault) {
-      fault.times--;
-      if (fault.kind === 'drop-before') throw networkError();
-      if (fault.kind === 'drop-after') { perform(call); throw networkError(); }
-      return reply({ status: fault.kind.status, body: fault.kind.body ?? { error: fault.kind.error ?? 'server_error' } });
-    }
-    return reply(perform(call));
+    server.maxInFlight = Math.max(server.maxInFlight, ++server.inFlight);
+    try {
+      if (server.gate) await server.gate;
+      else await Promise.resolve();
+      if (init.signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+      const fault = server.faults.find(f => f.times > 0 && f.match(call));
+      if (fault) {
+        fault.times--;
+        if (fault.kind === 'drop-before') throw networkError();
+        if (fault.kind === 'drop-after') { perform(call); throw networkError(); }
+        return reply({ status: fault.kind.status, body: fault.kind.body ?? { error: fault.kind.error ?? 'server_error' } });
+      }
+      return reply(perform(call));
+    } finally { server.inFlight--; }
   });
   return { server, fetcher };
 }
