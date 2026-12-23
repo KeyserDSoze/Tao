@@ -145,64 +145,6 @@ public sealed class MigrationIdentityTests
         ["Reminders__Dispatch"] = "false"
     };
 
-    private sealed class ScratchDatabase : IAsyncDisposable
-    {
-        private readonly string _name;
-        private readonly NpgsqlDataSource _server;
-
-        private ScratchDatabase(string name, NpgsqlDataSource server)
-        {
-            _name = name;
-            _server = server;
-            AdminConnection = For("TAO_TEST_DB");
-            RuntimeConnection = For("TAO_TEST_APP_DB");
-            RetentionConnection = For("TAO_TEST_RETENTION_DB");
-            Admin = NpgsqlDataSource.Create(AdminConnection);
-            Runtime = NpgsqlDataSource.Create(RuntimeConnection);
-        }
-
-        public string AdminConnection { get; }
-        public string RuntimeConnection { get; }
-        public string RetentionConnection { get; }
-        public NpgsqlDataSource Admin { get; }
-        public NpgsqlDataSource Runtime { get; }
-
-        public static async Task<ScratchDatabase> CreateAsync()
-        {
-            var server = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(
-                Environment.GetEnvironmentVariable("TAO_TEST_DB")!) { Pooling = false }.ConnectionString);
-            var name = "tao_mig_" + Guid.NewGuid().ToString("N");
-            await using (var create = server.CreateCommand($"CREATE DATABASE \"{name}\""))
-                await create.ExecuteNonQueryAsync();
-            return new ScratchDatabase(name, server);
-        }
-
-        private string For(string variable)
-        {
-            var value = Environment.GetEnvironmentVariable(variable);
-            Assert.False(string.IsNullOrWhiteSpace(value));
-            return new NpgsqlConnectionStringBuilder(value) { Database = _name, Pooling = false }.ConnectionString;
-        }
-
-        public Dictionary<string, string?> Values() => new()
-        {
-            ["Database:ConnectionString"] = RuntimeConnection,
-            ["Database:MigrationConnectionString"] = AdminConnection,
-            ["Database:RetentionConnectionString"] = RetentionConnection
-        };
-
-        public async ValueTask DisposeAsync()
-        {
-            await Admin.DisposeAsync();
-            await Runtime.DisposeAsync();
-            await using (var drop = _server.CreateCommand($"DROP DATABASE IF EXISTS \"{_name}\" WITH (FORCE)"))
-                await drop.ExecuteNonQueryAsync();
-            await _server.DisposeAsync();
-        }
-
-        public IConfiguration Configuration() => Build(Values());
-    }
-
     private sealed class TemporaryEnvironment : IDisposable
     {
         private readonly Dictionary<string, string?> _old = [];
