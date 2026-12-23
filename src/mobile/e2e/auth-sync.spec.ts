@@ -12,9 +12,14 @@ const password = process.env.TAO_E2E_PASSWORD ?? '';
 // The ledger names a consent by what it is for, in the language of the browser of the specs (Italian).
 const noteSaving = italian['ledger.purpose.memory.capture'];
 
-// The offer of notifications is a bottom card: the specs that are about something else decline it up front.
+// The offers of notifications and of keeping the conversations are cards in the chat (the second one hides the hints
+// while it is open): the specs that are about something else decline both up front.
+const declineOffers = () => {
+  window.localStorage.setItem('tao.push.invite', 'never');
+  window.localStorage.setItem('tao.conversations.invite', 'never');
+};
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => window.localStorage.setItem('tao.push.invite', 'never'));
+  await page.addInitScript(declineOffers);
 });
 
 // The home is a chat that asks to sign in first; notes, consents and privacy live in the
@@ -130,6 +135,7 @@ test('Keycloak PKCE -> JWT API -> PostgreSQL: consent, isolated sync, revoke', a
   // (tenant claim may be shared locally; owner sub must remain isolated).
   const otherMemo = 'Second account E2E ' + Date.now();
   const second = await browser.newContext();
+  await second.addInitScript(declineOffers);
   try {
     const other = await second.newPage();
     let otherBearer = '';
@@ -236,6 +242,7 @@ test('Keycloak PKCE -> JWT API -> PostgreSQL: consent, isolated sync, revoke', a
 
   // Erasing alice must never affect bob's original PostgreSQL rows.
   const after = await browser.newContext();
+  await after.addInitScript(declineOffers);
   try {
     const other = await after.newPage();
     await other.goto('http://127.0.0.1:19006/Tao/');
@@ -1153,4 +1160,71 @@ test('real Keycloak picks loaded calendar days with source/tag AND and explicit 
   await expect(search).toHaveCount(0);
   await expect(page.getByTestId('memory-day-filter')).toHaveCount(0);
   await expect(timeline.getByTestId('memory-day-group')).toHaveCount(0);
+});
+
+// The home chat has its own sign-in button and stays on the chat afterwards (browserLogin goes on to the notes view).
+async function chatLogin(page: import('@playwright/test').Page, username: string) {
+  await expect(page.getByTestId('chat-home')).toBeVisible({ timeout: 30_000 });
+  const login = page.getByTestId('chat-login').filter({ visible: true });
+  // After a reload the token (in memory only) is gone: the sign-in button comes back, and Keycloak may skip the form.
+  if (await login.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false)) {
+    await login.click();
+    const usernameInput = page.locator('input[name="username"]');
+    if (await usernameInput.waitFor({ state: 'visible', timeout: 6_000 }).then(() => true, () => false)) {
+      await usernameInput.fill(username);
+      await page.locator('input[name="password"]').fill(password);
+      await page.locator('#kc-login').click();
+    }
+  }
+  await expect(page.getByTestId('chat-login')).toHaveCount(0, { timeout: 45_000 });
+  await expect(page.getByTestId('chat-input')).toBeVisible({ timeout: 15_000 });
+}
+
+test('real API: the chat is kept with its own consent, resumes after a reload, and revoking erases it (#281)', async ({ page }) => {
+  test.setTimeout(180_000);
+  if (!user3 || !password) throw new Error('Missing ephemeral OIDC test accounts');
+  // Undo, for this spec only, the shared decision to decline the offer.
+  await page.addInitScript(() => window.localStorage.removeItem('tao.conversations.invite'));
+  await page.goto('/Tao/');
+  await chatLogin(page, user3);
+
+  // The offer is made once; accepting it grants the dedicated consent.
+  await expect(page.getByTestId('conversations-invite')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('conversations-invite-enable').click();
+  await expect(page.getByText(italian['conversations.enabled'])).toBeVisible({ timeout: 15_000 });
+
+  // A line of the user is stored by the real API (conversation created, line appended, both 201).
+  const text = `Buonasera Tao, questa frase resta ${Date.now()}`;
+  const stored = page.waitForResponse(response =>
+    /\/api\/v1\/conversations\/[0-9a-f-]{36}\/messages$/.test(new URL(response.url()).pathname)
+      && response.request().method() === 'POST', { timeout: 30_000 });
+  await page.getByTestId('chat-input').fill(text);
+  await page.getByTestId('chat-send').click();
+  await expect(page.getByTestId('chat-user').filter({ hasText: text })).toBeVisible();
+  expect((await stored).status()).toBe(201);
+
+  // The history lists it by its title, which is the first line of the user.
+  await page.getByTestId('chat-hint-history').click();
+  await expect(page.getByTestId('history-title').filter({ hasText: text })).toBeVisible({ timeout: 15_000 });
+
+  // After a reload (new session, same account) the chat picks the conversation up again and says so.
+  await page.goto('/Tao/');
+  await chatLogin(page, user3);
+  // The title sits between invisible bidirectional isolates, so the sentence is found by its start and the title.
+  await expect(page.getByText(italian['conversations.resumed'].split('{title}')[0]).filter({ hasText: text }))
+    .toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('chat-user').filter({ hasText: text })).toBeVisible();
+  await expect(page.getByTestId('conversations-invite')).toHaveCount(0);
+
+  // Revoking the consent erases everything on the server: granting it again finds an empty history.
+  await page.getByRole('button', { name: italian['nav.settings'] }).click();
+  await expect(page.getByTestId('settings-conversations-card')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('settings-conversations-toggle').click();
+  await page.getByTestId('settings-conversations-revoke-confirm').click();
+  await expect(page.getByText(italian['settings.conversationsRevoked'])).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('settings-conversations-toggle').click();
+  await expect(page.getByText(italian['settings.conversationsGranted'])).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('settings-open-history').click();
+  await expect(page.getByTestId('history-empty')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('history-item')).toHaveCount(0);
 });
