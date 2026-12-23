@@ -692,5 +692,7 @@ export const pt: Messages = {
   'history.hint': 'Histórico de conversas',
   'common.cancel': 'Cancelar',
   'common.retry': 'Tentar de novo',
-  'common.save': 'Salvar'
+  'common.save': 'Salvar',
+
+  'error.invalid_page': 'Não foi possível carregar os dados. Tente de novo.'
 };

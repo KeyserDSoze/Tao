@@ -18,7 +18,7 @@ export type StoredConversation = {
 export type Call = {
   method: string; url: URL; path: string; body: Record<string, unknown> | null; headers: Record<string, string>; init: RequestInit;
 };
-type Reply = { status: number; body?: unknown };
+type Reply = { status: number; body?: unknown; headers?: Record<string, string> };
 /** `drop-before`: the request never arrives. `drop-after`: the server did it, the answer never comes back. */
 export type Fault = {
   match: (call: Call) => boolean;
@@ -34,7 +34,15 @@ const decode = (cursor: string | null): number | null => {
   const text = Buffer.from(cursor, 'base64url').toString();
   return /^c1:\d+$/.test(text) ? Number(text.slice(3)) : NaN;
 };
-const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const AGENT_SLUG = /^[a-z][a-z0-9-]{1,40}$/;
+/**
+ * What the server refuses in the text of a line (docs/conversations.md): control characters (a newline and a tab are fine,
+ * a carriage return is not), the zero-width space, bidirectional marks, tag characters, the byte order mark, private use and
+ * unpaired surrogates. The zero-width joiner and non-joiner are allowed: Persian, the Indic scripts and composed emoji need them.
+ */
+const REFUSED_IN_TEXT = /[\p{Cc}\u200B\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069\u{E0000}-\u{E007F}\uFEFF\p{Co}\p{Cs}]/u;
+const refusedText = (text: string) => REFUSED_IN_TEXT.test(text.replace(/[\n\t]/g, ''));
 
 export function fakeConversationsServer() {
   let counter = 0;
@@ -76,6 +84,7 @@ export function fakeConversationsServer() {
   });
   const reply = (r: Reply): Response => ({
     ok: r.status >= 200 && r.status < 300, status: r.status,
+    headers: new Headers(r.headers ?? {}),
     json: async () => { if (r.body === undefined) throw new SyntaxError('no body'); return r.body; }
   } as unknown as Response);
   const fail = (status: number, error: string): Reply => ({ status, body: { error } });
@@ -102,10 +111,13 @@ export function fakeConversationsServer() {
     const match = /^\/api\/v1\/conversations(?:\/([^/]+)(\/messages)?)?$/.exec(path);
     if (!match) return fail(404, 'not_found');
     const [, id, messages] = match;
-    const limit = (fallback: number) => {
-      const raw = url.searchParams.get('limit');
-      return raw === null ? fallback : Math.min(100, Math.max(1, Number(raw)));
-    };
+    // An id that is not a UUID is simply a conversation that is not there: 404, and the same 204 for a delete.
+    if (id && !UUID.test(id)) return isDelete ? { status: 204 } : fail(404, 'conversation_not_found');
+    const raw = url.searchParams.get('limit');
+    const limited = raw === null ? null : /^\d+$/.test(raw) ? Number(raw) : NaN;
+    const badCursor = url.searchParams.has('before') && Number.isNaN(decode(url.searchParams.get('before')));
+    if (method === 'GET' && (badCursor || (limited !== null && (Number.isNaN(limited) || limited < 1 || limited > 100)))) return fail(400, 'invalid_page');
+    const limit = (fallback: number) => limited ?? fallback;
 
     if (!id) {
       if (method === 'GET') {
@@ -117,16 +129,16 @@ export function fakeConversationsServer() {
       }
       if (method === 'POST') {
         const title = body?.title;
-        if (title !== undefined && (typeof title !== 'string' || title.trim() === '' || title.length > LIMITS.title || CONTROL.test(title)))
-          return fail(400, 'invalid_title');
+        if (title !== undefined && (typeof title !== 'string' || title.length > LIMITS.title || refusedText(title))) return fail(400, 'invalid_title');
         if (server.mine().length >= LIMITS.conversations) return fail(409, 'conversation_limit');
         const now = tick();
+        // No title, an empty one or one of spaces: the conversation is simply called «Conversazione».
         const created: StoredConversation = {
-          id: uuid(++counter), title: typeof title === 'string' ? title.trim() : 'Conversazione', createdAt: now, updatedAt: now,
-          owner: 'me', messages: []
+          id: uuid(++counter), title: typeof title === 'string' && title.trim() !== '' ? title.trim() : 'Conversazione',
+          createdAt: now, updatedAt: now, owner: 'me', messages: []
         };
         server.conversations.push(created);
-        return { status: 201, body: summary(created) };
+        return { status: 201, body: summary(created), headers: { Location: '/api/v1/conversations/' + created.id } };
       }
       if (isDelete) {
         server.conversations = server.conversations.filter(c => c.owner !== 'me');
@@ -146,9 +158,10 @@ export function fakeConversationsServer() {
       if (method !== 'POST') return fail(405, 'method_not_allowed');
       const { role, provenance, agentId, text } = (body ?? {}) as Record<string, unknown>;
       const coherent = (role === 'user') === (provenance === 'user');
-      if (typeof text !== 'string' || text.trim() === '' || text.length > LIMITS.text || CONTROL.test(text.replace(/[\n\t]/g, '')) ||
+      // agentId is a slug, accepted with any provenance; absent from the JSON when there is none (null is not absent).
+      if (typeof text !== 'string' || text.trim() === '' || text.length > LIMITS.text || refusedText(text) ||
           !(role === 'user' || role === 'assistant') || !['user', 'script', 'ai', 'agent'].includes(String(provenance)) || !coherent ||
-          (agentId !== undefined && typeof agentId !== 'string'))
+          (agentId !== undefined && (typeof agentId !== 'string' || !AGENT_SLUG.test(agentId))))
         return fail(400, 'invalid_message');
       if (conversation.messages.length >= LIMITS.lines) return fail(409, 'conversation_full');
       const stored: StoredMessage = {
@@ -171,7 +184,9 @@ export function fakeConversationsServer() {
     }
     if (method === 'PATCH') {
       const title = body?.title;
-      if (typeof title !== 'string' || title.trim() === '' || title.length > LIMITS.title || CONTROL.test(title)) return fail(400, 'invalid_title');
+      // An empty title is refused here (it is only a default when creating). A rename does not move `updatedAt`:
+      // that is the time of the last line, and the history is ordered by it.
+      if (typeof title !== 'string' || title.trim() === '' || title.length > LIMITS.title || refusedText(title)) return fail(400, 'invalid_title');
       conversation.title = title.trim();
       return { status: 200, body: summary(conversation) };
     }

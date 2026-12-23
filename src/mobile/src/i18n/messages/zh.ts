@@ -686,5 +686,7 @@ export const zh: Messages = {
   'history.hint': '对话历史记录',
   'common.cancel': '取消',
   'common.retry': '重试',
-  'common.save': '保存'
+  'common.save': '保存',
+
+  'error.invalid_page': '无法加载数据。请重试。'
 };

@@ -1,5 +1,5 @@
-import { isWidget, type ConversationStore, type Message } from './conversation';
-import type { NewMessageDto } from './conversations';
+import { isWidget, type ConversationStore, type Message, type NewLine } from './conversation';
+import type { NewMessageDto, StoredMessageDto } from './conversations';
 
 /**
  * What of a chat message is kept with a conversation: the words, and who said them. A widget (the deck of today, the
@@ -12,6 +12,22 @@ export function persistable(message: Message): NewMessageDto | null {
   return {
     role: 'assistant', provenance: message.provenance, ...(message.agentId === undefined ? {} : { agentId: message.agentId }),
     text: message.text
+  };
+}
+
+/**
+ * A line the server holds, as a line of the chat: shown at once (nothing to type), marked as read back, so that it is never
+ * spoken and never saved a second time. The user's words are `script` in memory (the chat's own convention for "not model
+ * output"), the lines of Tao keep what they were saved as, so a line of the model is still shown as the model's. This is the
+ * way back of `persistable`.
+ */
+export function lineFromStored(message: StoredMessageDto): NewLine {
+  const user = message.role === 'user';
+  return {
+    from: user ? 'user' : 'tao', text: message.text, start: 0, ms: 0, restored: true,
+    // A line of the assistant is never marked as the user's words, whatever the server says.
+    provenance: message.provenance === 'user' ? 'script' : message.provenance,
+    ...(message.agentId === undefined ? {} : { agentId: message.agentId })
   };
 }
 

@@ -692,5 +692,7 @@ export const bn: Messages = {
   'history.hint': 'কথোপকথনের ইতিহাস',
   'common.cancel': 'বাতিল',
   'common.retry': 'আবার চেষ্টা করুন',
-  'common.save': 'সংরক্ষণ'
+  'common.save': 'সংরক্ষণ',
+
+  'error.invalid_page': 'ডেটা লোড করা যায়নি। আবার চেষ্টা করুন।'
 };

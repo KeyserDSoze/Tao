@@ -714,5 +714,7 @@ export const ar: Messages = {
   'history.hint': 'سجل المحادثات',
   'common.cancel': 'إلغاء',
   'common.retry': 'أعد المحاولة',
-  'common.save': 'حفظ'
+  'common.save': 'حفظ',
+
+  'error.invalid_page': 'تعذّر تحميل البيانات. حاول مرة أخرى.'
 };

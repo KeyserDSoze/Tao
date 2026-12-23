@@ -686,5 +686,7 @@ export const ja: Messages = {
   'history.hint': '会話の履歴',
   'common.cancel': 'キャンセル',
   'common.retry': 'もう一度試す',
-  'common.save': '保存'
+  'common.save': '保存',
+
+  'error.invalid_page': 'データを読み込めませんでした。もう一度お試しください。'
 };

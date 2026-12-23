@@ -692,5 +692,7 @@ export const hi: Messages = {
   'history.hint': 'बातचीतों का इतिहास',
   'common.cancel': 'रद्द करें',
   'common.retry': 'फिर कोशिश करें',
-  'common.save': 'सहेजें'
+  'common.save': 'सहेजें',
+
+  'error.invalid_page': 'डेटा लोड नहीं हो सका। कृपया फिर कोशिश करें।'
 };

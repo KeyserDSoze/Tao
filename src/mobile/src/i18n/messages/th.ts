@@ -686,5 +686,7 @@ export const th: Messages = {
   'history.hint': 'ประวัติบทสนทนา',
   'common.cancel': 'ยกเลิก',
   'common.retry': 'ลองอีกครั้ง',
-  'common.save': 'บันทึก'
+  'common.save': 'บันทึก',
+
+  'error.invalid_page': 'โหลดข้อมูลไม่สำเร็จ โปรดลองอีกครั้ง'
 };

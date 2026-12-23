@@ -686,5 +686,7 @@ export const vi: Messages = {
   'history.hint': 'Lịch sử trò chuyện',
   'common.cancel': 'Hủy',
   'common.retry': 'Thử lại',
-  'common.save': 'Lưu'
+  'common.save': 'Lưu',
+
+  'error.invalid_page': 'Không tải được dữ liệu. Hãy thử lại.'
 };

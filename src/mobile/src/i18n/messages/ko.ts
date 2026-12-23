@@ -686,5 +686,7 @@ export const ko: Messages = {
   'history.hint': '대화 기록',
   'common.cancel': '취소',
   'common.retry': '다시 시도',
-  'common.save': '저장'
+  'common.save': '저장',
+
+  'error.invalid_page': '데이터를 불러오지 못했어요. 다시 시도해 주세요.'
 };

@@ -692,5 +692,7 @@ export const tr: Messages = {
   'history.hint': 'Konuşma geçmişi',
   'common.cancel': 'İptal',
   'common.retry': 'Tekrar dene',
-  'common.save': 'Kaydet'
+  'common.save': 'Kaydet',
+
+  'error.invalid_page': 'Veriler yüklenemedi. Lütfen yeniden dene.'
 };

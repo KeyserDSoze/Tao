@@ -78,7 +78,9 @@ export class ConversationHistory {
       if (!this.current(id) || error instanceof StaleCloudSessionError) return;
       this.running = 'none';
       if (isConsentGone(error)) { this.set({ phase: 'off' }); return; }
-      this.set({ ...state, busy: false, notice: { kind: 'error', message: describe(error) } });
+      // A cursor the server refuses will be refused again: the paging ends here instead of offering the same failure.
+      const dead = error instanceof CloudApiError && error.code === 'invalid_page';
+      this.set({ ...state, next: dead ? null : state.next, busy: false, notice: { kind: 'error', message: describe(error) } });
     }
   }
 

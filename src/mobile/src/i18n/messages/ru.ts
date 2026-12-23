@@ -706,5 +706,7 @@ export const ru: Messages = {
   'history.hint': 'История бесед',
   'common.cancel': 'Отмена',
   'common.retry': 'Повторить',
-  'common.save': 'Сохранить'
+  'common.save': 'Сохранить',
+
+  'error.invalid_page': 'Не удалось загрузить данные. Попробуй ещё раз.'
 };

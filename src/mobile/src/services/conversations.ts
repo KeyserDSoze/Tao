@@ -28,7 +28,8 @@ export type NewMessageDto = { role: MessageRole; provenance: MessageProvenance; 
 
 /** The stable error codes of the conversations: each has a sentence of its own in the catalogs. */
 export const CONVERSATION_ERROR_CODES = [
-  'conversations_consent_required', 'conversation_not_found', 'conversation_full', 'conversation_limit', 'invalid_message', 'invalid_title'
+  'conversations_consent_required', 'conversation_not_found', 'conversation_full', 'conversation_limit', 'invalid_message', 'invalid_title',
+  'invalid_page'
 ] as const;
 export type ConversationErrorCode = (typeof CONVERSATION_ERROR_CODES)[number];
 
@@ -37,7 +38,8 @@ export const activeConversationsGrant = (grants: readonly ConsentDto[]): Consent
   grants.find(g => g.source === CONVERSATIONS_SOURCE && g.purpose === CONVERSATIONS_PURPOSE && g.active) ?? null;
 
 export const CONVERSATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const AGENT_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+/** The slug of an agent, as the contract has it: accepted with any provenance. */
+export const AGENT_ID = /^[a-z][a-z0-9-]{1,40}$/;
 /** Longer than the 80 the server accepts, so a title the server wrote is never refused for a few characters. */
 const READ_TITLE = 200;
 const MAX_CURSOR = 1024;
@@ -114,19 +116,36 @@ export function truncate(text: string, max: number): string {
 }
 
 /**
- * The text of a line as the server wants it: no control characters (but newline and tab), and with `strict` no format
- * characters either (zero-width joiners, bidi marks, soft hyphens). Null when nothing is left or the text is too long:
- * such a line is not saved, and is never cut, because a cut line is not what the user said.
+ * What the server refuses in a text (docs/conversations.md): control characters, the zero-width space, bidirectional marks,
+ * tag characters, the byte order mark, private use and unpaired surrogates. The zero-width joiner and non-joiner stay: Persian,
+ * the Indic scripts and composed emoji are written with them. In unicode mode `\p{Cs}` is only a surrogate with no partner.
  */
-export function lineForServer(text: string, strict = false): string | null {
-  let clean = text.replace(/\r\n?/g, '\n').replace(/[\u2028\u2029]/g, '\n').replace(/[\p{Cc}]/gu, c => (c === '\n' || c === '\t' ? c : ''));
-  if (strict) clean = clean.replace(/[\p{Cf}\uFE00-\uFE0F]/gu, '');
-  clean = clean.trim();
+const REFUSED = /[\p{Cc}\u200B\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069\u{E0000}-\u{E007F}\uFEFF\p{Co}\p{Cs}]/gu;
+
+/**
+ * A text as the server takes it: every kind of line break is a newline (a carriage return is refused), what the server
+ * would refuse is removed, and the ends are trimmed. A newline and a tab are the only control characters that stay.
+ */
+export function cleanLine(text: string): string {
+  const lines = text.replace(/\r\n?/g, '\n').replace(/[\u2028\u2029]/g, '\n');
+  return lines.replace(REFUSED, c => (c === '\n' || c === '\t' ? c : '')).trim();
+}
+
+/**
+ * The text of a line to send, or null when there is nothing to send: empty once cleaned (nothing the user said is lost) or
+ * longer than 4000 UTF-16 units, which is never cut, because a cut line is not what the user said.
+ */
+export function lineForServer(text: string): string | null {
+  const clean = cleanLine(text);
   return clean === '' || clean.length > CONVERSATION_LIMITS.text ? null : clean;
 }
 
+/** The agent of a line, only when it is a slug the server takes: a label that would make it refuse the line is left out. */
+export const agentIdForServer = (agentId: string | undefined): string | undefined =>
+  agentId !== undefined && AGENT_ID.test(agentId) ? agentId : undefined;
+
 /** The title of a conversation made from the first words of the user: one line, plain, at most 80 units. */
 export function titleFrom(text: string): string | undefined {
-  const clean = text.replace(/[\p{Cc}\p{Cf}\uFE00-\uFE0F]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const clean = cleanLine(text).replace(/\s+/g, ' ');
   return clean === '' ? undefined : truncate(clean, CONVERSATION_LIMITS.title);
 }

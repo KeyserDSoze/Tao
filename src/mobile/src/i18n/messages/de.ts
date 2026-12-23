@@ -692,5 +692,7 @@ export const de: Messages = {
   'history.hint': 'Verlauf der Unterhaltungen',
   'common.cancel': 'Abbrechen',
   'common.retry': 'Erneut versuchen',
-  'common.save': 'Speichern'
+  'common.save': 'Speichern',
+
+  'error.invalid_page': 'Die Daten konnten nicht geladen werden. Versuche es noch einmal.'
 };

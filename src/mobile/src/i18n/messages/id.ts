@@ -686,5 +686,7 @@ export const id: Messages = {
   'history.hint': 'Riwayat percakapan',
   'common.cancel': 'Batal',
   'common.retry': 'Coba lagi',
-  'common.save': 'Simpan'
+  'common.save': 'Simpan',
+
+  'error.invalid_page': 'Data tidak bisa dimuat. Coba lagi.'
 };

@@ -692,5 +692,7 @@ export const ur: Messages = {
   'history.hint': 'گفتگوؤں کی ہسٹری',
   'common.cancel': 'منسوخ کریں',
   'common.retry': 'دوبارہ کوشش کریں',
-  'common.save': 'محفوظ کریں'
+  'common.save': 'محفوظ کریں',
+
+  'error.invalid_page': 'ڈیٹا لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔'
 };

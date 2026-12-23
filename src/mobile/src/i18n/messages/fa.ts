@@ -692,5 +692,7 @@ export const fa: Messages = {
   'history.hint': 'تاریخچهٔ گفتگوها',
   'common.cancel': 'لغو',
   'common.retry': 'تلاش دوباره',
-  'common.save': 'ذخیره'
+  'common.save': 'ذخیره',
+
+  'error.invalid_page': 'بارگیری داده‌ها انجام نشد. دوباره تلاش کنید.'
 };

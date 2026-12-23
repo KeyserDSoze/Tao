@@ -692,5 +692,7 @@ export const nl: Messages = {
   'history.hint': 'Geschiedenis van gesprekken',
   'common.cancel': 'Annuleren',
   'common.retry': 'Opnieuw proberen',
-  'common.save': 'Opslaan'
+  'common.save': 'Opslaan',
+
+  'error.invalid_page': 'De gegevens konden niet worden geladen. Probeer het opnieuw.'
 };

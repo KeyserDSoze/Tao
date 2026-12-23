@@ -134,7 +134,50 @@ describe('more conversations', () => {
   });
 });
 
+describe('invalid_page', () => {
+  it('on the first page it is a failure to load, said in our words, and loading again asks once more by hand, not by itself', async () => {
+    const { history, server } = setup();
+    seed(server, 3);
+    server.fault(c => c.path === '/api/v1/conversations', { status: 400, error: 'invalid_page' }, 1);
+    await history.load();
+    expect(history.getSnapshot().phase).toBe('failed');
+    expect(server.calls.filter(c => c.path === '/api/v1/conversations')).toHaveLength(1);
+    await history.load();
+    expect(titles(history)).toHaveLength(3);
+  });
+
+  it('on a cursor the server refuses the paging ends, with a sentence and without a button that would fail again', async () => {
+    const { history, server } = setup();
+    seed(server, 25);
+    await history.load();
+    server.fault(c => c.url.searchParams.has('before'), { status: 400, error: 'invalid_page' }, 9);
+    await history.loadMore();
+    expect(ready(history).items).toHaveLength(20);
+    expect(ready(history).next).toBeNull();
+    expect(ready(history).notice).toEqual({ kind: 'error', message: 'Non è stato possibile caricare i dati richiesti. Riprova.' });
+    const calls = server.calls.length;
+    await history.loadMore();
+    expect(server.calls.length).toBe(calls);
+  });
+});
+
 describe('renaming', () => {
+  it('does not reorder the list or move the date: `updatedAt` is the time of the last line, and a title is not a line', async () => {
+    const { history, server } = setup();
+    seed(server, 3);
+    await history.load();
+    const before = ready(history).items;
+    const oldest = before[2];
+    await history.rename(oldest.id, 'Ora si chiama così');
+    const after = ready(history).items;
+    expect(after.map(i => i.id)).toEqual(before.map(i => i.id));
+    expect(after[2]).toEqual({ ...oldest, title: 'Ora si chiama così' });
+    expect(after[2].updatedAt).toBe(oldest.updatedAt);
+    // The server agrees: read again, it is still the oldest.
+    await history.load();
+    expect(ready(history).items.map(i => i.id)).toEqual(before.map(i => i.id));
+  });
+
   it('sends the new title, shows the one the server kept, and says it was done', async () => {
     const { history, server } = setup();
     seed(server, 2);

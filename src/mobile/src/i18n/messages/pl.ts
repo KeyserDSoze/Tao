@@ -706,5 +706,7 @@ export const pl: Messages = {
   'history.hint': 'Historia rozmów',
   'common.cancel': 'Anuluj',
   'common.retry': 'Spróbuj ponownie',
-  'common.save': 'Zapisz'
+  'common.save': 'Zapisz',
+
+  'error.invalid_page': 'Nie udało się wczytać danych. Spróbuj ponownie.'
 };

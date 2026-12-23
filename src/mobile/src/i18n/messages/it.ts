@@ -692,5 +692,7 @@ export const it = {
   'history.hint': 'Storico delle conversazioni',
   'common.cancel': 'Annulla',
   'common.retry': 'Riprova',
-  'common.save': 'Salva'
+  'common.save': 'Salva',
+
+  'error.invalid_page': 'Non è stato possibile caricare i dati richiesti. Riprova.'
 } as const;

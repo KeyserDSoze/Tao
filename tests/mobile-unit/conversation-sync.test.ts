@@ -131,25 +131,6 @@ describe('the text of a line', () => {
     await sync.settle();
     expect(server.mine()[0].messages.at(-1)!.text).toHaveLength(LIMITS.text);
   });
-
-  it('when the server refuses a line over invisible characters, tries once without them (Persian needs them, so not first) and then gives up on it', async () => {
-    const { sync, server } = setup();
-    const withJoiner = 'می\u200cخواهم';
-    server.fault(c => isAppend(c) && String(c.body?.text).includes('\u200c'), { status: 400, error: 'invalid_message' }, 5);
-    sync.enqueue(user(withJoiner));
-    sync.enqueue(user('after'));
-    await sync.settle();
-    expect(server.appendCalls().map(c => c.body!.text)).toEqual([withJoiner, 'میخواهم', 'after']);
-    expect(said(server.mine()[0].messages)).toEqual(['میخواهم', 'after']);
-    expect(sync.state).toMatchObject({ status: 'on', skipped: 0 });
-    // A line the server refuses either way is dropped and counted; the next ones go on.
-    server.fault(c => isAppend(c) && c.body?.text === 'nope', { status: 400, error: 'invalid_message' }, 5);
-    sync.enqueue(user('nope'));
-    sync.enqueue(user('last'));
-    await sync.settle();
-    expect(said(server.mine()[0].messages)).toEqual(['میخواهم', 'after', 'last']);
-    expect(sync.state).toMatchObject({ status: 'on', skipped: 1 });
-  });
 });
 
 describe('when the network lets it down', () => {
@@ -379,6 +360,16 @@ describe('reopening', () => {
     server.fault(c => c.method === 'GET' && c.path === '/api/v1/conversations', 'drop-before', 9);
     expect(await sync.resumeLatest()).toEqual({ kind: 'failed' });
     expect(sync.state.status).toBe('on');
+  });
+
+  it('invalid_page while reading (a cursor the server refuses) is one failure to load: no pause, no second try, and saving goes on', async () => {
+    const { sync, server, sleeps } = setup();
+    server.seed('Enorme', Array.from({ length: 250 }, (_, i) => ({ from: 'user' as const, text: 'r' + i })));
+    server.fault(c => c.url.searchParams.has('before'), { status: 400, error: 'invalid_page' }, 9);
+    expect(await sync.resumeLatest()).toEqual({ kind: 'failed' });
+    expect(server.calls.filter(c => c.url.searchParams.has('before'))).toHaveLength(1);
+    expect(sleeps).toEqual([]);
+    expect(sync.state).toMatchObject({ status: 'on', reason: null });
   });
 
   it('a 403 while reading means the consent is gone: back to memory', async () => {

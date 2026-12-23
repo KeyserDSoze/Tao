@@ -1,6 +1,6 @@
 import { CloudApiError, StaleCloudSessionError, type MemoryApi } from './memoryApi';
 import {
-  CONVERSATION_LIMITS, lineForServer, titleFrom,
+  CONVERSATION_LIMITS, agentIdForServer, cleanLine, titleFrom,
   type ConversationSummaryDto, type NewMessageDto, type StoredMessageDto
 } from './conversations';
 
@@ -34,13 +34,9 @@ export type SyncOptions = {
 };
 
 type Job = {
-  /** What the person or Tao said, before the text was made fit for the server. */
-  original: string;
   message: NewMessageDto;
   /** The last try may have landed: look in the conversation before writing again. */
   verify: boolean;
-  /** The text was already tried without invisible characters. */
-  strict: boolean;
   /** How many times the conversation went away (404, full) under this line. */
   restarts: number;
 };
@@ -129,17 +125,26 @@ export class ConversationSync {
     while (this.draining) await this.draining;
   }
 
-  /** Everything the person says and Tao answers goes through here; a no-op while saving is off. */
+  /**
+   * Everything the person says and Tao answers goes through here; a no-op while saving is off. The text is made what the
+   * server takes before it is queued (docs/conversations.md), so a character pasted by the user never blocks the queue:
+   * what is left empty is dropped without a word, what is over 4000 units is not saved and counted, never cut.
+   */
   enqueue(message: NewMessageDto): void {
     if (!this.live() || this.status === 'off') return;
-    if (message.text.trim() === '') return;
-    const text = lineForServer(message.text);
-    if (text === null || this.queue.length >= MAX_QUEUE) {
+    const text = cleanLine(message.text);
+    if (text === '') return;
+    if (text.length > CONVERSATION_LIMITS.text || this.queue.length >= MAX_QUEUE) {
       this.skipped++;
       this.emit();
       return;
     }
-    this.queue.push({ original: message.text, message: { ...message, text }, verify: false, strict: false, restarts: 0 });
+    // An agent that is not a slug would make the server refuse the line: the words matter more than the label.
+    const agentId = agentIdForServer(message.agentId);
+    this.queue.push({
+      message: { role: message.role, provenance: message.provenance, ...(agentId === undefined ? {} : { agentId }), text },
+      verify: false, restarts: 0
+    });
     this.emit();
     this.kick();
   }
@@ -234,14 +239,11 @@ export class ConversationSync {
             if (this.titleRefused) return this.fail('server');
             this.titleRefused = true;
             continue;
-          case 'invalid_message': {
-            const stricter = job.strict ? null : lineForServer(job.original, true);
-            job.strict = true;
-            if (stricter !== null && stricter !== job.message.text) { job.message = { ...job.message, text: stricter }; continue; }
+          case 'invalid_message':
+            // The text was already made what the contract says: the line is not rewritten behind the user's back.
             this.skipped++;
             this.emit();
             return 'skipped';
-          }
         }
         const transient = error.status === 0 || error.status === 429 || error.status >= 500;
         if (!transient) return this.fail('server');
