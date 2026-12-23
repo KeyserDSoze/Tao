@@ -23,6 +23,7 @@ di accettazione verificabili, test che falliscono prima dell'implementazione ([b
 | #268 | F0.13 | Registro dei descrittori delle tabelle personali |
 | #269 | F0.14 | Runtime e SDK .NET 10.0.16 |
 | #270 | F0.15 | Una sola redazione di link e indirizzi |
+| #276 | F0.21 | Server MCP: output minimizzato e audit degli accessi (consenso per client e schermata: #295) |
 | #293 | F0.26 | L'API non parte a freddo: timeout della regex nel costruttore statico dei charter |
 
 ## Fase 0: ancora da fare
@@ -34,18 +35,18 @@ di accettazione verificabili, test che falliscono prima dell'implementazione ([b
 | #273 | F0.18 | Retention per token, impostazioni, promemoria, consensi |
 | #274 | F0.19 | Export senza lock lungo |
 | #275 | F0.20 | Embedding: consenso dedicato |
-| #276 | F0.21 | Server MCP: output minimizzato e audit |
-| #277 | F0.22 | Pages: CSP e ordine dopo la CI |
+| #277 | F0.22 | Pages: CSP e ordine dopo la CI (la CSP è fatta; resta l'ordine dei workflow e il clickjacking) |
 | #278 | F0.23 | Docker: digest e hardening |
 | #279 | F0.24 | Logout `end_session` e lingue del realm |
 | #291 | F0.25 | Redazione: domini attaccati a testo non ASCII |
+| #295 | F0.27 | MCP: consenso per client e schermata della cronologia degli accessi |
 
 ## Fasi 1–3: capire la persona, la Stanza, Gemello e Organizzatore
 
 | Issue | Codice | Titolo |
 |---|---|---|
 | #280 | A1 | ADR 0114 accettata |
-| #281 | A2 | Conversazioni persistite |
+| #281 | A2 | Conversazioni persistite (fatte, lato server e app) |
 | #282 | A3 | Profilo «Cosa so di te» |
 | #283 | A4 | La Stanza su una carta (widget e anteprima del costo fatti; azioni sulle idee e registro persistente da fare) |
 | #284 | A5 | Mandati come dati modificabili |

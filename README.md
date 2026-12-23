@@ -6,7 +6,7 @@ fare per te. Poi legge al momento calendario, email, attività e chat, e ti pres
 un mazzo di carte da smistare: *fatto*, *non fatto*, *dopo*, *scarta*. Le azioni sulle tue app
 avvengono solo quando le confermi, e restano in un audit.
 
-> Stato: **prima release in sviluppo** (v0.5). Pensata per girare on-prem su un tuo server, dietro
+> Stato: **prima release in sviluppo** (v0.6). Pensata per girare on-prem su un tuo server, dietro
 > un Cloudflare Tunnel. Prima di usarla con dati di lavoro reali leggi [docs/security.md](docs/security.md).
 
 ## Cosa fa oggi
