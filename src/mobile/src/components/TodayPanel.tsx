@@ -4,6 +4,7 @@ import {
   CloudApiError, type ConnectorProviderDto, type TodayDto, type TriageDecision
 } from '../services/memoryApi';
 import type { TodaySource } from '../services/demoToday';
+import type { RoomTarget } from '../services/conversation';
 import {
   canApplyToSource, deckShortcut, decisionCounts, deckWindow, kindLabel, pendingCards, providerTaskApp, safeWebLink,
   tomorrowSnoozeMinutes, whenLabel, withDecision, withoutDecision, type DeckAction
@@ -25,13 +26,15 @@ const kindIcons = { event: '◷', mail: '✉', task: '☐', chat: '💬' } as co
  * decision). A provider write (completing a task) happens ONLY with the explicit checkbox, and a
  * decision that did it cannot be undone from here.
  */
-export function TodayPanel({ api, providers, p, demo = false, suggestions = {} }: {
+export function TodayPanel({ api, providers, p, demo = false, suggestions = {}, onBrainstorm }: {
   api: TodaySource;
   providers: readonly ConnectorProviderDto[];
   p: Palette;
   demo?: boolean;
   /** AI pre-actions by item key (from the opt-in briefing); displayed, never executed. */
   suggestions?: Readonly<Record<string, string>>;
+  /** Opens the room of agents on this card. Not an arrow, Del or Z: a plain button, it never touches the card. */
+  onBrainstorm?: (target: RoomTarget) => void;
 }) {
   const t = useT();
   const [snapshot, setSnapshot] = useState<TodayDto | null>(null);
@@ -43,6 +46,7 @@ export function TodayPanel({ api, providers, p, demo = false, suggestions = {} }
   const live = useRef(true);
   const position = useRef(new Animated.Value(0)).current;
   const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const brainstormRef = useRef<ComponentRef<typeof View>>(null);
   const decideRef = useRef<(decision: TriageDecision) => void>(() => { });
   const actRef = useRef<(action: DeckAction) => void>(() => { });
   // Decisions taken in this session, newest last: only these can be undone.
@@ -80,6 +84,8 @@ export function TodayPanel({ api, providers, p, demo = false, suggestions = {} }
       const active = document.activeElement;
       if (!root || !active || !root.contains(active)) return;
       if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return;
+      // The brainstorming button is not part of the deck's shortcuts: Del/Backspace there must not dismiss the card.
+      if (active === (brainstormRef.current as unknown as Element | null)) return;
       const action = deckShortcut(event);
       if (!action) return;
       event.preventDefault();
@@ -244,6 +250,17 @@ export function TodayPanel({ api, providers, p, demo = false, suggestions = {} }
             <Action testID="today-dismiss" label={t('today.dismiss')} onPress={() => { void decide('dismissed'); }} p={p} disabled={busy} />
             <Action testID="today-done" label={t('today.done')} onPress={() => { void decide('done'); }} p={p} disabled={busy} primary />
           </View>
+          {onBrainstorm && (
+            <Pressable ref={brainstormRef} testID="today-brainstorm" accessibilityRole="button"
+              accessibilityLabel={t('room.actionLabel', { title: card.item.title })}
+              onPress={() => onBrainstorm({
+                key: card.key, title: card.item.title,
+                titles: Object.fromEntries(items.map(entry => [entry.key, entry.item.title]))
+              })}
+              style={[styles.brainstorm, { borderColor: p.accent }]}>
+              <Text style={[styles.smallText, { color: p.accent }]}>{t('room.action')}</Text>
+            </Pressable>
+          )}
           <Text style={[styles.hint, { color: p.subtle }]}>
             {Platform.OS === 'web' ? t('today.dragHint') + ' ' : ''}{t('today.queue', { count: pending.length })}
           </Text>
@@ -307,5 +324,7 @@ const styles = StyleSheet.create({
   check: { width: 22, height: 22, borderWidth: 1.5, borderRadius: 6, textAlign: 'center', fontWeight: '800', lineHeight: 19 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   undoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 },
+  brainstorm: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, alignItems: 'center',
+    justifyContent: 'center', marginTop: 8 },
   action: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexGrow: 1 }
 });

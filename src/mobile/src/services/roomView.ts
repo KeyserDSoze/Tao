@@ -34,6 +34,14 @@ export function plain(value: string, max = 800): string {
 
 const BUILT_IN = new Set(['brainstormer', 'devils-advocate', 'commitments-defender', 'evidence-verifier', 'twin-decider']);
 
+/** The name of an agent in the language of the app: the built-in ones are translated, any other keeps the server's name. */
+export function agentName(id: string | null, serverName = ''): string | null {
+  if (id === null || id === '') return null;
+  if (id === 'tao') return t('room.agentTao');
+  if (BUILT_IN.has(id)) return t(`room.agent.${id}` as MessageKey);
+  return plain(serverName || id, 60);
+}
+
 export type RoomCardRef = { ref: string; title: string };
 
 export type RoomIdeaView = {
@@ -94,12 +102,8 @@ export function buildRoomView(outcome: RoomOutcomeDto, options: { titles: Record
   const keyOf = new Map(outcome.cards.map(c => [c.ref, c.key]));
   const serverNames = new Map(outcome.trace.map(e => [e.agentId, e.agentName]));
 
-  const nameOf = (id: string | null, fallback?: string): string | null => {
-    if (id === null || id === '') return null;
-    if (id === 'tao') return t('room.agentTao');
-    if (BUILT_IN.has(id)) return t(`room.agent.${id}` as MessageKey);
-    return plain(fallback || serverNames.get(id) || id, 60);
-  };
+  const nameOf = (id: string | null, fallback?: string): string | null =>
+    agentName(id, fallback || (id === null ? '' : serverNames.get(id) ?? ''));
   const role = (fn: RoomFunction): string => t(`room.fn.${fn}` as MessageKey);
   const cardsOf = (refs: string[]): RoomCardRef[] => refs.filter(r => keyOf.has(r)).map(ref => {
     const title = titles[keyOf.get(ref)!];

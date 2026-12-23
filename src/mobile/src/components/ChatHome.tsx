@@ -26,6 +26,7 @@ import { demoProviders } from '../services/demoToday';
 import { localeInfo, useLocale, useT } from '../i18n';
 import { TodayPanel } from './TodayPanel';
 import { BriefingPanel } from './BriefingPanel';
+import { RoomPanel } from './RoomPanel';
 import { TaoAvatar, type AvatarState } from './TaoAvatar';
 import { GoogleMark, MicrosoftMark } from './BrandMarks';
 import { LanguagePicker } from './LanguagePicker';
@@ -588,9 +589,13 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
             if (scrollTarget.current === m.id) follow();
           }}>
             {m.widget === 'today' && (api || demo) && (
-              <TodayPanel api={api ?? demo!} providers={providers} p={t} demo={!api} suggestions={preActions} />
+              <TodayPanel api={api ?? demo!} providers={providers} p={t} demo={!api} suggestions={preActions}
+                onBrainstorm={showRoom} />
             )}
             {m.widget === 'briefing' && api && <BriefingPanel api={api} p={t} onSuggestions={setPreActions} />}
+            {m.widget === 'room' && (api || demo) && (
+              <RoomPanel api={api} target={m.room} alive={chat.current.alive} p={t} />
+            )}
           </Appear>
         ) : lineView(m, false))}
 

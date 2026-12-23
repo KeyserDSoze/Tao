@@ -57,8 +57,8 @@ export function createDemoRoom(titles: Record<string, string>): RoomSource {
           { agentId: 'commitments-defender', agentName: 'Commitments defender', function: 'defender', round: 1, messages: [
             { ...message, kind: 'defence', text: say('defence'), target: 'i1' }] },
           { agentId: 'evidence-verifier', agentName: 'Evidence verifier', function: 'verifier', round: 1, messages: [
-            { ...message, kind: 'check', text: t('room.checkYes'), target: 'i1', supported: true },
-            { ...message, kind: 'check', text: t('room.checkYes'), target: 'i2', supported: true }] },
+            { ...message, kind: 'check', text: t('room.ideaVerified'), target: 'i1', supported: true },
+            { ...message, kind: 'check', text: t('room.ideaVerified'), target: 'i2', supported: true }] },
           { agentId: 'twin-decider', agentName: 'Twin decider', function: 'decider', round: 1, messages: [
             { ...message, refs: [], kind: 'decision', text: say('reason'), target: 'i1', verdict: 'surface', rank: 1 },
             { ...message, refs: [], kind: 'decision', text: say('reason'), target: 'i2', verdict: 'surface', rank: 2 }] }
