@@ -18,6 +18,13 @@ import {
   ConversationStore, isTaoLine, isWidget, type ConversationSession, type Line, type RoomTarget
 } from '../services/conversation';
 import { useConversation } from '../services/useConversation';
+import { ConversationSync, type SyncState } from '../services/conversationSync';
+import { ConversationRecorder, lineFromStored } from '../services/conversationRecorder';
+import { bootConversations, type ConversationPlan, type ConversationsBoot } from '../services/conversationBoot';
+import { CONVERSATIONS_INVITE_KEY, shouldOfferConversations, type ConversationsConsent } from '../services/conversationInvite';
+import { conversationNotices } from '../services/conversationStatus';
+import { CONVERSATION_LIMITS, isolated } from '../services/conversations';
+import { loadInviteAnswer, saveInviteAnswer, type InviteAnswer } from '../services/pushInvite';
 import { connectInPopup, openConnectPopup } from '../services/connectFlow';
 import { defaultRoutes, type AiRouter, type AiRoutesDto, type Listening } from '../services/aiRouter';
 import { SpeechError, speechErrorMessage } from '../services/browserSpeech';
@@ -35,6 +42,14 @@ import { smokeMs, smokeUnits } from './effects';
 import { serif, web, type Theme } from './theme';
 
 export type ChatMode = 'demo' | 'checking' | 'signed-out' | 'signed-in' | 'invalid';
+/**
+ * What the history and the settings ask of the chat, one at a time (`n` grows with each): a new conversation, one chosen from
+ * the history, the one that was deleted, every one deleted, the consent revoked (the chat empties) or given (the chat starts saving).
+ */
+export type ChatCommand = { n: number; kind: 'new' | 'deleted-all' | 'revoked' | 'granted' } | { n: number; kind: 'open' | 'deleted'; id: string };
+
+/** How long a conversation that is being left waits for its last lines to be saved. */
+const FLUSH_MS = 2500;
 /** Voice shared with the settings; the AI router decides which engine runs. */
 export type VoiceControl = { router: AiRouter; on: boolean; setOn: (on: boolean) => void };
 
@@ -46,7 +61,8 @@ const providerLabel: Record<ConnectorProviderId, string> = { microsoft: 'Microso
  * asks to sign in first, then runs the scripted setup (no AI) and the day's deck.
  */
 export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName, socialProviders, onLogin,
-  onOpenMemory, onOpenSettings, setupRequest, voice, onRoutes, still, compact }: {
+  onOpenMemory, onOpenSettings, setupRequest, voice, onRoutes, still, compact, command, onOpenHistory, onInviteOpen,
+  onConversation }: {
   theme: Theme;
   mode: ChatMode;
   invalidReason?: string;
@@ -64,6 +80,13 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   /** Reduced motion: no typewriter and no animations. */
   still: boolean;
   compact: boolean;
+  /** Asked by the history and the settings: see `ChatCommand`. */
+  command: ChatCommand | null;
+  onOpenHistory: () => void;
+  /** The offer to keep the conversations is open: no other prompt is put on top of it. */
+  onInviteOpen: (open: boolean) => void;
+  /** The saved conversation this chat is in (never put in an address), or null. */
+  onConversation: (id: string | null) => void;
 }) {
   const tr = useT();
   const locale = useLocale();
@@ -89,6 +112,17 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   const [speaking, setSpeaking] = useState(0);
   const [listening, setListening] = useState(false);
   const [preActions, setPreActions] = useState<Record<string, string>>({});
+  // The saved conversations: the engine and the recorder live with one chat session, the rest is what the screen says about them.
+  const [launch, setLaunch] = useState<{ n: number; plan: ConversationPlan }>({ n: 0, plan: 'latest' });
+  const [syncState, setSyncState] = useState<SyncState | null>(null);
+  const [consent, setConsent] = useState<ConversationsConsent>('pending');
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteAnswer, setInviteAnswer] = useState<InviteAnswer>(null);
+  const syncRef = useRef<ConversationSync | null>(null);
+  const recorderRef = useRef<ConversationRecorder | null>(null);
+  const inviteShown = useRef(false);
+  const handledCommand = useRef(0);
+  const lastLocale = useRef(locale);
   const typingUntil = useRef(0);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const spokenUpTo = useRef(-1);
@@ -99,8 +133,11 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   const widgetTops = useRef(new Map<number, number>());
   const submitRef = useRef<(text: string) => void>(() => { });
 
-  /** Tao's lines are typed one after the other; the user's appear at once. */
-  function sayIn(target: ConversationSession, text: string, from: 'tao' | 'user', hero: boolean) {
+  /**
+   * Tao's lines are typed one after the other; the user's appear at once. `ephemeral`: said by the app at every opening or
+   * about the saving itself (the greeting, the hints of the day, the offer to keep the conversations): shown, never saved.
+   */
+  function sayIn(target: ConversationSession, text: string, from: 'tao' | 'user', hero: boolean, ephemeral = false) {
     const now = Date.now();
     if (from === 'user') {
       if (target.line({ from, text, start: now, ms: 0, provenance: 'script' }) !== null) scrollTarget.current = 'end';
@@ -110,7 +147,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     // The greeting condenses out of smoke on the web; every other line is typed.
     const smoke = hero && Platform.OS === 'web';
     const ms = still ? 0 : smoke ? smokeMs(smokeUnits(text).length) : typingMs(text);
-    if (target.line({ from, text, start, ms, hero, provenance: 'script' }) === null) return;
+    if (target.line({ from, text, start, ms, hero, provenance: 'script', ...(ephemeral ? { ephemeral: true } : {}) }) === null) return;
     scrollTarget.current = 'end';
     // The next line starts while the last letters of the greeting are still settling.
     typingUntil.current = start + (smoke ? Math.round(ms * 0.6) : ms + 140);
@@ -119,8 +156,8 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     typingTimer.current = setTimeout(() => setTyping(false), typingUntil.current - now);
   }
 
-  function say(text: string, from: 'tao' | 'user' = 'tao', hero = false) {
-    sayIn(chat.current, text, from, hero);
+  function say(text: string, from: 'tao' | 'user' = 'tao', hero = false, ephemeral = false) {
+    sayIn(chat.current, text, from, hero, ephemeral);
   }
 
   /**
@@ -131,7 +168,9 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     const mine = chat.current;
     return {
       alive: mine.alive,
-      say: (text: string, from: 'tao' | 'user' = 'tao', hero = false) => sayIn(mine, text, from, hero)
+      say: (text: string, from: 'tao' | 'user' = 'tao', hero = false) => sayIn(mine, text, from, hero),
+      /** A line about the app itself (the saving, an error of the opening): shown, not part of the conversation. */
+      note: (text: string) => sayIn(mine, text, 'tao', false, true)
     };
   }
 
@@ -157,6 +196,10 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     setDemoIn(false);
     setAskSpeech(null);
     setSpeaking(0);
+    setSyncState(null);
+    setConsent('pending');
+    setInviteOpen(false);
+    inviteShown.current = false;
     typingUntil.current = 0;
     widgetTops.current.clear();
     if (mode !== 'signed-in') onRoutes(defaultRoutes);
@@ -169,32 +212,54 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       if (invalidReason) say(invalidReason);
     } else if (mode === 'signed-in' && api) {
       setBooting(true);
+      // Only a signed-in chat has a conversation to keep, and only with the consent: the demo never gets here.
+      const sync = new ConversationSync(api, { alive: mine.alive, onState: setSyncState });
+      syncRef.current = sync;
+      const first = store.getSnapshot().nextId;
       void bootSignedIn({
         api, profileName, now: new Date(), alive: mine.alive,
+        // The conversation taken up again goes on screen before the greeting, and is read while the settings are.
+        before: async () => {
+          const result = await bootConversations({ api, sync, alive: mine.alive, plan: launch.plan });
+          if (mine.alive()) applyConversationsBoot(result, mine, sync, first, launch.plan);
+        },
         apply: boot => {
           onRoutes(boot.routes);
           setSettings(boot.settings);
           setProviders(boot.providers);
           setAssistant(boot.assistant);
         },
-        say: (text, hero) => say(text, 'tao', hero),
-        fail: say
+        // What the app says at every opening is shown, never saved: it is said again the next time.
+        say: (text, hero) => sayIn(mine, text, 'tao', hero ?? false, true),
+        fail: text => sayIn(mine, text, 'tao', false, true)
       }).finally(() => { if (mine.alive()) setBooting(false); });
     }
     return () => {
+      recorderRef.current?.stop();
+      recorderRef.current = null;
+      syncRef.current?.dispose();
+      syncRef.current = null;
       store.reset();
       clearTimeout(typingTimer.current);
       session.current?.abort();
       session.current = null;
       voice.router.textToSpeech?.cancel();
     };
-  }, [mode, api, locale]);
+  }, [mode, api, launch]);
+
+  // A language change starts the chat again in the new language, unless it holds a saved conversation: that one stays.
+  useEffect(() => {
+    if (lastLocale.current === locale) return;
+    lastLocale.current = locale;
+    if (syncRef.current?.persisted()) return;
+    setLaunch(l => ({ n: l.n + 1, plan: l.plan === 'latest' ? 'latest' : 'fresh' }));
+  }, [locale]);
 
   // Tao speaks each new line while the voice is on; turning it on reads the latest line.
   useEffect(() => {
     const tts = voice.router.textToSpeech;
     if (voice.on && !voiceWasOn.current) {
-      const latest = [...messages].reverse().find(isTaoLine);
+      const latest = [...messages].reverse().find(m => isTaoLine(m) && !m.restored);
       spokenUpTo.current = latest ? latest.id - 1 : store.getSnapshot().nextId - 1;
     }
     if (!voice.on && voiceWasOn.current) {
@@ -207,7 +272,8 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       return;
     }
     for (const m of messages) {
-      if (!isTaoLine(m) || m.id <= spokenUpTo.current) continue;
+      // What was read back from a saved conversation is not said again.
+      if (!isTaoLine(m) || m.restored || m.id <= spokenUpTo.current) continue;
       spokenUpTo.current = m.id;
       tts.speak(m.text, {
         onStart: () => setSpeaking(n => n + 1),
@@ -219,6 +285,131 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   useEffect(() => {
     if (setupRequest > 0) beginSetup();
   }, [setupRequest]);
+
+  /** The consent is in force: the engine saves, and the recorder hands it what is said (from a line, or from now on). */
+  function startSaving(sync: ConversationSync, from?: number) {
+    recorderRef.current?.stop();
+    sync.enable();
+    recorderRef.current = new ConversationRecorder(store, sync, from === undefined ? {} : { from });
+  }
+
+  /** What the opening found out about the conversations: the old lines go on screen first, the greeting comes after. */
+  function applyConversationsBoot(result: ConversationsBoot, mine: ConversationSession, sync: ConversationSync, from: number,
+    plan: ConversationPlan) {
+    if (result.kind === 'stopped') return;
+    if (result.kind === 'unknown') { setConsent('unknown'); return; }
+    // A consent that was revoked while the chat opened is said by the strip, and not offered again on the spot.
+    if (result.kind === 'off') { setConsent(result.offer ? 'none' : 'unknown'); return; }
+    setConsent('given');
+    startSaving(sync, from);
+    if (result.restored) {
+      mine.restore(result.restored.lines.map(lineFromStored));
+      scrollTarget.current = 'end';
+      sayIn(mine, tr(result.restored.older ? 'conversations.resumedOlder' : 'conversations.resumed',
+        { title: isolated(result.restored.conversation.title) }), 'tao', false, true);
+    } else if (result.failed || result.lost) {
+      const text = result.lost ? tr('error.conversation_not_found') : tr(plan === 'latest' ? 'conversations.loadFailed' : 'history.failed');
+      sayIn(mine, text, 'tao', false, true);
+    }
+  }
+
+  /**
+   * Leaves this conversation for another one (or a new one): a chat session ends and the next one starts with the plan.
+   * What is still waiting to be saved gets a few seconds to go through first; a conversation that is gone needs no wait.
+   */
+  async function switchConversation(plan: ConversationPlan, flush: boolean) {
+    const old = syncRef.current;
+    if (flush && old && old.state.status === 'on' && old.state.pending > 0) {
+      setBooting(true);
+      await Promise.race([old.settle(), new Promise<void>(resolve => { setTimeout(resolve, FLUSH_MS); })]);
+    }
+    setLaunch(l => ({ n: l.n + 1, plan }));
+  }
+
+  useEffect(() => {
+    if (!command || command.n === handledCommand.current) return;
+    handledCommand.current = command.n;
+    if (mode !== 'signed-in' || !api) return;
+    switch (command.kind) {
+      case 'new': void switchConversation('fresh', true); break;
+      case 'open': void switchConversation({ open: command.id }, true); break;
+      case 'deleted':
+        // Another conversation went: this one is not touched. This one went: the chat starts again.
+        if (syncRef.current?.state.conversationId === command.id) void switchConversation('fresh', false);
+        break;
+      case 'deleted-all': void switchConversation('fresh', false); break;
+      case 'revoked':
+        // A deliberate no: the offer does not come back on the spot, nor in the next chats.
+        answerInvite('never');
+        void switchConversation('fresh', false);
+        break;
+      case 'granted':
+        if (syncRef.current && syncRef.current.state.status !== 'on') startSaving(syncRef.current);
+        setConsent('given');
+        setInviteOpen(false);
+        break;
+    }
+  }, [command?.n]);
+
+  useEffect(() => { onConversation(syncState?.conversationId ?? null); }, [syncState?.conversationId]);
+  useEffect(() => { onInviteOpen(inviteOpen); }, [inviteOpen]);
+
+  // The offer to keep the conversations: once, in the chat, when the greeting is done and nothing else is being asked.
+  useEffect(() => {
+    try {
+      if (Platform.OS === 'web' && typeof window !== 'undefined')
+        setInviteAnswer(loadInviteAnswer(window.localStorage, window.sessionStorage, CONVERSATIONS_INVITE_KEY));
+    } catch { /* storage refused: the offer is made again next time */ }
+  }, []);
+  useEffect(() => {
+    const busyWithSomethingElse = booting || busy || setup !== null || queue !== null || askSpeech !== null;
+    if (!shouldOfferConversations({
+      signedIn: mode === 'signed-in' && api !== null, consent, answer: inviteAnswer, shown: inviteShown.current, busy: busyWithSomethingElse
+    })) return;
+    inviteShown.current = true;
+    setInviteOpen(true);
+    say(tr('conversations.invite', { days: String(CONVERSATION_LIMITS.retentionDays) }), 'tao', false, true);
+  }, [mode, api, consent, booting, busy, setup, queue, askSpeech, inviteAnswer]);
+
+  function answerInvite(answer: 'later' | 'never') {
+    setInviteAnswer(answer);
+    try {
+      if (Platform.OS === 'web' && typeof window !== 'undefined')
+        saveInviteAnswer(window.localStorage, window.sessionStorage, answer, CONVERSATIONS_INVITE_KEY);
+    } catch { /* storage refused */ }
+  }
+
+  async function acceptConversations() {
+    if (!api) return;
+    const { alive, say, note } = begin();
+    setInviteOpen(false);
+    say(tr('conversations.accept'), 'user');
+    setBusy(true);
+    try {
+      await api.grantConversations();
+    } catch (e) {
+      if (alive()) {
+        note(e instanceof CloudApiError ? e.message : tr('history.failed'));
+        setInviteOpen(true);
+      }
+      return;
+    } finally {
+      if (alive()) setBusy(false);
+    }
+    if (!alive()) return;
+    setConsent('given');
+    // From now on: what was said before the consent stays in memory only.
+    if (syncRef.current) startSaving(syncRef.current);
+    note(tr('conversations.enabled'));
+  }
+
+  function answerLater(answer: 'later' | 'never') {
+    const { say, note } = begin();
+    setInviteOpen(false);
+    say(answer === 'later' ? tr('update.later') : tr('update.never'), 'user');
+    answerInvite(answer);
+    note(tr(answer === 'later' ? 'conversations.later' : 'conversations.declined'));
+  }
 
   function beginSetup() {
     const state = startSetup(settings?.displayName ?? profileName);
@@ -507,6 +698,9 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     ? [{ id: 'today' as const, label: tr('hint.todayDemo') }, { id: 'setup' as const, label: tr('hint.setup') },
       { id: 'memory' as const, label: tr('hint.memory') }]
     : mode === 'signed-in' ? hints(settings, assistant) : [];
+  // The way to the history is offered only where there is something to open: signed in, with the consent given.
+  const keeping = mode === 'signed-in' && !!api && (consent === 'given' || syncState?.status === 'on');
+  const notices = conversationNotices(syncState);
   const tts = voice.router.textToSpeech;
   const avatarState: AvatarState = listening ? 'listening' : speaking > 0 || typing ? 'speaking'
     : busy || booting || mode === 'checking' ? 'thinking' : 'idle';
@@ -520,11 +714,29 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       pressed={tts ? voice.on : undefined} onPress={tts ? () => { void toggleVoice(); } : undefined} />
   );
 
+  /**
+   * The text of a line is content, of the user or of an old conversation, in any language: its direction is the one of its
+   * own letters, not of the interface, and it is always plain text (nothing in it is a link or a command).
+   */
+  const ownDirection = Platform.OS === 'web' ? ({ dir: 'auto' } as object) : {};
+
   function lineView(m: Line, centered: boolean) {
+    // Read back from a saved conversation: at once, without animation, and not announced as if Tao had just said it.
+    if (m.restored) return m.from === 'user' ? (
+      <View key={m.id} testID="chat-user" style={[styles.userRow]}>
+        <View style={[styles.userBubble, { backgroundColor: t.user }, web({ backgroundImage: t.userGradient })]}>
+          <Text {...ownDirection} style={[styles.userText, { color: t.accentText }]}>{m.text}</Text>
+        </View>
+      </View>
+    ) : (
+      <View key={m.id} testID="chat-tao" style={styles.taoLine}>
+        <Text {...ownDirection} style={[styles.line, { color: t.text, fontFamily: serif }]}>{m.text}</Text>
+      </View>
+    );
     if (m.from === 'user') return (
       <Appear key={m.id} still={still} delay={0} style={styles.userRow}>
         <View testID="chat-user" style={[styles.userBubble, { backgroundColor: t.user }, web({ backgroundImage: t.userGradient })]}>
-          <Text style={[styles.userText, { color: t.accentText }]}>{m.text}</Text>
+          <Text {...ownDirection} style={[styles.userText, { color: t.accentText }]}>{m.text}</Text>
         </View>
       </Appear>
     );
@@ -637,7 +849,18 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
           </Appear>
         )}
 
-        {!setup && !queue && !askSpeech && hintList.length > 0 && (
+        {inviteOpen && !busy && (
+          <Appear key={'invite-' + lastId} still={still} delay={pause()}>
+            <View testID="conversations-invite" style={styles.chips}>
+              <Chip testID="conversations-invite-enable" label={tr('conversations.accept')} t={t} primary
+                onPress={() => { void acceptConversations(); }} />
+              <Chip testID="conversations-invite-later" label={tr('update.later')} t={t} onPress={() => answerLater('later')} />
+              <Chip testID="conversations-invite-never" label={tr('update.never')} t={t} onPress={() => answerLater('never')} />
+            </View>
+          </Appear>
+        )}
+
+        {!setup && !queue && !askSpeech && !inviteOpen && (hintList.length > 0 || keeping) && (
           <Appear key={'hints-' + lastId} still={still} delay={pause()}>
             <View style={styles.chips}>
               {hintList.map(h => (
@@ -645,10 +868,27 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
                   testID={h.id === 'setup' && (mode === 'demo' || !settings?.onboardingCompletedAt) ? 'setup-start' : 'chat-hint-' + h.id}
                   onPress={() => act(h.id, h.label)} />
               ))}
+              {keeping && <Chip testID="chat-hint-history" t={t} label={tr('history.title')} onPress={onOpenHistory} />}
             </View>
           </Appear>
         )}
       </ScrollView>
+
+      {notices.length > 0 && (
+        <View testID="conversations-status" accessibilityRole="alert" accessibilityLiveRegion="polite"
+          style={[styles.statusStrip, { backgroundColor: t.card2, borderColor: t.border, marginHorizontal: compact ? 12 : 24 }]}>
+          {notices.map(notice => (
+            <View key={notice.key} style={styles.statusRow}>
+              <Text style={[styles.statusText, { color: t.text }]}>{tr(notice.key)}</Text>
+              <View style={styles.chips}>
+                {notice.retry && <Chip testID="conversations-retry" label={tr('conversations.retry')} t={t}
+                  onPress={() => syncRef.current?.retry()} />}
+                {notice.history && <Chip testID="conversations-status-history" label={tr('history.title')} t={t} onPress={onOpenHistory} />}
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
 
       <View style={[styles.dock, { paddingHorizontal: compact ? 12 : 24 }]}>
         <View style={[styles.composer, { backgroundColor: t.surface, borderColor: focused || listening ? t.accent : t.border },
@@ -819,6 +1059,9 @@ const styles = StyleSheet.create({
   primaryText: { fontSize: 15, fontWeight: '700' },
   textButton: { alignItems: 'center', paddingVertical: 8 },
   linkText: { fontSize: 13, textDecorationLine: 'underline' },
+  statusStrip: { width: '100%', maxWidth: 720, alignSelf: 'center', borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, gap: 8 },
+  statusRow: { gap: 8 },
+  statusText: { fontSize: 13, lineHeight: 19 },
   dock: { paddingTop: 6, paddingBottom: 18 },
   composer: { width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8,
     borderWidth: 1, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 8 },

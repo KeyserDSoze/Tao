@@ -14,7 +14,8 @@ import { filterLoadedByTag, tagOptions } from '../services/timelineTagFilter';
 import { groupTimelineByLocalDay } from '../services/timelineDayGrouping';
 import { dayOptions, filterLoadedByLocalDay } from '../services/timelineDayFilter';
 import { filterLoadedByText } from '../services/timelineTextFilter';
-import { ChatHome } from '../components/ChatHome';
+import { ChatHome, type ChatCommand } from '../components/ChatHome';
+import { HistoryPanel } from '../components/HistoryPanel';
 import { SettingsPanel } from '../components/SettingsPanel';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { LegalLinks } from '../components/LegalLinks';
@@ -127,6 +128,13 @@ export default function Home() {
   const [profile, setProfile] = useState<{ name: string | null; email: string | null; subject: string | null } | null>(null);
   const [socialProviders, setSocialProviders] = useState<ConnectorProviderId[]>([]);
   const [setupRequest, setSetupRequest] = useState(0);
+  // What the history and the settings ask of the chat (a new conversation, one opened, one deleted, the consent revoked...).
+  // A counter says "a new request": the chat stays mounted and answers each one once.
+  const [chatCommand, setChatCommand] = useState<ChatCommand | null>(null);
+  const askChat = (request: { kind: ChatCommand['kind']; id?: string }) =>
+    setChatCommand(previous => ({ n: (previous?.n ?? 0) + 1, kind: request.kind, id: request.id } as ChatCommand));
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
 
   // Keep every consent-history page and its opaque cursor confined to the
@@ -556,11 +564,14 @@ export default function Home() {
   const signedIn = webMode.kind === 'cloud' && authState === 'signed-in' && apiRef.current !== null;
   const canSettings = signedIn || webMode.kind === 'demo';
   const push = usePushNotifications(signedIn ? apiRef.current : null, signedIn ? profile?.subject ?? null : null);
-  const activeView = resolveView(view, canSettings);
-  // A deep link to the settings without a session (or a session that ended) goes back to the chat, in place.
+  // The history of the conversations needs a signed-in session: the demo keeps nothing, so it has no history either.
+  const canHistory = signedIn;
+  const activeView = resolveView(view, canSettings, canHistory);
+  // A deep link to a view that is not allowed (the settings without a session, the history in the demo, a session that
+  // ended) goes back to the chat, in place. While the session is still being checked the chat only waits.
   useEffect(() => {
-    if (view === 'settings' && !canSettings && authState !== 'checking') setView('chat', 'replace');
-  }, [view, canSettings, authState]);
+    if (view !== activeView && authState !== 'checking') setView('chat', 'replace');
+  }, [view, activeView, authState]);
   const chatMode = webMode.kind === 'demo' ? 'demo' : webMode.kind === 'invalid' ? 'invalid' :
     authState === 'signed-in' ? 'signed-in' : authState === 'checking' ? 'checking' : 'signed-out';
   const initials = (profile?.name ?? profile?.email ?? '').split(/[\s@.]+/).filter(Boolean).slice(0, 2)
@@ -599,7 +610,9 @@ export default function Home() {
           socialProviders={socialProviders} onLogin={idp => { void login(idp); }}
           onOpenMemory={prefill => { if (prefill !== undefined) setDraft(prefill); setView('memory'); }}
           onOpenSettings={() => setView(canSettings ? 'settings' : 'memory')} setupRequest={setupRequest}
-          voice={voice} onRoutes={setAiRoutes} still={still} compact={compact} />
+          voice={voice} onRoutes={setAiRoutes} still={still} compact={compact}
+          command={chatCommand} onOpenHistory={() => setView('history')} onInviteOpen={setInviteOpen}
+          onConversation={setConversationId} />
       </View>
       {activeView === 'chat' && <LegalLinks theme={p} />}
       {activeView === 'settings' && (
@@ -610,7 +623,18 @@ export default function Home() {
             onLogout={signedIn ? () => { setView('chat'); void logout(); } : null}
             onOpenMemory={() => setView('memory')}
             onRunSetup={() => { setView('chat'); setSetupRequest(n => n + 1); }}
-            onToggleTheme={() => setOverride(mode === 'dark' ? 'light' : 'dark')} voice={voice} updates={updates} push={push} />
+            onToggleTheme={() => setOverride(mode === 'dark' ? 'light' : 'dark')} voice={voice} updates={updates} push={push}
+            onConversations={change => askChat({ kind: change })} onOpenHistory={() => setView('history')} />
+        </ScrollView>
+      )}
+      {activeView === 'history' && apiRef.current && (
+        <ScrollView style={styles.fill} contentContainerStyle={[styles.sheet, { paddingHorizontal: compact ? 14 : 22 }]}>
+          <HistoryPanel api={apiRef.current} theme={p} currentId={conversationId}
+            onOpen={id => { askChat({ kind: 'open', id }); setView('chat'); }}
+            onNew={() => { askChat({ kind: 'new' }); setView('chat'); }}
+            onDeleted={id => askChat({ kind: 'deleted', id })}
+            onDeletedAll={() => askChat({ kind: 'deleted-all' })}
+            onOpenSettings={() => setView('settings')} />
         </ScrollView>
       )}
       {activeView === 'memory' && <ScrollView style={styles.fill} contentContainerStyle={[styles.page, { paddingHorizontal: compact ? 14 : 22 }]}>
@@ -985,7 +1009,7 @@ export default function Home() {
       </View>
       </ScrollView>}
       <UpdateBanner updates={updates} theme={p} />
-      <NotificationInvite push={push} signedIn={signedIn} otherPromptOpen={updates.decision === 'prompt'} theme={p} />
+      <NotificationInvite push={push} signedIn={signedIn} otherPromptOpen={updates.decision === 'prompt' || inviteOpen} theme={p} />
     </View>
   );
 }

@@ -140,6 +140,12 @@ export function lineForServer(text: string): string | null {
   return clean === '' || clean.length > CONVERSATION_LIMITS.text ? null : clean;
 }
 
+/**
+ * A title (words of the user, in any language) set inside a sentence of the interface: isolated, so that its direction cannot
+ * reorder the words around it. For the screen only; the server would refuse these marks, and `cleanLine` removes them.
+ */
+export const isolated = (text: string): string => '\u2068' + text + '\u2069';
+
 /** The agent of a line, only when it is a slug the server takes: a label that would make it refuse the line is left out. */
 export const agentIdForServer = (agentId: string | undefined): string | undefined =>
   agentId !== undefined && AGENT_ID.test(agentId) ? agentId : undefined;

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CloudApiError, MemoryApi } from '../../src/mobile/src/services/memoryApi';
 import {
-  AGENT_ID, CONVERSATION_ERROR_CODES, CONVERSATION_LIMITS, agentIdForServer, cleanLine, lineForServer, parseStoredMessage, titleFrom
+  AGENT_ID, CONVERSATION_ERROR_CODES, CONVERSATION_LIMITS, agentIdForServer, cleanLine, isolated, lineForServer, parseStoredMessage, titleFrom
 } from '../../src/mobile/src/services/conversations';
 import { ConversationSync } from '../../src/mobile/src/services/conversationSync';
 import { fakeConversationsServer, isAppend } from './conversations-server';
@@ -84,6 +84,14 @@ describe('point 1: the text of a line (what the app keeps, what it removes)', ()
     expect(titleFrom(PERSIAN)).toBe(PERSIAN);
     expect(titleFrom('Piano\u200b di\u202e giugno\r\n\tfinale')).toBe('Piano di giugno finale');
     expect(titleFrom('\u200b \u200e')).toBeUndefined();
+  });
+});
+
+describe('a title inside a sentence of the interface', () => {
+  it('is isolated, so an Arabic or Hebrew title cannot reorder the words around it, and the marks never reach the server', () => {
+    const sentence = `Riprendo la conversazione «${isolated('مرحبا')}».`;
+    expect(sentence).toBe('Riprendo la conversazione «\u2068مرحبا\u2069».');
+    expect(cleanLine(isolated('مرحبا'))).toBe('مرحبا');
   });
 });
 

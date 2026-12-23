@@ -1,15 +1,16 @@
-/** The three views of the app. The chat stays mounted underneath the other two. */
-export type View = 'chat' | 'settings' | 'memory';
+/** The views of the app. The chat stays mounted underneath the others. */
+export type View = 'chat' | 'settings' | 'memory' | 'history';
 
 const PARAM = 'view';
 /** What goes into the address for each view. Nothing but this: no card key, id, code or any personal data. */
-const TOKENS: Record<Exclude<View, 'chat'>, string> = { settings: 'settings', memory: 'privacy' };
+const TOKENS: Record<Exclude<View, 'chat'>, string> = { settings: 'settings', memory: 'privacy', history: 'history' };
 
 /** The view an address asks for; anything unknown is the chat. */
 export function viewFromSearch(search: string): View {
   const token = new URLSearchParams(search).get(PARAM);
   if (token === TOKENS.settings) return 'settings';
   if (token === TOKENS.memory) return 'memory';
+  if (token === TOKENS.history) return 'history';
   return 'chat';
 }
 
@@ -18,9 +19,14 @@ export function searchForView(view: View): string {
   return view === 'chat' ? '' : `?${PARAM}=${TOKENS[view]}`;
 }
 
-/** The settings need a signed-in session (or the demo); asking for them without one shows the chat. */
-export function resolveView(view: View, canSettings: boolean): View {
-  return view === 'settings' && !canSettings ? 'chat' : view;
+/**
+ * The settings need a signed-in session (or the demo); the history of the conversations only a signed-in one (the demo
+ * keeps nothing). Asking for a view that is not allowed shows the chat.
+ */
+export function resolveView(view: View, canSettings: boolean, canHistory = false): View {
+  if (view === 'settings' && !canSettings) return 'chat';
+  if (view === 'history' && !canHistory) return 'chat';
+  return view;
 }
 
 /** The address bar and the back button, as the controller needs them (the browser's `history`, or a fake). */

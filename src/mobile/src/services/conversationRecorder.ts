@@ -42,11 +42,19 @@ export class ConversationRecorder {
   private readonly unsubscribe: () => void;
   private active = true;
 
-  constructor(private readonly store: ConversationStore, private readonly queue: { enqueue(message: NewMessageDto): void }) {
+  /**
+   * `from`: the id of the first line to take, when the saving starts after the chat did (the consent is only known once the
+   * chat has opened): what the person said in between is then saved, in order. Without it only what comes next is.
+   */
+  constructor(
+    private readonly store: ConversationStore, private readonly queue: { enqueue(message: NewMessageDto): void },
+    options: { from?: number } = {}
+  ) {
     const state = store.getSnapshot();
     this.epoch = state.epoch;
-    this.cursor = state.nextId;
+    this.cursor = options.from ?? state.nextId;
     this.unsubscribe = store.subscribe(() => this.observe());
+    if (options.from !== undefined) this.observe();
   }
 
   private observe(): void {

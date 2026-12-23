@@ -23,8 +23,10 @@ function fakeHistory(initial = '') {
 }
 
 describe('the view in the address', () => {
-  it('reads settings and privacy from ?view= and anything else as the chat', () => {
+  it('reads settings, privacy and history from ?view= and anything else as the chat', () => {
     expect(viewFromSearch('?view=settings')).toBe('settings');
+    expect(viewFromSearch('?view=history')).toBe('history');
+    expect(viewFromSearch('?view=History')).toBe('chat');
     expect(viewFromSearch('?view=privacy')).toBe('memory');
     expect(viewFromSearch('')).toBe('chat');
     expect(viewFromSearch('?view=chat')).toBe('chat');
@@ -43,8 +45,10 @@ describe('the view in the address', () => {
     expect(searchForView('chat')).toBe('');
     expect(searchForView('settings')).toBe('?view=settings');
     expect(searchForView('memory')).toBe('?view=privacy');
-    for (const view of ['chat', 'settings', 'memory'] as const)
-      expect(searchForView(view)).toMatch(/^(\?view=(settings|privacy))?$/);
+    expect(searchForView('history')).toBe('?view=history');
+    // The history of the conversations is a view like the others: not the id of a conversation, not a word of one.
+    for (const view of ['chat', 'settings', 'memory', 'history'] as const)
+      expect(searchForView(view)).toMatch(/^(\?view=(settings|privacy|history))?$/);
   });
 
   it('settings need a session (or the demo); notes and privacy and the chat do not', () => {
@@ -52,6 +56,15 @@ describe('the view in the address', () => {
     expect(resolveView('settings', false)).toBe('chat');
     expect(resolveView('memory', false)).toBe('memory');
     expect(resolveView('chat', false)).toBe('chat');
+  });
+
+  it('the history needs a signed-in session: not the demo, not a signed-out visitor, and a missing answer means no', () => {
+    expect(resolveView('history', true, true)).toBe('history');
+    expect(resolveView('history', true, false)).toBe('chat'); // the demo can open the settings, not the history
+    expect(resolveView('history', false, false)).toBe('chat');
+    expect(resolveView('history', true)).toBe('chat');
+    expect(resolveView('settings', true, false)).toBe('settings');
+    expect(resolveView('memory', false, false)).toBe('memory');
   });
 });
 
@@ -139,8 +152,19 @@ describe('the view controller', () => {
     detach();
   });
 
-  it('is typed on the three views of the app', () => {
-    const views: View[] = ['chat', 'settings', 'memory'];
+  it('a deep link to the history is followed, and the back button leaves it for the view before', () => {
+    const browser = fakeHistory('?view=history');
+    const controller = new ViewController(browser.history);
+    controller.attach();
+    expect(controller.getView()).toBe('history');
+    controller.select('chat');
+    expect(browser.entries).toEqual(['?view=history', '']);
+    browser.back();
+    expect(controller.getView()).toBe('history');
+  });
+
+  it('is typed on the four views of the app', () => {
+    const views: View[] = ['chat', 'settings', 'memory', 'history'];
     expect(views.map(searchForView).map(viewFromSearch)).toEqual(views);
   });
 });

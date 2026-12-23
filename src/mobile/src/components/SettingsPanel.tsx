@@ -6,6 +6,7 @@ import {
   type SettingsResponseDto
 } from '../services/memoryApi';
 import { newId, summary, toSaveBody, type DraftAccount, type SettingsDto } from '../services/setupFlow';
+import { CONVERSATION_LIMITS, activeConversationsGrant } from '../services/conversations';
 import type { AiEngine } from '../services/aiRouter';
 import { intlTag, localeInfo, useLocale, useT, type MessageKey } from '../i18n';
 import { ConnectionsPanel } from './ConnectionsPanel';
@@ -28,7 +29,7 @@ const capabilityKeys = new Set<string>(['calendar.read', 'mail.read', 'tasks.rea
  * account (demo) only appearance, voice and notes are available.
  */
 export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLogout, onOpenMemory, onRunSetup,
-  onToggleTheme, voice, updates, push }: {
+  onToggleTheme, voice, updates, push, onConversations, onOpenHistory }: {
   api: MemoryApi | null;
   theme: Theme;
   profile: { name: string | null; email: string | null } | null;
@@ -40,6 +41,9 @@ export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLog
   voice: VoiceControl;
   updates: AppUpdates;
   push: PushNotifications;
+  /** The consent to keep the conversations was given or revoked here: the chat follows (starts saving, or empties). */
+  onConversations: (change: 'granted' | 'revoked') => void;
+  onOpenHistory: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -48,6 +52,10 @@ export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLog
   const [state, setState] = useState<SettingsResponseDto | null>(null);
   const [speech, setSpeech] = useState<ConsentDto | null>(null);
   const [mcp, setMcp] = useState<ConsentDto | null>(null);
+  const [conversations, setConversations] = useState<ConsentDto | null>(null);
+  // Until the consents are read the card does not say "off": it does not know.
+  const [consentsRead, setConsentsRead] = useState(false);
+  const [confirmingRevoke, setConfirmingRevoke] = useState(false);
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
   const live = useRef(true);
@@ -60,6 +68,8 @@ export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLog
       setState(result);
       setSpeech(grants.find(g => g.source === SPEECH_SOURCE && g.purpose === SPEECH_PURPOSE && g.active) ?? null);
       setMcp(grants.find(g => g.source === MCP_SOURCE && g.purpose === MCP_PURPOSE && g.active) ?? null);
+      setConversations(activeConversationsGrant(grants));
+      setConsentsRead(true);
     } catch (e) {
       if (live.current) setMessage(e instanceof CloudApiError ? e.message : t('settings.loadFailed'));
     }
@@ -134,6 +144,42 @@ export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLog
       }
     } catch (e) {
       if (live.current) setMessage(e instanceof CloudApiError ? e.message : t('settings.saveFailed'));
+    } finally {
+      if (live.current) setSaving(false);
+    }
+  }
+
+  async function grantConversations() {
+    if (!api) return;
+    setSaving(true);
+    setMessage('');
+    try {
+      const grant = await api.grantConversations();
+      if (!live.current) return;
+      setConversations(grant);
+      setMessage(t('settings.conversationsGranted'));
+      onConversations('granted');
+    } catch (e) {
+      if (live.current) setMessage(e instanceof CloudApiError ? e.message : t('settings.saveFailed'));
+    } finally {
+      if (live.current) setSaving(false);
+    }
+  }
+
+  /** Revoking deletes every saved conversation (the server does it in the same step), so it is asked twice. */
+  async function revokeConversations() {
+    if (!api || !conversations) return;
+    setSaving(true);
+    setMessage('');
+    setConfirmingRevoke(false);
+    try {
+      await api.revokeConsent(conversations.id);
+      if (!live.current) return;
+      setConversations(null);
+      setMessage(t('settings.conversationsRevoked'));
+      onConversations('revoked');
+    } catch (e) {
+      if (live.current) setMessage(e instanceof CloudApiError ? e.message : t('settings.revokeFailed'));
     } finally {
       if (live.current) setSaving(false);
     }
@@ -237,6 +283,45 @@ export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLog
             briefing: engineName(routes.briefing) })}
         </Text>
       </View>
+
+      {api && (
+        <View testID="settings-conversations-card" style={card}>
+          <Text style={[styles.kicker, { color: p.subtle }]}>{t('settings.conversationsKicker')}</Text>
+          <Text style={[styles.hint, heading]}>{t('conversations.consentText')}</Text>
+          <Text style={[styles.hint, { color: p.subtle }]}>
+            {t('conversations.retention', { days: String(CONVERSATION_LIMITS.retentionDays) })}
+          </Text>
+          {consentsRead && (
+            <>
+              <Text testID="settings-conversations" style={[styles.hint, heading]}>
+                {conversations
+                  ? t('settings.conversationsActive', { date: new Date(conversations.expiresAt).toLocaleDateString(intlTag()) })
+                  : t('settings.conversationsOff')}
+              </Text>
+              {confirmingRevoke ? (
+                <View accessibilityRole="alert">
+                  <Text style={[styles.hint, heading]}>{t('settings.conversationsRevokeConfirm')}</Text>
+                  <View style={styles.row}>
+                    <Button testID="settings-conversations-revoke-confirm" p={p} primary disabled={saving}
+                      label={t('settings.conversationsRevokeYes')} onPress={() => { void revokeConversations(); }} />
+                    <Button testID="settings-conversations-revoke-cancel" p={p} label={t('common.cancel')}
+                      onPress={() => setConfirmingRevoke(false)} />
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.row}>
+                  <Button testID="settings-conversations-toggle" p={p} primary={!conversations} disabled={saving}
+                    label={t(conversations ? 'settings.conversationsRevoke' : 'settings.conversationsGrant')}
+                    onPress={() => { if (conversations) setConfirmingRevoke(true); else void grantConversations(); }} />
+                  {!!conversations && (
+                    <Button testID="settings-open-history" p={p} label={t('history.title')} onPress={onOpenHistory} />
+                  )}
+                </View>
+              )}
+            </>
+          )}
+        </View>
+      )}
 
       {api && (
         <View style={card}>

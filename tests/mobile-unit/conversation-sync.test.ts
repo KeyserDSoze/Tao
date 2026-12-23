@@ -550,6 +550,24 @@ describe('which lines of the chat are saved: only text, never a widget and never
     recorder.stop();
   });
 
+  it('can start at a line: what the user said while the chat was opening is saved once the consent is known, in order, and what came before is not', async () => {
+    const { sync, server } = setup();
+    const store = new ConversationStore();
+    const session = store.session();
+    session.line(line('prima di tutto', { from: 'user' }));
+    const from = store.getSnapshot().nextId;
+    // The chat opens: the person types before the answer of the server comes, and Tao answers.
+    session.line(line('mentre apre', { from: 'user' }));
+    session.line(line('ecco'));
+    session.widget({ from: 'tao', widget: 'today', provenance: 'script' });
+    session.line(line('Buongiorno', { hero: true, ephemeral: true }));
+    const recorder = new ConversationRecorder(store, sync, { from });
+    session.line(line('dopo', { from: 'user' }));
+    await sync.settle();
+    expect(server.appendCalls().map(c => c.body!.text)).toEqual(['mentre apre', 'ecco', 'dopo']);
+    recorder.stop();
+  });
+
   it('stops with the session: a line of a chat that was emptied (logout, another user) is never saved', async () => {
     const { sync, server } = setup();
     const store = new ConversationStore();
@@ -619,6 +637,48 @@ describe('opening the chat', () => {
     server.fault(c => c.method === 'GET' && c.path === '/api/v1/conversations', { status: 403, error: 'conversations_consent_required' }, 1);
     expect(await bootConversations({ api, sync, alive: () => true })).toEqual({ kind: 'off', offer: false, revoked: true });
     expect(sync.state).toMatchObject({ status: 'off', reason: 'consent' });
+  });
+
+  it('a new conversation asked for (plan "fresh"): saving is on, nothing old is read, and the first line opens a conversation of its own', async () => {
+    const { sync, server, api } = setup({ on: false });
+    const old = server.seed('Ieri', [{ from: 'user', text: 'a' }]);
+    expect(await bootConversations({ api, sync, alive: () => true, plan: 'fresh' })).toEqual({ kind: 'on', restored: null, failed: false });
+    expect(server.calls.map(c => c.path)).toEqual(['/api/v1/consents']);
+    sync.enqueue(user('nuova'));
+    await sync.settle();
+    expect(server.mine()).toHaveLength(2);
+    expect(server.linesOf(old.id)).toHaveLength(1);
+    expect(said(server.mine().find(c => c.id !== old.id)!.messages)).toEqual(['nuova']);
+  });
+
+  it('a conversation chosen from the history (plan { open }) is read and the next lines go to it', async () => {
+    const { sync, server, api } = setup({ on: false });
+    const chosen = server.seed('Scelta', [{ from: 'user', text: 'q' }, { from: 'tao', text: 'r' }]);
+    server.seed('Più recente', [{ from: 'user', text: 'z' }]);
+    const result = await bootConversations({ api, sync, alive: () => true, plan: { open: chosen.id } });
+    expect(result).toMatchObject({ kind: 'on', failed: false });
+    if (result.kind !== 'on') return;
+    expect(result.restored?.conversation.title).toBe('Scelta');
+    expect(said(result.restored!.lines)).toEqual(['q', 'r']);
+    sync.enqueue(user('seguito'));
+    await sync.settle();
+    expect(said(server.linesOf(chosen.id))).toEqual(['q', 'r', 'seguito']);
+  });
+
+  it('a conversation chosen that is no longer there (deleted elsewhere) starts a clean chat and says it was lost, not that the last failed', async () => {
+    const { sync, server, api } = setup({ on: false });
+    const result = await bootConversations({ api, sync, alive: () => true, plan: { open: '00000000-0000-4000-8000-0000000000aa' } });
+    expect(result).toEqual({ kind: 'on', restored: null, failed: false, lost: true });
+    expect(sync.state).toMatchObject({ status: 'on', conversationId: null });
+    expect(server.calls.filter(c => c.path.startsWith('/api/v1/conversations/') && c.method === 'GET')).toHaveLength(1);
+  });
+
+  it('a conversation chosen that cannot be read starts a clean chat and says it failed', async () => {
+    const { sync, server, api } = setup({ on: false });
+    const chosen = server.seed('Scelta', [{ from: 'user', text: 'q' }]);
+    server.fault(c => c.method === 'GET' && c.path === '/api/v1/conversations/' + chosen.id, 'drop-before', 9);
+    expect(await bootConversations({ api, sync, alive: () => true, plan: { open: chosen.id } })).toEqual({ kind: 'on', restored: null, failed: true });
+    expect(sync.state.status).toBe('on');
   });
 
   it('the answer of a session that ended is thrown away', async () => {
