@@ -90,4 +90,4 @@ tuo tono (solo testo) → prepara un'azione da confermare con un tocco. Ogni gra
 5. Calibrazione del Gemello e scala dell'autonomia.
 6. Organizzatore: proposte, modalità ombra, poi ricablaggio.
 
-Le bozze delle issue sono in [agentic-backlog-drafts.md](agentic-backlog-drafts.md).
+Le issue sono elencate in [agentic-backlog.md](agentic-backlog.md) (epic #255).
