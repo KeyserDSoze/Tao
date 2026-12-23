@@ -265,10 +265,11 @@ public sealed class ApiConnectorTests
     private sealed class FakePush : IWebPushSender
     {
         public List<(string Endpoint, string Json)> Sent { get; } = [];
+        public PushResult Result { get; set; } = PushResult.Sent;
         public Task<PushResult> SendAsync(PushSubscription subscription, ReadOnlyMemory<byte> payload, CancellationToken ct)
         {
             lock (Sent) Sent.Add((subscription.Endpoint, Encoding.UTF8.GetString(payload.Span)));
-            return Task.FromResult(PushResult.Sent);
+            return Task.FromResult(Result);
         }
     }
 
@@ -487,6 +488,66 @@ public sealed class ApiConnectorTests
 
         using (var removed = await Send(http, HttpMethod.Delete, $"/api/v1/reminders/{id}", tenant))
             Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+    }
+
+    [Fact]
+    public async Task AReminderIsNotLostWhenThePushServiceIsTemporarilyDownAndGoesOutOnTheNextTry()
+    {
+        await ClearVapidAsync();
+        var fake = new FakePush { Result = PushResult.Failed };
+        using var environment = new TemporaryEnvironment(Settings().ToDictionary(
+            x => x.Key.Replace(":", "__"), x => x.Value));
+        using var host = Host(new ScriptedProvider(), push: fake);
+        using var http = host.CreateClient();
+        var tenant = "api-rem-retry-" + Guid.NewGuid().ToString("N");
+        await GrantPushAsync(http, tenant);
+        using (var sub = await Send(http, HttpMethod.Post, "/api/v1/push/subscriptions", tenant, Subscription("phone")))
+            Assert.Equal(HttpStatusCode.Created, sub.StatusCode);
+        Guid id;
+        using (var created = await Send(http, HttpMethod.Post, "/api/v1/reminders", tenant,
+            new { text = "Chiama Marco", repeat = "daily", time = "09:00", timeZone = "Europe/Rome" }))
+        {
+            using var json = await Json(created);
+            id = json.RootElement.GetProperty("id").GetGuid();
+        }
+
+        async Task Update(string set)
+        {
+            await using var app = NpgsqlDataSource.Create(Environment.GetEnvironmentVariable("TAO_TEST_APP_DB")!);
+            await using var actor = await PostgresActorScope.OpenAsync(app, tenant, "alice", default);
+            await using var command = new NpgsqlCommand($"UPDATE reminders SET {set} WHERE id = @id", actor.Connection, actor.Transaction);
+            command.Parameters.AddWithValue("id", id);
+            await command.ExecuteNonQueryAsync();
+            await actor.CommitAsync(default);
+        }
+        async Task Dispatch()
+        {
+            using var scope = host.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<ReminderDispatcher>().DispatchDueAsync(default);
+        }
+        async Task<(bool Sent, bool Due)> State()
+        {
+            using var list = await Send(http, HttpMethod.Get, "/api/v1/reminders", tenant);
+            using var json = await Json(list);
+            var reminder = json.RootElement.EnumerateArray().Single(r => r.GetProperty("id").GetGuid() == id);
+            return (reminder.GetProperty("lastSentAt").ValueKind != JsonValueKind.Null,
+                reminder.GetProperty("nextRunAt").GetDateTimeOffset() <= DateTimeOffset.UtcNow);
+        }
+
+        await Update("next_run_at = now() - interval '1 minute'");
+        await Dispatch();
+        // The service said "try later": the reminder was not completed, so it still waits for its turn.
+        Assert.Single(fake.Sent);
+        Assert.Equal((false, true), await State());
+        // Still claimed: another replica or the next poll must not hammer the push service.
+        await Dispatch();
+        Assert.Single(fake.Sent);
+
+        await Update("claimed_until = now() - interval '1 second'");
+        fake.Result = PushResult.Sent;
+        await Dispatch();
+        Assert.Equal(2, fake.Sent.Count);
+        Assert.Equal((true, false), await State());
     }
 
     private static object Rpc(string method, object? parameters = null, int id = 1) =>

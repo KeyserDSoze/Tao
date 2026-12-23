@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Tao.Domain;
 
 namespace Tao.Application;
@@ -60,7 +61,7 @@ public sealed class ReminderService(IReminderStore store, TimeProvider time)
 
 /// <summary>Sends the reminders that are due as push notifications to the user's own devices (ADR 0113).</summary>
 public sealed class ReminderDispatcher(IReminderClaims claims, IReminderStore reminders, IPushSubscriptionStore subscriptions,
-    IConsentGuard consent, IWebPushSender sender, TimeProvider time)
+    IConsentGuard consent, IWebPushSender sender, TimeProvider time, ILogger<ReminderDispatcher>? logger = null)
 {
     public const int BatchSize = 50;
     public static readonly TimeSpan Lease = TimeSpan.FromMinutes(5);
@@ -73,43 +74,67 @@ public sealed class ReminderDispatcher(IReminderClaims claims, IReminderStore re
         var processed = 0;
         foreach (var claimed in await claims.ClaimDueAsync(BatchSize, Lease, ct))
         {
-            try { await DispatchAsync(claimed, ct); processed++; }
+            try { if (await DispatchAsync(claimed, ct)) processed++; }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch { /* the claim expires and the reminder is tried again */ }
+            catch (Exception e)
+            {
+                // The claim lapses and the reminder is tried again. Never the exception object or its message
+                // (it could carry the reminder text, an endpoint or a key): only the opaque id and the type.
+                logger?.LogWarning("Reminder {ReminderId} could not be processed ({ErrorType}); it will be tried again.",
+                    claimed.Id, e.GetType().Name);
+            }
         }
         return processed;
     }
 
-    private async Task DispatchAsync(ClaimedReminder claimed, CancellationToken ct)
+    /// <summary>False when the reminder was left claimed for a retry: the failure was temporary.</summary>
+    private async Task<bool> DispatchAsync(ClaimedReminder claimed, CancellationToken ct)
     {
         var (tenant, owner) = (claimed.TenantId, claimed.OwnerSubject);
         var reminder = await reminders.GetAsync(tenant, owner, claimed.Id, ct);
-        if (reminder is null) return;
+        if (reminder is null) return true;
         var now = time.GetUtcNow();
         var zone = ReminderRules.TryZone(reminder.TimeZone, out var found) ? found : TimeZoneInfo.Utc;
         var next = ReminderRules.Next(reminder.Repeat, reminder.At, reminder.Date, zone, now);
         var late = reminder.NextRunAt is { } due && now - due > MaxLateness;
         DateTimeOffset? sentAt = null;
-        if (!late && await TryNotifyAsync(tenant, owner, reminder, ct)) sentAt = now;
+        if (!late)
+        {
+            switch (await TryNotifyAsync(tenant, owner, reminder, ct))
+            {
+                case Outcome.Delivered: sentAt = now; break;
+                case Outcome.TryAgain:
+                    // A temporary failure of the push service: completing would clear the next run, and a one-off
+                    // would be lost. The claim lapses (Lease) and the reminder is due again until it is too late.
+                    logger?.LogInformation("Reminder {ReminderId} not delivered, the push service is temporarily unavailable; it will be retried.",
+                        reminder.Id);
+                    return false;
+            }
+        }
         await reminders.CompleteAsync(tenant, owner, reminder.Id, sentAt, next, ct);
+        return true;
     }
 
-    private async Task<bool> TryNotifyAsync(string tenant, string owner, Reminder reminder, CancellationToken ct)
+    private enum Outcome { Delivered, Skipped, TryAgain }
+
+    /// <summary>Delivered to at least one device; skipped for good (no consent, no device, permanent refusals); or temporary failure only.</summary>
+    private async Task<Outcome> TryNotifyAsync(string tenant, string owner, Reminder reminder, CancellationToken ct)
     {
         try { await consent.EnsureActiveAsync(tenant, owner, PushNotificationSource.Name, ConsentGrant.PushNotifications, ct); }
-        catch (ConsentRequiredException) { return false; }
+        catch (ConsentRequiredException) { return Outcome.Skipped; }
         var payload = JsonSerializer.SerializeToUtf8Bytes(new
         {
             title = "Tao", body = reminder.Text, tag = reminder.Id.ToString("D"), url = "./"
         });
-        var delivered = false;
+        bool delivered = false, temporary = false;
         foreach (var subscription in await subscriptions.ListAsync(tenant, owner, ct))
         {
             var result = await sender.SendAsync(subscription, payload, ct);
             if (result == PushResult.Gone) await subscriptions.RemoveAsync(tenant, owner, subscription.Id, ct);
             else await subscriptions.RecordOutcomeAsync(tenant, owner, subscription.Id, result == PushResult.Sent, ct);
             delivered |= result == PushResult.Sent;
+            temporary |= result == PushResult.Failed;
         }
-        return delivered;
+        return delivered ? Outcome.Delivered : temporary ? Outcome.TryAgain : Outcome.Skipped;
     }
 }

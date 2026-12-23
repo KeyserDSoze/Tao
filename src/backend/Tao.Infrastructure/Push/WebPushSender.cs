@@ -25,10 +25,14 @@ public sealed class WebPushSender(VapidKeyProvider vapid, OutboundClient client,
                     ["TTL"] = "86400",
                     ["Urgency"] = "normal"
                 }, BinaryBody: body), ct, maxBytes: 16 * 1024);
+            // 408, 429 and 5xx are the push service's own trouble (retry); any other refusal will not change.
             return response.Status is >= 200 and < 300 ? PushResult.Sent
-                : response.Status is 404 or 410 ? PushResult.Gone : PushResult.Failed;
+                : response.Status is 404 or 410 ? PushResult.Gone
+                : response.Status is 408 or 429 or >= 500 ? PushResult.Failed : PushResult.Rejected;
         }
-        catch (OutboundBlockedException) { return PushResult.Failed; }
-        catch (ArgumentException) { return PushResult.Failed; }
+        // The outbound client reports an unreachable host and a timeout as blocked, and a DNS failure as
+        // address_not_allowed (the endpoint host is already limited to known push services): all temporary.
+        catch (OutboundBlockedException e) { return e.Code is "unreachable" or "timeout" or "address_not_allowed" ? PushResult.Failed : PushResult.Rejected; }
+        catch (ArgumentException) { return PushResult.Rejected; }
     }
 }

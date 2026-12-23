@@ -19,13 +19,14 @@ public sealed class ReminderDispatchTests
         public Dictionary<Guid, Reminder> Rows { get; } = [];
         public List<(Guid Id, DateTimeOffset? Sent, DateTimeOffset? Next)> Completed { get; } = [];
         public Guid? Boom;
+        public Exception? BoomWith;
 
         public Task<IReadOnlyList<ClaimedReminder>> ClaimDueAsync(int batchSize, TimeSpan lease, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<ClaimedReminder>>(Rows.Values.Select(r => new ClaimedReminder(Tenant, Owner, r.Id)).ToArray());
         public Task<IReadOnlyList<Reminder>> ListAsync(string t, string o, CancellationToken ct) => Task.FromResult<IReadOnlyList<Reminder>>(Rows.Values.ToArray());
         public Task<Reminder?> GetAsync(string t, string o, Guid id, CancellationToken ct)
         {
-            if (id == Boom) throw new InvalidOperationException("database down");
+            if (id == Boom) throw BoomWith ?? new InvalidOperationException("database down");
             return Task.FromResult(Rows.GetValueOrDefault(id));
         }
         public Task<Reminder> AddAsync(string t, string o, ReminderDraft d, DateTimeOffset? next, CancellationToken ct) => throw new NotSupportedException();
@@ -71,13 +72,14 @@ public sealed class ReminderDispatchTests
         new(Guid.NewGuid(), text, ReminderRepeat.Daily, "Europe/Rome", new TimeOnly(9, 0), null, true, due ?? Now.AddMinutes(-1), null, Now.AddDays(-5));
 
     private static (ReminderDispatcher Dispatcher, Store Store, Subscriptions Subs, Sender Sender) Rig(
-        Reminder[] reminders, bool consent = true, Func<PushSubscription, PushResult>? result = null, params PushSubscription[] devices)
+        Reminder[] reminders, bool consent = true, Func<PushSubscription, PushResult>? result = null,
+        Microsoft.Extensions.Logging.ILogger<ReminderDispatcher>? logger = null, params PushSubscription[] devices)
     {
         var store = new Store();
         foreach (var r in reminders) store.Rows[r.Id] = r;
         var subs = new Subscriptions(devices);
         var sender = new Sender(result ?? (_ => PushResult.Sent));
-        return (new ReminderDispatcher(store, store, subs, new Consent(consent), sender, new Clock(Now)), store, subs, sender);
+        return (new ReminderDispatcher(store, store, subs, new Consent(consent), sender, new Clock(Now), logger), store, subs, sender);
     }
 
     [Fact]
@@ -119,6 +121,117 @@ public sealed class ReminderDispatchTests
         await dispatcher.DispatchDueAsync(default);
         Assert.DoesNotContain(subs.Rows, r => r.Id == gone.Id);
         Assert.Equal([(flaky.Id, false)], subs.Outcomes);
+    }
+
+    private static Reminder OneOff(string text = "Dentista", DateTimeOffset? due = null) =>
+        new(Guid.NewGuid(), text, ReminderRepeat.Once, "Europe/Rome", new TimeOnly(8, 59), new DateOnly(2026, 11, 27), true,
+            due ?? Now.AddMinutes(-1), null, Now.AddDays(-5));
+
+    [Fact]
+    public async Task ATemporaryPushFailureLeavesTheReminderClaimedToBeRetriedInsteadOfLosingIt()
+    {
+        foreach (var reminder in new[] { OneOff(), Daily() })
+        {
+            var result = PushResult.Failed;
+            var (dispatcher, store, subs, sender) = Rig([reminder], result: _ => result, devices: [Device("a")]);
+
+            await dispatcher.DispatchDueAsync(default);
+
+            // Not completed: the claim lapses and the reminder is due again; the schedule is untouched.
+            Assert.Empty(store.Completed);
+            Assert.Single(sender.Sent);
+            Assert.Equal([(subs.Rows[0].Id, false)], subs.Outcomes);
+
+            result = PushResult.Sent;
+            await dispatcher.DispatchDueAsync(default);
+            var done = Assert.Single(store.Completed);
+            Assert.Equal(Now, done.Sent);
+            Assert.Equal(reminder.Repeat == ReminderRepeat.Once, done.Next is null);
+        }
+    }
+
+    [Fact]
+    public async Task AReminderThatKeepsFailingIsLetGoOnceItIsTooLate()
+    {
+        var (dispatcher, store, _, sender) = Rig([OneOff(due: Now.AddHours(-7))], result: _ => PushResult.Failed, devices: [Device("a")]);
+        await dispatcher.DispatchDueAsync(default);
+        Assert.Empty(sender.Sent);
+        var done = Assert.Single(store.Completed);
+        Assert.Null(done.Sent);
+        Assert.Null(done.Next);
+    }
+
+    [Fact]
+    public async Task OnlyPermanentOutcomesCompleteTheReminderWithoutASend()
+    {
+        var gone = Device("gone");
+        var rejected = Device("rejected");
+        var (dispatcher, store, _, _) = Rig([OneOff()], result: s => s.Id == gone.Id ? PushResult.Gone : PushResult.Rejected,
+            devices: [gone, rejected]);
+        await dispatcher.DispatchDueAsync(default);
+        Assert.Null(Assert.Single(store.Completed).Sent);
+
+        // No device at all is permanent as well: nothing to retry until the user subscribes.
+        var (alone, aloneStore, _, _) = Rig([OneOff()], devices: []);
+        await alone.DispatchDueAsync(default);
+        Assert.Single(aloneStore.Completed);
+    }
+
+    [Fact]
+    public async Task OneDeviceDeliveredIsEnoughEvenIfAnotherFailedTemporarily()
+    {
+        var good = Device("good");
+        var (dispatcher, store, _, sender) = Rig([OneOff()], result: s => s.Id == good.Id ? PushResult.Sent : PushResult.Failed,
+            devices: [good, Device("flaky")]);
+        await dispatcher.DispatchDueAsync(default);
+        Assert.Equal(2, sender.Sent.Count);
+        Assert.Equal(Now, Assert.Single(store.Completed).Sent);
+    }
+
+    [Fact]
+    public async Task AReminderThatCannotBeProcessedIsLoggedWithoutItsContent()
+    {
+        var secret = "Chiama l'avvocato per la causa";
+        var broken = Daily(secret);
+        var logger = new CapturingLogger();
+        var (dispatcher, store, _, _) = Rig([broken], devices: [Device("a")], logger: logger);
+        store.Boom = broken.Id;
+
+        Assert.Equal(0, await dispatcher.DispatchDueAsync(default));
+
+        var line = Assert.Single(logger.Lines);
+        Assert.Contains(broken.Id.ToString("D"), line);
+        Assert.Contains(nameof(InvalidOperationException), line);
+        Assert.DoesNotContain(secret, line);
+        Assert.DoesNotContain("database down", line);
+    }
+
+    [Fact]
+    public async Task AReminderThatCannotBeDecryptedIsLoggedAndTheOthersStillRun()
+    {
+        var good = Daily("buono");
+        var bad = Daily("illeggibile");
+        var logger = new CapturingLogger();
+        var (dispatcher, store, _, sender) = Rig([bad, good], devices: [Device("a")], logger: logger);
+        store.Boom = bad.Id;
+        store.BoomWith = new System.Security.Cryptography.CryptographicException("tag mismatch");
+        Assert.Equal(1, await dispatcher.DispatchDueAsync(default));
+        Assert.Single(sender.Sent);
+        Assert.Contains("CryptographicException", Assert.Single(logger.Lines));
+    }
+
+    private sealed class CapturingLogger : Microsoft.Extensions.Logging.ILogger<ReminderDispatcher>
+    {
+        public List<string> Lines { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId,
+            TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            // The exception object itself must not be attached: its message could carry content.
+            Assert.Null(exception);
+            if (logLevel >= Microsoft.Extensions.Logging.LogLevel.Warning) Lines.Add(formatter(state, exception));
+        }
     }
 
     [Fact]

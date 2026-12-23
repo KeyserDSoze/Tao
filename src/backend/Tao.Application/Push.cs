@@ -10,7 +10,12 @@ public static class PushNotificationSource
 
 public sealed record PushSubscription(Guid Id, string Endpoint, string P256dh, string Auth, DateTimeOffset CreatedAt, int Failures);
 
-public enum PushResult { Sent, Gone, Failed }
+/// <summary>
+/// Outcome of one push: <see cref="Sent"/>; <see cref="Gone"/> the subscription no longer exists (it is removed);
+/// <see cref="Failed"/> temporary (rate limit, server error, timeout, network): worth retrying;
+/// <see cref="Rejected"/> permanent for this subscription (the push service refuses it, or it is malformed): retrying will not help.
+/// </summary>
+public enum PushResult { Sent, Gone, Failed, Rejected }
 
 /// <summary>Actor-scoped storage of the user's own browsers; endpoint and keys are sealed at rest.</summary>
 public interface IPushSubscriptionStore

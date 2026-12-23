@@ -62,3 +62,16 @@ own script tag: it changes exactly when the web app changes, so a back-end-only 
   well-specified cryptography, verified here against the RFC 8291 example byte for byte.
 - A global dispatcher role with BYPASSRLS: refused; the narrow claim function exposes identifiers only.
 - Reminders in the browser only (timers, Notification Triggers): they do not fire when the app is closed.
+
+## Amendment 2026-12-23: a temporary push failure is retried, not lost
+
+The dispatcher used to complete a reminder whatever the push service answered, so a one-off reminder was lost on
+a 429, a 5xx or a timeout. `PushResult` now tells the cases apart: `Sent`; `Gone` (404/410, the subscription is
+removed); `Failed` (408, 429, 5xx, unreachable host, timeout, DNS failure: temporary); `Rejected` (any other
+refusal, or a malformed subscription: final). When no device received the notification and at least one failure
+was temporary, the reminder is not completed: its 5-minute claim lapses and it is due again, until it is more than
+6 hours late and is let go as before. One device delivered is enough to complete it. Consent missing, no device
+and only final refusals complete the reminder without a send, as before. A reminder that cannot be processed at
+all (database, decryption) is logged as a warning with its opaque id and the exception type only; never the
+exception message, the text, the endpoint or the owner.
+
