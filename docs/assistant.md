@@ -80,6 +80,13 @@ etichette: una lunga fila di etichette davanti non lo nasconde.
 **Costo.** Ripetizioni limitate in ogni espressione, tetto di 2000 caratteri e timeout di 250 ms per ricerca: un testo
 costruito non rende la scansione costosa (era di oltre un minuto). I campi di Tao sono tutti molto più corti del tetto.
 
+**Avvio a freddo.** Un timeout vale «contiene un riferimento» (fail closed), quindi una scansione lenta per un motivo
+che non è il testo, cioè il primo uso (JIT) su un host piccolo e occupato, sembrerebbe un testo ostile: su Azure il
+primo uso ha superato 250 ms e l'API non partiva (#293). Per questo: (1) i charter incorporati, scritti nel codice, non
+passano dalla scansione all'avvio (`AgentCharter.CreateBuiltIn`; un test li fa passare da `AgentCharter.Create`);
+(2) `UntrustedPatterns.WarmUp()` gira all'avvio, prima di ricevere richieste. Nessun costruttore statico o registrazione
+di servizi deve dipendere da una scansione a tempo.
+
 **Effetti collaterali del `Fold`**, visibili nel prompt: le forme a larghezza piena e le legature diventano ASCII, `…`
 diventa `...`, i caratteri invisibili spariscono, gli a capo diventano spazi.
 

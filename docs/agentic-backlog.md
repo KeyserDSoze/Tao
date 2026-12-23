@@ -23,6 +23,7 @@ di accettazione verificabili, test che falliscono prima dell'implementazione ([b
 | #268 | F0.13 | Registro dei descrittori delle tabelle personali |
 | #269 | F0.14 | Runtime e SDK .NET 10.0.16 |
 | #270 | F0.15 | Una sola redazione di link e indirizzi |
+| #293 | F0.26 | L'API non parte a freddo: timeout della regex nel costruttore statico dei charter |
 
 ## Fase 0: ancora da fare
 
