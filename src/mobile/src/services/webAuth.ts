@@ -1,5 +1,6 @@
 import { InMemoryWebStorage, UserManager, WebStorageStateStore } from 'oidc-client-ts';
 import { getLocale, t } from '../i18n';
+import { accessTokenSource } from './accessToken';
 import { hasOidcCallback, type WebCloudConfig } from './config';
 
 export interface BrowserAuth {
@@ -43,6 +44,7 @@ export function createBrowserAuth(config: WebCloudConfig): BrowserAuth {
     stateStore: new WebStorageStateStore({ store: window.sessionStorage, prefix: 'tao.pkce.' }),
     revokeTokensOnSignout: true
   });
+  const accessToken = accessTokenSource(manager);
   return {
     async handleRedirect() {
       if (!hasOidcCallback(window.location.search)) return false;
@@ -68,25 +70,7 @@ export function createBrowserAuth(config: WebCloudConfig): BrowserAuth {
       const text = (value: unknown) => typeof value === 'string' && value.trim() ? value.trim() : null;
       return { name: text(claims?.name) ?? text(claims?.preferred_username), email: text(claims?.email), subject: text(claims?.sub) };
     },
-    async accessToken() {
-      const user = await manager.getUser();
-      if (!user) throw new Error(t('auth.required'));
-      if (user.expires_in !== undefined && user.expires_in < 45) {
-        try {
-          const refreshed = await manager.signinSilent();
-          if (!refreshed?.access_token || refreshed.expired) throw new Error(t('auth.expired'));
-          return refreshed.access_token;
-        } catch {
-          await manager.removeUser();
-          throw new Error(t('auth.expired'));
-        }
-      }
-      if (!user.access_token || user.expired) {
-        await manager.removeUser();
-        throw new Error(t('auth.expired'));
-      }
-      return user.access_token;
-    },
+    accessToken,
     discardLocalSession: () => manager.removeUser(),
     async logout() {
       try {
