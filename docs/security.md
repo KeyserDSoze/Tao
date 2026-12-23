@@ -87,6 +87,14 @@ Questo documento descrive i controlli presenti su `main` e i rischi residui; non
 Lockfile npm e NuGet con restore bloccato, audit HIGH/CRITICAL in CI, CodeQL, Dependabot mensile,
 SDK .NET e immagini Docker fissati per digest.
 
+Advisory sulle dipendenze di build di Expo (non finiscono nel bundle dell'app): `cross-spawn`
+è aggiornato nel lockfile alla 7.1.2, `plist` è portato a `^5.0.1` con un `overrides` mirato in
+`src/mobile/package.json` (`simple-plist`, usato da `xcode` per `expo prebuild`, fissa `^3.0.5`).
+`plist` 5 è solo ESM: il test `dependency-security.test.ts` verifica la versione nel lockfile e che
+`simple-plist` continui a funzionare in CommonJS. Restano 3 advisory *moderate* su `minimatch 10.x`
+(tramite `@expo/fingerprint`): sotto la soglia del gate, il fix richiede un salto di major e va
+valutato con l'aggiornamento dell'SDK Expo. Mai `npm audit fix --force` (porterebbe a Expo 52).
+
 ## Rischi residui e azioni consigliate
 
 | Rischio | Mitigazione suggerita |
