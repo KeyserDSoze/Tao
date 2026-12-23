@@ -208,8 +208,9 @@ public sealed class ApiConnectorTests
         using var host = Host(new ScriptedProvider());
         using var http = host.CreateClient();
 
-        // The web app saves settings with PUT; a missing method makes the browser drop the call after the preflight.
-        foreach (var method in new[] { "GET", "POST", "PUT", "DELETE" })
+        // The web app saves settings with PUT and renames a conversation with PATCH; a missing method makes the browser
+        // drop the call after the preflight.
+        foreach (var method in new[] { "GET", "POST", "PUT", "PATCH", "DELETE" })
         {
             using var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/v1/settings");
             preflight.Headers.Add("Origin", "https://app.example.test");
@@ -227,11 +228,12 @@ public sealed class ApiConnectorTests
         using (var response = await http.SendAsync(foreign))
             Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
 
-        using var patch = new HttpRequestMessage(HttpMethod.Options, "/api/v1/settings");
-        patch.Headers.Add("Origin", "https://app.example.test");
-        patch.Headers.Add("Access-Control-Request-Method", "PATCH");
-        using (var response = await http.SendAsync(patch))
-            Assert.DoesNotContain("PATCH", response.Headers.TryGetValues("Access-Control-Allow-Methods", out var allowed)
+        // Only the methods the app uses: nothing else is opened to the browser.
+        using var trace = new HttpRequestMessage(HttpMethod.Options, "/api/v1/settings");
+        trace.Headers.Add("Origin", "https://app.example.test");
+        trace.Headers.Add("Access-Control-Request-Method", "TRACE");
+        using (var response = await http.SendAsync(trace))
+            Assert.DoesNotContain("TRACE", response.Headers.TryGetValues("Access-Control-Allow-Methods", out var allowed)
                 ? allowed.Single().Split(',', StringSplitOptions.TrimEntries) : []);
     }
 

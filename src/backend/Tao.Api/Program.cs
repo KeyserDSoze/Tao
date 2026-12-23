@@ -156,7 +156,7 @@ var allowedOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string
 builder.Services.AddCors(options => options.AddPolicy("browser", policy =>
 {
     if (allowedOrigins.Length > 0)
-        policy.WithOrigins(allowedOrigins).AllowAnyHeader().WithMethods("GET", "POST", "PUT", "DELETE");
+        policy.WithOrigins(allowedOrigins).AllowAnyHeader().WithMethods("GET", "POST", "PUT", "PATCH", "DELETE");
 }));
 builder.Services.AddSingleton(NpgsqlDataSource.Create(connection));
 if (migrationConnection is not null)
@@ -195,6 +195,7 @@ builder.Services.AddScoped<IMemoryCatalog, MemoryCatalog>();
 builder.Services.AddScoped<IPersonalDataService, PostgresPersonalDataService>();
 builder.Services.AddTaoConnectors(builder.Configuration, builder.Environment);
 builder.Services.AddTaoAgents();
+builder.Services.AddTaoConversations();
 builder.Services.AddTaoMcp();
 builder.Services.AddTaoPush(builder.Configuration);
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(
@@ -427,12 +428,14 @@ privacy.MapPost("/erase", async (EraseMyDataCommand input,
     {
         result.DeletedMemories, result.DeletedConsents, result.CompletedAt,
         DeletedConnectorAccounts = result.DeletedConnectorAccounts + disconnected, result.DeletedWorkState,
+        result.DeletedConversations,
         scope = "tao-postgresql-primary",
         backupAndExternalPropagation = "not_included"
     });
 });
 app.MapTaoConnectors();
 app.MapTaoAgents();
+app.MapTaoConversations();
 app.MapTaoIntegrations();
 app.MapTaoMcp(builder.Configuration);
 app.MapTaoPush();
