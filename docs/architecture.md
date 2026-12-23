@@ -38,8 +38,8 @@ flowchart TB
 
 | Progetto | Responsabilità |
 |---|---|
-| `Tao.Domain` | `MemoryEntry`, `ConsentGrant` (scopi `memory.capture`, `assistant.briefing`), `WorkItem`, chiavi delle carte, priorità deterministica, decisioni di triage, `UserSettings` (account dichiarati, deleghe, modalità dell'agente) |
-| `Tao.Application` | casi d'uso e porte: `MemoryCatalog`, `ConsentService`, `PersonalDataService`, `ConnectorService`, `SettingsService`, `TodayService`, `DailyBriefingService`, `IEnvelopeEncryption`, `IConnectorProvider`, `ISettingsStore`, `IChatModel` |
+| `Tao.Domain` | `MemoryEntry`, `ConsentGrant` (scopi `memory.capture`, `assistant.briefing`, `assistant.agents`, `assistant.conversations`, `speech.browser`, `mcp.access`, `notifications.push`), le regole della chat persistita (`Conversations/ConversationRules`), `WorkItem`, chiavi delle carte, priorità deterministica, decisioni di triage, `UserSettings` (account dichiarati, deleghe, modalità dell'agente) |
+| `Tao.Application` | casi d'uso e porte: `MemoryCatalog`, `ConsentService`, `PersonalDataService`, `ConversationService`, `ConnectorService`, `SettingsService`, `TodayService`, `DailyBriefingService`, `IEnvelopeEncryption`, `IConnectorProvider`, `ISettingsStore`, `IChatModel` |
 | `Tao.Infrastructure` | PostgreSQL (migrazioni embedded, `PostgresActorScope`, guardie di runtime), connettori Graph/Google, modello OpenAI-compatibile, cifratura AES-256-GCM a busta, embeddings |
 | `Tao.Api` | minimal API `/api/v1`, OIDC/JWT, limiti (rate per attore/tenant, budget body JSON, Kestrel), `Cache-Control: no-store`, retention worker |
 
@@ -59,7 +59,8 @@ flowchart TB
   `tao.tenant_id`/`tao.owner_sub`, impostati per transazione da `PostgresActorScope` con i valori
   del JWT. Le scritture concorrenti dello stesso attore sono serializzate da un advisory lock.
 - Tabelle personali: `consent_grants`, `memory_entries`, `connector_accounts`, `connector_authorizations`,
-  `triage_decisions`, `connector_actions`, `user_settings`, `assistant_usage`, `reminders`, `push_subscriptions`.
+  `triage_decisions`, `connector_actions`, `user_settings`, `assistant_usage`, `reminders`, `push_subscriptions`,
+  `conversations`, `conversation_messages`.
   Non personali (dichiarate con il motivo): `push_settings` (la chiave VAPID del server, sigillata) e
   `tao_schema_migrations` (il registro delle migrazioni). L'elenco vive in un solo punto, il **registro dei
   descrittori** `PersonalTableRegistry` (`Tao.Infrastructure/PersonalTableRegistry.cs`): per ogni tabella come si
@@ -74,12 +75,12 @@ flowchart TB
   `SECURITY DEFINER` devono essere dichiarate; i `GRANT` dei due ruoli devono essere esattamente quelli del registro.
   Un test non-DB (`PersonalTableRegistryTests`) controlla anche che questi documenti nominino ogni tabella e ogni
   scopo di sigillatura.
-- **Sigillatura**: payload delle note, impostazioni, verifier PKCE e credenziali OAuth sono buste
+- **Sigillatura**: payload delle note, impostazioni, verifier PKCE, credenziali OAuth, testo dei promemoria, sottoscrizioni push, titoli e righe delle conversazioni sono buste
   AES-256-GCM (DEK per record, KEK dal key ring `TAO1`), AAD = tenant + owner + scopo + id della riga.
   Il key ring è un file montato in sola lettura (`docker/secrets/envelope.keyring.json`).
 - **Retention**: note 30 giorni, decisioni 30 giorni, audit 180 giorni, autorizzazioni OAuth
   10 minuti, uso dell'assistente 35 giorni, promemoria una tantum eseguiti 30 giorni, dispositivi push dopo 5
-  errori o 120 giorni senza successo (dettaglio in [retention.md](retention.md)); purge a lotti `SKIP LOCKED`
+  errori o 120 giorni senza successo, conversazioni 90 giorni dopo l'ultima riga (dettaglio in [retention.md](retention.md)); purge a lotti `SKIP LOCKED`
   ogni 15 minuti tramite funzioni `SECURITY DEFINER`.
 - Migrazioni `NNNN_name.sql` append-only con checksum; una migrazione già applicata non si modifica.
 
@@ -117,6 +118,7 @@ Checklist (il numero della migrazione segue l'ultima esistente):
    `user_settings` (un documento per attore). I collegamenti `connectedAccountId` vengono accettati
    solo se puntano ad account dello stesso attore e dello stesso provider.
 3. **Note**: consenso `memory.capture` → cattura → payload sigillato → timeline paginata (keyset).
+   **Conversazioni**: consenso `assistant.conversations` → `/api/v1/conversations` → righe di testo sigillate (`conversations`, `conversation_messages`), vedi [conversations.md](conversations.md); revocare il consenso le cancella tutte nella stessa transazione.
 4. **Connettori**: vedi [connectors.md](connectors.md). Lettura live, nessuna copia dei contenuti.
 5. **Oggi**: `GET /api/v1/today` interroga in parallelo ogni account, chiedendo al provider solo le
    categorie delegate (account senza deleghe di lettura: stato `paused`, nessuna chiamata), unisce,

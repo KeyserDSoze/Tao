@@ -22,15 +22,19 @@
 | `reminder.text` | id promemoria | testo del promemoria |
 | `push.subscription` | id sottoscrizione | endpoint e chiavi della sottoscrizione Web Push |
 | `push.vapid` | chiave del server (`_system`) | chiave VAPID del server: non è un dato personale |
+| `conversation.title` | id della conversazione | titolo della conversazione |
+| `conversation.message` | id della riga | testo di una riga della chat (provenienza, ruolo e id dell'agente restano in chiaro) |
 
 Le colonne sigillate sono dichiarate nel registro `PersonalTableRegistry` (`memory_entries.sealed_payload`,
 `connector_authorizations.sealed_verifier`, `connector_accounts.sealed_credentials`, `user_settings.sealed_settings`,
-`reminders.sealed_text`, `push_subscriptions.sealed_subscription`, `push_settings.sealed_vapid_key`) e gli scopi sono le
+`reminders.sealed_text`, `push_subscriptions.sealed_subscription`, `conversations.sealed_title`,
+`conversation_messages.sealed_text`, `push_settings.sealed_vapid_key`) e gli scopi sono le
 costanti di `SealingPurposes`: un test sullo schema fallisce se una colonna `sealed_*` non è dichiarata.
 
 Restano in chiaro (servono a indici e RLS): tenant, soggetto, sorgente e id esterno delle note,
 timestamp, embedding, provider e id esterno degli account, chiavi delle carte e decisioni, ripetizione, orario e
-fuso dei promemoria, hash dell'endpoint e date delle sottoscrizioni.
+fuso dei promemoria, hash dell'endpoint e date delle sottoscrizioni, ruolo, provenienza, id dell'agente (uno slug), ordine
+e date delle righe di conversazione e il numero di righe di ciascuna.
 
 ## Key ring
 

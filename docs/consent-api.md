@@ -9,6 +9,7 @@ Purposes accepted by this release:
 | `memory.capture` | e.g. `manual` | saving notes from that source |
 | `assistant.briefing` | `assistant` | sending minimized open cards to the configured model ([assistant.md](assistant.md), ADR 0100) |
 | `assistant.agents` | `assistant` | letting a small room of AI agents deliberate on one card, with per-agent minimized data ([agents-room.md](agents-room.md)) |
+| `assistant.conversations` | `assistant` | keeping the text lines of the chat on the server, sealed; nothing is sent to the model for it ([conversations.md](conversations.md)). **Revoking it deletes every conversation of the user in the same transaction** |
 | `speech.browser` | `voice` | the browser's speech services (dictation, online voice), which may send audio or text to the browser vendor (ADR 0102) |
 
 A grant for one purpose never authorizes another (tested at API level).
@@ -35,7 +36,7 @@ A grant for one purpose never authorizes another (tested at API level).
 ## List grants and revoke
 
 - `GET /api/v1/consents` → fino a **200 grant** per tenant+subject dal JWT, con `active` calcolato dal server. Ordinamento deterministico: **grant manual/memory.capture attivo prima**, altri grant attivi, poi storico più recente (`grantedAt DESC, id DESC`). Il limite resta 200: non è una pagina completa di storico e non garantisce visibilità di >200 scope attivi non-manuali; una futura API paginata è distinta.
-- `DELETE /api/v1/consents/{grant-id}` → 204 on success or when already revoked; 404 if unknown/other user/tenant. Revocation prevents **new** memory ingestion for that scope.
+- `DELETE /api/v1/consents/{grant-id}` → 204 on success or when already revoked; 404 if unknown/other user/tenant. Revocation prevents **new** memory ingestion for that scope. The one exception to "revoking does not erase" is `assistant.conversations`: revoking it (source `assistant`) deletes every conversation and line of the user in the same transaction as the revocation, and a renewal of the grant (a new grant that supersedes the old one) does not. Which tables are deleted on revocation is declared in the personal-table registry (`ErasedWhenRevoked`).
 
 ## Memory ingest changes
 

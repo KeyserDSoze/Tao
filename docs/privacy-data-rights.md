@@ -17,8 +17,10 @@ Principi: consenso per scopo, minimizzazione, conservazione limitata, accesso e 
 | Uso dell'assistente (`assistant_usage`) | limite giornaliero di piani e token | 35 giorni | giorno, numero di chiamate, token; nessun testo; FORCE RLS |
 | Promemoria (`reminders`) | creazione esplicita da parte dell'utente | i promemoria una tantum già eseguiti 30 giorni dopo la creazione; gli altri fino a cancellazione | testo sigillato, FORCE RLS |
 | Dispositivi per le notifiche (`push_subscriptions`) | consenso `notifications.push` e iscrizione dal browser | 5 invii falliti o 120 giorni senza un invio riuscito | endpoint e chiavi sigillati, FORCE RLS |
+| Conversazioni (`conversations`, `conversation_messages`) | consenso dedicato `assistant.conversations`; solo le righe di testo della chat, mai il contenuto dei widget né delle carte | 90 giorni dopo l'ultima riga; revocare il consenso, o cancellare, le elimina subito | titolo e testo sigillati, FORCE RLS; non vanno al modello né a un profilo |
 
-Contenuti di calendario, email, attività e chat **non vengono salvati**: sono letti al momento.
+Contenuti di calendario, email e attività **non vengono salvati**: sono letti al momento. La chat si salva solo
+con il consenso `assistant.conversations` (le righe di testo che l'utente vede, cifrate, mai il contenuto dei widget).
 Il piano del giorno AI non viene salvato. La configurazione guidata e la chat sono script fissi:
 non inviano nulla a modelli AI e chiedono solo quali account e strumenti usi, non i loro contenuti.
 Le deleghe limitano ciò che Tao chiede ai provider: le categorie non delegate non vengono lette.
@@ -28,7 +30,8 @@ Le deleghe limitano ciò che Tao chiede ai provider: le categorie non delegate n
 `GET /api/v1/privacy/export` (pulsante "Esporta i miei dati") produce un JSON con note (decifrate),
 consensi, impostazioni (decifrate), account collegati (identità e scope, **mai i token**),
 autorizzazioni in corso (solo provider e scadenza), decisioni e audit, uso dell'assistente, promemoria (testo
-decifrato) e dispositivi per le notifiche (solo il servizio push e le date, **mai l'indirizzo né le chiavi**).
+decifrato), conversazioni (titoli e righe decifrati, nelle due liste `conversations` e `conversationMessages`) e
+dispositivi per le notifiche (solo il servizio push e le date, **mai l'indirizzo né le chiavi**).
 Lo stream non viene messo in cache (`no-store`). Ogni tabella personale dichiara nel registro
 (`PersonalTableRegistry`) se è esportata per intero, in forma ridotta o mai, e perché.
 
@@ -36,7 +39,11 @@ Lo stream non viene messo in cache (`no-store`). Ogni tabella personale dichiara
 
 `POST /api/v1/privacy/erase` con conferma esplicita: l'API revoca prima, quando possibile, i grant
 presso i provider (Google), poi cancella in un'unica transazione tutte le righe dell'utente in ogni tabella
-personale del registro, a partire dal registro dei consensi. La ricevuta riporta i conteggi.
+personale del registro, a partire dal registro dei consensi. La ricevuta riporta i conteggi (`deletedConversations` conta
+le conversazioni).
+
+Revocare il consenso `assistant.conversations` cancella tutte le conversazioni dell'utente nella stessa transazione
+della revoca; rinnovarlo non cancella nulla. Cancellare una conversazione, o tutte, non richiede alcun consenso.
 
 Non inclusi: backup dell'operatore, log dell'host, dati presso Microsoft/Google (la posta resta
 nella tua casella) e consensi dati alle app presso i provider (per Microsoft rimuovili da

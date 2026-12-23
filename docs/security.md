@@ -57,8 +57,21 @@ Questo documento descrive i controlli presenti su `main` e i rischi residui; non
 - Busta AES-256-GCM (`TAO1`): DEK casuale per record, KEK dal key ring, AAD = tenant + owner +
   scopo + id riga, quindi un ciphertext spostato in un'altra riga non si apre (test dedicato).
   Sigillati: contenuti delle note, impostazioni e deleghe, verifier PKCE, token OAuth e identità
-  degli account collegati.
+  degli account collegati, testo dei promemoria, sottoscrizioni push, titoli e righe delle conversazioni.
 - I token OAuth non lasciano mai il server: non sono nel browser, nei log o nell'export.
+
+## Conversazioni persistite
+
+- Consenso dedicato `assistant.conversations`, controllato dal server a ogni chiamata tranne le cancellazioni; ogni
+  scrittura lo ricontrolla nella propria transazione (lock dell'attore + `FOR SHARE` sul grant), così una revoca,
+  che cancella tutte le conversazioni dell'utente sotto lo stesso lock, non può essere scavalcata (test di corsa).
+- Titolo e testo sigillati (`conversation.title`, `conversation.message`), AAD con l'id della riga; FORCE RLS; la chiave
+  esterna composita `(conversation_id, tenant_id, owner_sub)` impedisce a una riga di puntare a una conversazione di
+  un altro attore (i controlli di chiave esterna aggirano RLS: senza, un utente potrebbe scrivere nella chat altrui).
+- Una conversazione di un altro utente è un 404 identico a una inesistente. Errori con codici stabili, senza titoli né
+  testi; il testo non va nei log (test con un provider di log che cattura tutto). Il testo è validato senza scansioni a
+  tempo (la chat dell'utente può contenere link): solo lunghezza e caratteri di controllo o invisibili.
+- Nessun invio al modello, nessun profilo, nessun uso del contenuto altrove: è una funzione di sola conservazione.
 
 ## Connettori
 

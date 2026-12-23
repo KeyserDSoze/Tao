@@ -9,22 +9,26 @@
 | `connector_authorizations` | 10 minuti | dall'avvio del collegamento; consumata al primo uso |
 | `reminders` | 30 giorni | solo i promemoria una tantum già eseguiti, dalla creazione; quelli ricorrenti o ancora da eseguire restano fino a cancellazione |
 | `push_subscriptions` | 5 errori o 120 giorni | 5 invii falliti, oppure 120 giorni senza un invio riuscito |
+| `conversations` | 90 giorni | dall'ultima riga (`updated_at`); una rinomina non sposta la scadenza; la finestra è un argomento della funzione di purge |
+| `conversation_messages` | con la conversazione | le righe se ne vanno con la loro conversazione (`ON DELETE CASCADE`), non hanno una scadenza propria |
 
 Senza scadenza automatica oggi (restano fino a cancellazione o scollegamento): `consent_grants` (il registro
 delle scelte), `connector_accounts` (finché l'account non è scollegato) e `user_settings`. Il registro
 `PersonalTableRegistry` (`src/backend/Tao.Infrastructure/PersonalTableRegistry.cs`) dichiara per ogni tabella la
 funzione di purge e la finestra, oppure il motivo per cui non c'è.
 
-Le righe scadute non sono più restituite dalle letture anche prima della pulizia; l'export include
-quelle ancora presenti con la loro scadenza.
+Le righe scadute non sono più restituite dalle letture anche prima della pulizia (una conversazione oltre i 90
+giorni non si elenca, non si apre e non conta per il limite di 50); l'export include quelle ancora presenti con la
+loro scadenza.
 
 ## Worker
 
 - Gira nel processo API (`RetentionSweepService`): subito all'avvio, poi ogni 15 minuti.
-- Usa il ruolo `tao_retention`, distinto da API e migrazioni, che ha **solo** `EXECUTE` sulle quattro funzioni
+- Usa il ruolo `tao_retention`, distinto da API e migrazioni, che ha **solo** `EXECUTE` sulle cinque funzioni
   `SECURITY DEFINER` del registro: `tao_purge_expired_memories(integer)`, `tao_purge_expired_work_state(integer)`,
-  `tao_purge_stale_notifications(integer)` (tre purge con SQL fisso, lotti 1–500, `FOR UPDATE SKIP LOCKED`:
-  più istanze sono sicure) e `tao_claim_due_reminders(integer, integer)` (il claim dei promemoria in scadenza,
+  `tao_purge_stale_notifications(integer)`, `tao_purge_stale_conversations(integer, integer)` (quattro purge con SQL
+  fisso, lotti 1–500, `FOR UPDATE SKIP LOCKED`: più istanze sono sicure; l'ultima prende anche la finestra in giorni,
+  1–3650, e il job di pulizia le passa 90) e `tao_claim_due_reminders(integer, integer)` (il claim dei promemoria in scadenza,
   che restituisce solo identificativi). All'avvio l'API verifica che il ruolo possa eseguire **tutte** le funzioni
   del registro e non possa leggere né modificare le tabelle personali; verifica anche che il ruolo dell'API non ne
   esegua nessuna.
