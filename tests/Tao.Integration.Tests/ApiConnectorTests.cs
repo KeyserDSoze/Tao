@@ -493,6 +493,39 @@ public sealed class ApiConnectorTests
         parameters is null ? new { jsonrpc = "2.0", id, method } : new { jsonrpc = "2.0", id, method, @params = parameters };
 
     [Fact]
+    public async Task TodayWithMoreCardsThanOneTriageReadAcceptsStillAnswers()
+    {
+        var provider = new ScriptedProvider { ExtraMail = 1200 };
+        using var environment = new TemporaryEnvironment(Settings().ToDictionary(
+            x => x.Key.Replace(":", "__"), x => x.Value));
+        using var host = Host(provider);
+        using var http = host.CreateClient();
+        var tenant = "api-many-" + Guid.NewGuid().ToString("N");
+
+        string state;
+        using (var start = await Send(http, HttpMethod.Post, "/api/v1/connectors/microsoft/authorize", tenant, new { }))
+        using (var json = await Json(start))
+            state = HttpUtility.ParseQueryString(
+                new Uri(json.RootElement.GetProperty("authorizationUrl").GetString()!).Query)["state"]!;
+        Guid accountId;
+        using (var complete = await Send(http, HttpMethod.Post, "/api/v1/connectors/complete", tenant, new { state, code = "c" }))
+        using (var json = await Json(complete))
+            accountId = json.RootElement.GetProperty("id").GetGuid();
+        var decided = WorkItemKey.Format(ConnectorProviders.Microsoft, accountId, WorkItemKind.Mail, "extra-1100");
+        using (var later = await Send(http, HttpMethod.Post, "/api/v1/today/decisions", tenant,
+            new { key = decided, decision = "dismissed" }))
+            Assert.Equal(HttpStatusCode.OK, later.StatusCode);
+
+        using var today = await Send(http, HttpMethod.Get, "/api/v1/today", tenant);
+        Assert.Equal(HttpStatusCode.OK, today.StatusCode);
+        using var body = await Json(today);
+        var items = body.RootElement.GetProperty("items").EnumerateArray().ToArray();
+        Assert.Equal(1202, items.Length);
+        var withDecision = Assert.Single(items, i => i.GetProperty("triage").ValueKind != JsonValueKind.Null);
+        Assert.Equal(decided, withDecision.GetProperty("key").GetString());
+    }
+
+    [Fact]
     public async Task TheMcpServerReadsOnlyTheCallersDayAndOnlyWithTheirConsent()
     {
         var provider = new ScriptedProvider();
@@ -1039,6 +1072,7 @@ public sealed class ApiConnectorTests
 
     private sealed class ScriptedProvider : IConnectorProvider
     {
+        public int ExtraMail { get; init; }
         public Uri? Redirect { get; private set; }
         public List<string> Completed { get; } = [];
         public int Revoked;
@@ -1071,7 +1105,8 @@ public sealed class ApiConnectorTests
             Task.FromResult<IReadOnlyList<WorkItem>>(
             [
                 new WorkItem(Id, accountId, WorkItemKind.Mail, "m1", "Nota", Unread: true),
-                new WorkItem(Id, accountId, WorkItemKind.Task, "L|T1", "Preventivo", DueAt: DateTimeOffset.UtcNow.AddHours(-1))
+                new WorkItem(Id, accountId, WorkItemKind.Task, "L|T1", "Preventivo", DueAt: DateTimeOffset.UtcNow.AddHours(-1)),
+                .. Enumerable.Range(0, ExtraMail).Select(i => new WorkItem(Id, accountId, WorkItemKind.Mail, "extra-" + i, "Bulk"))
             ]);
 
         public Task CompleteTaskAsync(string accessToken, string externalTaskId, CancellationToken ct)

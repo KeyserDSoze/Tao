@@ -11,7 +11,7 @@ namespace Tao.Infrastructure;
 /// </summary>
 public sealed class PostgresTriageStore(NpgsqlDataSource db) : ITriageStore
 {
-    public const int MaxKeysPerRead = 500;
+    public const int MaxKeysPerRead = ITriageStore.MaxKeysPerRead;
 
     public async Task<IReadOnlyDictionary<string, TriageRecord>> GetAsync(string tenantId, string ownerSubject,
         IReadOnlyCollection<string> keys, CancellationToken ct)

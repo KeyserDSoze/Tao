@@ -139,6 +139,9 @@ public sealed class ConnectorPersistenceTests
         await triage.SaveAsync(tenant, "alice", other, new TriageRecord(TriageDecision.Dismissed, now, null, false), default);
         await triage.AuditAsync(tenant, "alice", account.Id, "task.complete", "succeeded", default);
 
+        // One query stays capped (callers such as the daily deck read larger sets in batches).
+        await Assert.ThrowsAsync<ArgumentException>(() => triage.GetAsync(tenant, "alice",
+            Enumerable.Range(0, PostgresTriageStore.MaxKeysPerRead + 1).Select(i => "k" + i).ToArray(), default));
         var mine = await triage.GetAsync(tenant, "alice", [key, other], default);
         Assert.Equal(TriageDecision.Later, mine[key].Decision);
         Assert.True(mine[key].AppliedToSource); // a provider write is never "forgotten" by a later swipe

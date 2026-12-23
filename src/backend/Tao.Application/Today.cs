@@ -29,6 +29,9 @@ public sealed class UndoNotAllowedException() : Exception("applied_to_source");
 /// <summary>Actor-scoped triage decisions and the audit trail of actions run on providers.</summary>
 public interface ITriageStore
 {
+    /// <summary>Most keys one <see cref="GetAsync"/> call accepts; callers read larger sets in batches.</summary>
+    const int MaxKeysPerRead = 500;
+
     Task<IReadOnlyDictionary<string, TriageRecord>> GetAsync(string tenantId, string ownerSubject,
         IReadOnlyCollection<string> keys, CancellationToken ct);
     Task SaveAsync(string tenantId, string ownerSubject, string key, TriageRecord record, CancellationToken ct);
@@ -88,9 +91,10 @@ public sealed class TodayService(ConnectorService connectors, ITriageStore triag
         }));
 
         var items = fetched.SelectMany(x => x.Items).GroupBy(x => x.Key).Select(g => g.First()).ToArray();
-        var decisions = items.Length == 0
-            ? new Dictionary<string, TriageRecord>()
-            : await triage.GetAsync(tenantId, ownerSubject, items.Select(x => x.Key).ToArray(), ct);
+        var decisions = new Dictionary<string, TriageRecord>(StringComparer.Ordinal);
+        foreach (var batch in items.Select(x => x.Key).Chunk(ITriageStore.MaxKeysPerRead))
+            foreach (var (key, record) in await triage.GetAsync(tenantId, ownerSubject, batch, ct))
+                decisions[key] = record;
         var now = time.GetUtcNow();
         var ordered = items
             .Select(item => new TodayItem(item.Key, item, WorkItemPriority.Score(item, now),

@@ -130,6 +130,27 @@ public sealed class ConnectorServiceTests
     }
 
     [Fact]
+    public async Task TodayReadsDecisionsInBatchesWhenThereAreMoreCardsThanOneReadAccepts()
+    {
+        var (service, _, provider, clock) = Create();
+        var account = await Connect(service);
+        provider.Items = id => Enumerable.Range(0, 1200).Select(i =>
+            new WorkItem(ConnectorProviders.Microsoft, id, WorkItemKind.Mail, "m" + i, "FYI")).ToArray();
+        var triage = new InMemoryTriageStore();
+        var today = new TodayService(service, triage, clock);
+        var now = clock.GetUtcNow();
+        var late = WorkItemKey.Format(ConnectorProviders.Microsoft, account.Id, WorkItemKind.Mail, "m1100");
+        await today.DecideAsync("t", "alice", new TriageCommand(late, "dismissed", null, false), default);
+
+        var snapshot = await today.GetAsync("t", "alice", now.AddHours(-9), now.AddHours(15), default);
+
+        Assert.Equal(1200, snapshot.Items.Count);
+        Assert.Equal(TriageDecision.Dismissed, snapshot.Items.Single(i => i.Key == late).Triage!.Decision);
+        Assert.Single(snapshot.Items, i => i.Triage is not null);
+        Assert.Equal([500, 500, 200], triage.ReadSizes.Order().Reverse());
+    }
+
+    [Fact]
     public async Task LaterCanWaitUntilTomorrowButNotLongerThanTwoDays()
     {
         var (service, _, _, clock) = Create();
@@ -376,11 +397,18 @@ public sealed class ConnectorServiceTests
         private readonly Dictionary<(string, string, string), TriageRecord> _records = [];
         public List<(Guid, string, string)> Audit { get; } = [];
 
+        public List<int> ReadSizes { get; } = [];
+
+        // Same contract as the PostgreSQL store: one read never takes more than MaxKeysPerRead keys.
         public Task<IReadOnlyDictionary<string, TriageRecord>> GetAsync(string tenantId, string ownerSubject,
-            IReadOnlyCollection<string> keys, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyDictionary<string, TriageRecord>>(keys
+            IReadOnlyCollection<string> keys, CancellationToken ct)
+        {
+            if (keys.Count > ITriageStore.MaxKeysPerRead) throw new ArgumentException("Too many triage keys.", nameof(keys));
+            ReadSizes.Add(keys.Count);
+            return Task.FromResult<IReadOnlyDictionary<string, TriageRecord>>(keys
                 .Where(k => _records.ContainsKey((tenantId, ownerSubject, k)))
                 .ToDictionary(k => k, k => _records[(tenantId, ownerSubject, k)]));
+        }
 
         public Task SaveAsync(string tenantId, string ownerSubject, string key, TriageRecord record,
             CancellationToken ct)
