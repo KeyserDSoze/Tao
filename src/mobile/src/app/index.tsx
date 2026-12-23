@@ -8,7 +8,7 @@ import { configuredWebMode, type WebMode } from '../services/config';
 import { createBrowserAuth, type BrowserAuth } from '../services/webAuth';
 import { MemoryApi, type ConsentDto, type RemoteMemory } from '../services/memoryApi';
 import { CloudViewEpoch, appendUniqueById } from '../services/cloudViewEpoch';
-import { ConsentLedgerEpoch, appendUniqueConsents } from '../services/consentLedgerView';
+import { ConsentLedgerEpoch, appendUniqueConsents, purposeLabelKey } from '../services/consentLedgerView';
 import { filterLoadedMemories, sourceOptions } from '../services/timelineSourceFilter';
 import { filterLoadedByTag, tagOptions } from '../services/timelineTagFilter';
 import { groupTimelineByLocalDay } from '../services/timelineDayGrouping';
@@ -549,6 +549,7 @@ export default function Home() {
   const tagName = (tag: string) => (['lavoro', 'relazioni', 'attualita', 'benessere', 'personale'].includes(tag)
     ? t(`tag.${tag}` as MessageKey) : tag);
   const heading = { color: p.text };
+  const purposeName = (purpose: string) => { const key = purposeLabelKey(purpose); return key ? t(key) : purpose; };
   const signedIn = webMode.kind === 'cloud' && authState === 'signed-in' && apiRef.current !== null;
   const canSettings = signedIn || webMode.kind === 'demo';
   const push = usePushNotifications(signedIn ? apiRef.current : null, signedIn ? profile?.subject ?? null : null);
@@ -710,7 +711,7 @@ export default function Home() {
                     style={{ borderTopWidth: 1, borderColor: p.border,
                       paddingVertical: 11 }}>
                     <Text style={[styles.memoText, heading]}>
-                      {item.source} · {item.purpose}
+                      {item.source} · {purposeName(item.purpose)}
                     </Text>
                     <Text style={[styles.hint, { color: p.subtle }]}>
                       {item.active

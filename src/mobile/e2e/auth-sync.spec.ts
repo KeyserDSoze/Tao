@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { it as italian } from '../src/i18n/messages/it';
 
 // This suite must only run against the real OIDC provider, ASP.NET Core API and
 // disposable pgvector PostgreSQL, never mocked network routes or test-only JWTs.
@@ -8,6 +9,8 @@ const user1 = process.env.TAO_E2E_USER1 ?? '';
 const user2 = process.env.TAO_E2E_USER2 ?? '';
 const user3 = process.env.TAO_E2E_USER3 ?? '';
 const password = process.env.TAO_E2E_PASSWORD ?? '';
+// The ledger names a consent by what it is for, in the language of the browser of the specs (Italian).
+const noteSaving = italian['ledger.purpose.memory.capture'];
 
 // The offer of notifications is a bottom card: the specs that are about something else decline it up front.
 test.beforeEach(async ({ page }) => {
@@ -787,11 +790,11 @@ test('real signed Web user can page all first-party grants and revoke an older s
   await expect.poll(async () => page.getByTestId('consent-ledger-row').count()).toBeGreaterThan(25);
   // The oldest of the 27 genuine grants must be discoverable after paging.
   const target = page.getByTestId('consent-ledger-row')
-    .filter({ hasText: sources[0] + ' · memory.capture' });
+    .filter({ hasText: sources[0] + ' · ' + noteSaving });
   await expect(target).toBeVisible();
   await expect(target).toContainText('Attivo');
   const other = page.getByTestId('consent-ledger-row')
-    .filter({ hasText: sources[26] + ' · memory.capture' });
+    .filter({ hasText: sources[26] + ' · ' + noteSaving });
   await expect(other).toContainText('Attivo');
 
   // A hard reload discards in-memory access/refresh tokens; after a new
@@ -801,7 +804,7 @@ test('real signed Web user can page all first-party grants and revoke an older s
   await page.getByTestId('consent-ledger-open').click();
   await expect(page.getByTestId('consent-ledger-row')).toHaveCount(25);
   await expect(page.getByTestId('consent-ledger-row')
-    .filter({ hasText: sources[26] + ' · memory.capture' })).toContainText('Attivo');
+    .filter({ hasText: sources[26] + ' · ' + noteSaving })).toContainText('Attivo');
   await page.getByTestId('consent-ledger-more').click();
   await expect(target).toContainText('Attivo');
 
@@ -822,11 +825,11 @@ test('real signed Web user can page all first-party grants and revoke an older s
   await expect(page.getByTestId('consent-ledger-row')).toHaveCount(25);
   await page.getByTestId('consent-ledger-more').click();
   const revoked = page.getByTestId('consent-ledger-row')
-    .filter({ hasText: sources[0] + ' · memory.capture' });
+    .filter({ hasText: sources[0] + ' · ' + noteSaving });
   await expect(revoked).toContainText('Revocato');
   await expect(revoked.getByTestId('consent-ledger-revoke')).toHaveCount(0);
   await expect(page.getByTestId('consent-ledger-row')
-    .filter({ hasText: sources[26] + ' · memory.capture' })).toContainText('Attivo');
+    .filter({ hasText: sources[26] + ' · ' + noteSaving })).toContainText('Attivo');
 
   // Session boundary must immediately remove private ledger rows.
   await page.getByTestId('auth-logout').click();

@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { ConsentLedgerEpoch, appendUniqueConsents } from '../../src/mobile/src/services/consentLedgerView';
+import { ConsentLedgerEpoch, appendUniqueConsents, purposeLabelKey } from '../../src/mobile/src/services/consentLedgerView';
+import { LOCALES, translate } from '../../src/mobile/src/i18n';
 import type { ConsentDto, ConsentPageDto } from '../../src/mobile/src/services/memoryApi';
 
 function deferred<T>() {
@@ -83,5 +86,31 @@ describe('consent-history Web privacy lifecycle #181', () => {
     expect(result.map(g => g.id)).toEqual(['a', 'b', 'c']);
     expect(result[2].active).toBe(false);
     expect(result[2].revokedAt).not.toBeNull();
+  });
+});
+
+describe('the consent ledger shows what a consent is for in the language of the app', () => {
+  const backendPurposes = [...readFileSync(path.resolve(__dirname, '../../src/backend/Tao.Domain/ConsentGrant.cs'), 'utf8')
+    .matchAll(/public const string \w+ = "([a-z]+(?:\.[a-z]+)+)";/g)].map(m => m[1]);
+
+  it('reads the purposes the server accepts from its source, so a new one cannot ship without a label', () => {
+    expect(backendPurposes.sort()).toEqual(
+      ['assistant.briefing', 'mcp.access', 'memory.capture', 'notifications.push', 'speech.browser']);
+  });
+
+  it.each(backendPurposes)('%s has a label key and a translation in every language', purpose => {
+    const key = purposeLabelKey(purpose);
+    expect(key).toBe(`ledger.purpose.${purpose}`);
+    for (const { code } of LOCALES) {
+      const label = translate(code, key!);
+      expect(label.trim(), `${code} ${key}`).not.toBe('');
+      expect(label, `${code} ${key} still shows the code`).not.toBe(purpose);
+    }
+  });
+
+  it('shows the Italian wording used by the specs and leaves an unknown purpose as the server sent it', () => {
+    expect(translate('it', purposeLabelKey('memory.capture')!)).toBe('Salvataggio note');
+    expect(purposeLabelKey('something.new')).toBeNull();
+    expect(purposeLabelKey('')).toBeNull();
   });
 });
