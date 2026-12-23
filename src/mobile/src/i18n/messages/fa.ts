@@ -401,6 +401,7 @@ export const fa: Messages = {
   'ledger.loadMore': 'بارگذاری رضایت‌های بیشتر',
   'ledger.purpose.memory.capture': 'ذخیرهٔ یادداشت‌ها',
   'ledger.purpose.assistant.briefing': 'برنامهٔ روز با هوش مصنوعی',
+  'ledger.purpose.assistant.agents': 'طوفان فکری با عامل‌های هوش مصنوعی',
   'ledger.purpose.speech.browser': 'خدمات گفتار',
   'ledger.purpose.mcp.access': 'دسترسی هوش مصنوعی‌های دیگر',
   'ledger.purpose.notifications.push': 'اعلان‌ها',

@@ -401,6 +401,7 @@ export const tr: Messages = {
   'ledger.loadMore': 'Daha fazla onay yükle',
   'ledger.purpose.memory.capture': 'Not kaydetme',
   'ledger.purpose.assistant.briefing': 'Yapay zekâyla günün planı',
+  'ledger.purpose.assistant.agents': 'Yapay zeka ajanlarıyla beyin fırtınası',
   'ledger.purpose.speech.browser': 'Konuşma hizmetleri',
   'ledger.purpose.mcp.access': 'Diğer yapay zekâlara erişim',
   'ledger.purpose.notifications.push': 'Bildirimler',

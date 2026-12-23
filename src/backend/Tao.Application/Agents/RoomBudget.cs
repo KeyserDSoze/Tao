@@ -28,13 +28,10 @@ public sealed record RoomBudget
 /// <summary>What a run can cost at most, shown to the user before it starts.</summary>
 public sealed record RoomEstimate(int Calls, long Tokens, int Rounds, int Agents);
 
-/// <summary>The day a call is billed to. Today it is the local day of the client, as in the daily briefing.</summary>
+/// <summary>The day a call is billed to: the UTC day, like the daily briefing (a client-chosen time zone never buys a new budget).</summary>
 public static class RoomUsageDay
 {
-    // Kept apart on purpose: when the briefing's day changes (a client-chosen time zone lets a user reset their budget)
-    // this is the one place to align.
-    public static DateOnly Of(DateTimeOffset now, TimeZoneInfo zone) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+    public static DateOnly Of(DateTimeOffset now) => DateOnly.FromDateTime(now.UtcDateTime);
 }
 
 public static class RoomEstimator

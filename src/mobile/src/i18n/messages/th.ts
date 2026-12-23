@@ -395,6 +395,7 @@ export const th: Messages = {
   'ledger.loadMore': 'โหลดความยินยอมเพิ่ม',
   'ledger.purpose.memory.capture': 'การบันทึกโน้ต',
   'ledger.purpose.assistant.briefing': 'แผนของวันด้วย AI',
+  'ledger.purpose.assistant.agents': 'ระดมสมองกับเอเจนต์ AI',
   'ledger.purpose.speech.browser': 'บริการเสียงพูด',
   'ledger.purpose.mcp.access': 'การเข้าถึงของ AI อื่น',
   'ledger.purpose.notifications.push': 'การแจ้งเตือน',

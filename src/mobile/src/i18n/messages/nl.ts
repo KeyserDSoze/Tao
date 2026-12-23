@@ -401,6 +401,7 @@ export const nl: Messages = {
   'ledger.loadMore': 'Meer toestemmingen laden',
   'ledger.purpose.memory.capture': 'Notities opslaan',
   'ledger.purpose.assistant.briefing': 'Dagplan met AI',
+  'ledger.purpose.assistant.agents': 'Brainstormen met AI-agenten',
   'ledger.purpose.speech.browser': 'Spraakdiensten',
   'ledger.purpose.mcp.access': 'Toegang voor andere AI',
   'ledger.purpose.notifications.push': 'Meldingen',

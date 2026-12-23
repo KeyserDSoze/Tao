@@ -95,7 +95,7 @@ describe('the consent ledger shows what a consent is for in the language of the 
 
   it('reads the purposes the server accepts from its source, so a new one cannot ship without a label', () => {
     expect(backendPurposes.sort()).toEqual(
-      ['assistant.briefing', 'mcp.access', 'memory.capture', 'notifications.push', 'speech.browser']);
+      ['assistant.agents', 'assistant.briefing', 'mcp.access', 'memory.capture', 'notifications.push', 'speech.browser']);
   });
 
   it.each(backendPurposes)('%s has a label key and a translation in every language', purpose => {

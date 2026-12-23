@@ -234,9 +234,10 @@ public sealed class AgentRoomBudgetTests
     }
 
     [Fact]
-    public void TheUsageDayIsTheLocalDayOfTheClientForNow()
+    public void TheUsageDayIsTheUtcDayWhateverTheTimeZoneOfTheClient()
     {
-        Assert.Equal(new DateOnly(2026, 12, 23), RoomUsageDay.Of(new DateTimeOffset(2026, 12, 23, 22, 30, 0, TimeSpan.Zero), Rome));
-        Assert.Equal(new DateOnly(2026, 12, 24), RoomUsageDay.Of(new DateTimeOffset(2026, 12, 23, 23, 30, 0, TimeSpan.Zero), Rome));
+        // 23:30 UTC is already the next day in Rome: the budget row must not follow it (ADR 0107 amendment).
+        Assert.Equal(new DateOnly(2026, 12, 23), RoomUsageDay.Of(new DateTimeOffset(2026, 12, 23, 23, 30, 0, TimeSpan.Zero)));
+        Assert.Equal(new DateOnly(2026, 12, 23), RoomUsageDay.Of(new DateTimeOffset(2026, 12, 24, 0, 30, 0, TimeSpan.FromHours(2))));
     }
 }

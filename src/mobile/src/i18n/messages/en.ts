@@ -401,6 +401,7 @@ export const en: Messages = {
   'ledger.loadMore': 'Load more consents',
   'ledger.purpose.memory.capture': 'Note saving',
   'ledger.purpose.assistant.briefing': 'AI plan of the day',
+  'ledger.purpose.assistant.agents': 'AI agents brainstorming',
   'ledger.purpose.speech.browser': 'Speech services',
   'ledger.purpose.mcp.access': 'External AI access',
   'ledger.purpose.notifications.push': 'Notifications',

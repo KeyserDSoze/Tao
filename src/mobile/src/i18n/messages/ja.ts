@@ -395,6 +395,7 @@ export const ja: Messages = {
   'ledger.loadMore': 'さらに同意を読み込む',
   'ledger.purpose.memory.capture': 'メモの保存',
   'ledger.purpose.assistant.briefing': 'AIによる今日の計画',
+  'ledger.purpose.assistant.agents': 'AIエージェントとのブレインストーミング',
   'ledger.purpose.speech.browser': '音声サービス',
   'ledger.purpose.mcp.access': '他のAIのアクセス',
   'ledger.purpose.notifications.push': '通知',

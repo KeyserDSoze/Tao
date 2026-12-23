@@ -395,6 +395,7 @@ export const ko: Messages = {
   'ledger.loadMore': '동의 더 불러오기',
   'ledger.purpose.memory.capture': '메모 저장',
   'ledger.purpose.assistant.briefing': 'AI 오늘의 계획',
+  'ledger.purpose.assistant.agents': 'AI 에이전트와의 브레인스토밍',
   'ledger.purpose.speech.browser': '음성 서비스',
   'ledger.purpose.mcp.access': '다른 AI의 접근',
   'ledger.purpose.notifications.push': '알림',

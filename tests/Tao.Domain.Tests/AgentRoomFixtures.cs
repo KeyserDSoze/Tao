@@ -81,13 +81,13 @@ internal sealed class RoomUsage : IAssistantUsageStore
     }
 
     public Task<bool> TryReserveCallAsync(string tenantId, string ownerSubject, DateOnly day, int maxCalls,
-        CancellationToken ct)
+        CancellationToken ct, long maxTokens = long.MaxValue)
     {
         lock (_gate)
         {
             ReserveAttempts++;
             var row = _rows.GetValueOrDefault((tenantId, ownerSubject, day));
-            if (row.Calls >= maxCalls) return Task.FromResult(false);
+            if (row.Calls >= maxCalls || row.Tokens >= maxTokens) return Task.FromResult(false);
             _rows[(tenantId, ownerSubject, day)] = (row.Calls + 1, row.Tokens);
             ReserveSuccesses++;
             return Task.FromResult(true);

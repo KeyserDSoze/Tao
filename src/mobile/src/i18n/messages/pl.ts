@@ -415,6 +415,7 @@ export const pl: Messages = {
   'ledger.loadMore': 'Wczytaj więcej zgód',
   'ledger.purpose.memory.capture': 'Zapisywanie notatek',
   'ledger.purpose.assistant.briefing': 'Plan dnia z AI',
+  'ledger.purpose.assistant.agents': 'Burza mózgów z agentami AI',
   'ledger.purpose.speech.browser': 'Usługi mowy',
   'ledger.purpose.mcp.access': 'Dostęp innych AI',
   'ledger.purpose.notifications.push': 'Powiadomienia',

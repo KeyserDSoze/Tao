@@ -169,13 +169,15 @@ public sealed class AgentRoomServiceTests
     }
 
     [Fact]
-    public async Task TheBudgetDayFollowsTheClientsLocalDay()
+    public async Task TheBudgetDayIsTheUtcDayAndNotTheClientsLocalDay()
     {
         var rig = Create(budget: new AssistantBudget(DailyCalls: 5, DailyTokens: 1_000_000, MaxOutputTokens: 700));
         await rig.Service.RunAsync(Tenant, Owner, Request(), default);
         await Assert.ThrowsAsync<AssistantBudgetExceededException>(() => rig.Service.RunAsync(Tenant, Owner, Request(), default));
-        // 23:30 UTC is already the next day in Rome: a new budget, until the shared helper is aligned to UTC.
+        // 23:30 UTC is already the next day in Rome, but the budget row is still today's.
         rig.Clock.Set(new DateTimeOffset(2026, 12, 23, 23, 30, 0, TimeSpan.Zero));
+        await Assert.ThrowsAsync<AssistantBudgetExceededException>(() => rig.Service.RunAsync(Tenant, Owner, Request(), default));
+        rig.Clock.Set(new DateTimeOffset(2026, 12, 24, 0, 30, 0, TimeSpan.Zero));
         Assert.Equal(5, (await rig.Service.RunAsync(Tenant, Owner, Request(), default)).Usage.Calls);
     }
 

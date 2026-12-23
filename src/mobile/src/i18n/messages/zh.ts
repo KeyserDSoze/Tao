@@ -395,6 +395,7 @@ export const zh: Messages = {
   'ledger.loadMore': '加载更多同意',
   'ledger.purpose.memory.capture': '笔记保存',
   'ledger.purpose.assistant.briefing': 'AI 今日计划',
+  'ledger.purpose.assistant.agents': '与 AI 智能体头脑风暴',
   'ledger.purpose.speech.browser': '语音服务',
   'ledger.purpose.mcp.access': '其他 AI 的访问',
   'ledger.purpose.notifications.push': '通知',

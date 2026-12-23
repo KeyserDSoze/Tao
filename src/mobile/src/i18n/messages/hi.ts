@@ -401,6 +401,7 @@ export const hi: Messages = {
   'ledger.loadMore': 'और सहमतियाँ लोड करें',
   'ledger.purpose.memory.capture': 'नोट सहेजना',
   'ledger.purpose.assistant.briefing': 'AI से दिन की योजना',
+  'ledger.purpose.assistant.agents': 'AI एजेंटों के साथ विचार-मंथन',
   'ledger.purpose.speech.browser': 'वाक् सेवाएँ',
   'ledger.purpose.mcp.access': 'अन्य AI की पहुँच',
   'ledger.purpose.notifications.push': 'सूचनाएँ',

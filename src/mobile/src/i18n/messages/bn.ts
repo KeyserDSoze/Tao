@@ -401,6 +401,7 @@ export const bn: Messages = {
   'ledger.loadMore': 'আরও সম্মতি লোড করুন',
   'ledger.purpose.memory.capture': 'নোট সংরক্ষণ',
   'ledger.purpose.assistant.briefing': 'AI-এর দিনের পরিকল্পনা',
+  'ledger.purpose.assistant.agents': 'এআই এজেন্টদের সঙ্গে ব্রেনস্টর্মিং',
   'ledger.purpose.speech.browser': 'বাক্ সেবা',
   'ledger.purpose.mcp.access': 'অন্য AI-এর অ্যাক্সেস',
   'ledger.purpose.notifications.push': 'বিজ্ঞপ্তি',

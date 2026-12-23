@@ -401,6 +401,7 @@ export const it = {
   'ledger.loadMore': 'Carica altri consensi',
   'ledger.purpose.memory.capture': 'Salvataggio note',
   'ledger.purpose.assistant.briefing': 'Piano del giorno con AI',
+  'ledger.purpose.assistant.agents': 'Brainstorming con agenti AI',
   'ledger.purpose.speech.browser': 'Servizi vocali',
   'ledger.purpose.mcp.access': 'Accesso di altre AI',
   'ledger.purpose.notifications.push': 'Notifiche',

@@ -395,6 +395,7 @@ export const id: Messages = {
   'ledger.loadMore': 'Muat persetujuan lainnya',
   'ledger.purpose.memory.capture': 'Penyimpanan catatan',
   'ledger.purpose.assistant.briefing': 'Rencana hari ini dengan AI',
+  'ledger.purpose.assistant.agents': 'Curah gagasan dengan agen AI',
   'ledger.purpose.speech.browser': 'Layanan ucapan',
   'ledger.purpose.mcp.access': 'Akses AI lain',
   'ledger.purpose.notifications.push': 'Notifikasi',

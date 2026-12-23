@@ -395,6 +395,7 @@ export const vi: Messages = {
   'ledger.loadMore': 'Tải thêm sự đồng ý',
   'ledger.purpose.memory.capture': 'Lưu ghi chú',
   'ledger.purpose.assistant.briefing': 'Kế hoạch trong ngày với AI',
+  'ledger.purpose.assistant.agents': 'Động não cùng các tác nhân AI',
   'ledger.purpose.speech.browser': 'Dịch vụ giọng nói',
   'ledger.purpose.mcp.access': 'Quyền truy cập của AI khác',
   'ledger.purpose.notifications.push': 'Thông báo',

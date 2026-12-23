@@ -36,7 +36,7 @@ public sealed class RoomService(TodayService today, IAgentModelResolver models, 
         EnsureConfigured();
         await consent.EnsureActiveAsync(tenantId, ownerSubject, Source, ConsentGrant.AssistantAgents, ct);
         var (cards, now) = await CardsAsync(tenantId, ownerSubject, request, ct);
-        var day = RoomUsageDay.Of(now, request.TimeZone);
+        var day = RoomUsageDay.Of(now);
         return await engine.RunAsync(new RoomRun(tenantId, ownerSubject, day, room, roomBudget, cards, request.Language, now,
             request.TimeZone), ct);
     }
@@ -48,7 +48,7 @@ public sealed class RoomService(TodayService today, IAgentModelResolver models, 
         EnsureConfigured();
         var (cards, now) = await CardsAsync(tenantId, ownerSubject, request, ct);
         var estimate = RoomEstimator.Estimate(room, roomBudget, cards, request.Language, assistantBudget);
-        var used = await usage.GetAsync(tenantId, ownerSubject, RoomUsageDay.Of(now, request.TimeZone), ct);
+        var used = await usage.GetAsync(tenantId, ownerSubject, RoomUsageDay.Of(now), ct);
         var consentRequired = false;
         try { await consent.EnsureActiveAsync(tenantId, ownerSubject, Source, ConsentGrant.AssistantAgents, ct); }
         catch (ConsentRequiredException) { consentRequired = true; }

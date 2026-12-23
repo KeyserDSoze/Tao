@@ -238,9 +238,9 @@ public sealed class DeliberationEngine
             {
                 var projected = RoomEstimator.CallTokens(step.System.Length + step.User.Length, step.OutputCap);
                 if (!_meter.TryBegin(projected)) return new StepResult(step.Charter, null, RoomStop.Budget, null);
-                var before = await engine._usage.GetAsync(run.TenantId, run.OwnerSubject, run.Day, ct);
-                if (before.Tokens >= engine._budget.DailyTokens ||
-                    !await engine._usage.TryReserveCallAsync(run.TenantId, run.OwnerSubject, run.Day, engine._budget.DailyCalls, ct))
+                // One atomic reservation checks the calls and the tokens of the day together (ADR 0107 amendment).
+                if (!await engine._usage.TryReserveCallAsync(run.TenantId, run.OwnerSubject, run.Day,
+                        engine._budget.DailyCalls, ct, engine._budget.DailyTokens))
                 {
                     _meter.Abort(projected);
                     return new StepResult(step.Charter, null, RoomStop.Budget, null);

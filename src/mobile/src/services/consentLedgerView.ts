@@ -2,7 +2,7 @@ import type { MessageKey } from '../i18n';
 import type { ConsentDto, ConsentPageDto, MemoryApi } from './memoryApi';
 
 /** The purposes the server accepts (Tao.Domain/ConsentGrant.cs); each has a translated label in the catalogs. */
-const LEDGER_PURPOSES = new Set(['memory.capture', 'assistant.briefing', 'speech.browser', 'mcp.access', 'notifications.push']);
+const LEDGER_PURPOSES = new Set(['memory.capture', 'assistant.briefing', 'assistant.agents', 'speech.browser', 'mcp.access', 'notifications.push']);
 
 /** The catalog key that says what a consent is for, or null for a purpose this version does not know (shown as sent). */
 export const purposeLabelKey = (purpose: string): MessageKey | null =>

@@ -401,6 +401,7 @@ export const ur: Messages = {
   'ledger.loadMore': 'مزید رضامندیاں لوڈ کریں',
   'ledger.purpose.memory.capture': 'نوٹس محفوظ کرنا',
   'ledger.purpose.assistant.briefing': 'AI کے ساتھ دن کا منصوبہ',
+  'ledger.purpose.assistant.agents': 'اے آئی ایجنٹس کے ساتھ برین سٹارمنگ',
   'ledger.purpose.speech.browser': 'تقریری خدمات',
   'ledger.purpose.mcp.access': 'دوسرے AI کی رسائی',
   'ledger.purpose.notifications.push': 'اطلاعات',

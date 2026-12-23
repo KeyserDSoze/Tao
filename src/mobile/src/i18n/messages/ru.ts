@@ -415,6 +415,7 @@ export const ru: Messages = {
   'ledger.loadMore': 'Загрузить ещё согласия',
   'ledger.purpose.memory.capture': 'Сохранение заметок',
   'ledger.purpose.assistant.briefing': 'План дня с ИИ',
+  'ledger.purpose.assistant.agents': 'Мозговой штурм с ИИ-агентами',
   'ledger.purpose.speech.browser': 'Речевые службы',
   'ledger.purpose.mcp.access': 'Доступ для других ИИ',
   'ledger.purpose.notifications.push': 'Уведомления',

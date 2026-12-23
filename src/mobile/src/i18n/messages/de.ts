@@ -401,6 +401,7 @@ export const de: Messages = {
   'ledger.loadMore': 'Weitere Einwilligungen laden',
   'ledger.purpose.memory.capture': 'Notizen speichern',
   'ledger.purpose.assistant.briefing': 'Tagesplan mit KI',
+  'ledger.purpose.assistant.agents': 'Brainstorming mit KI-Agenten',
   'ledger.purpose.speech.browser': 'Sprachdienste',
   'ledger.purpose.mcp.access': 'Zugriff für andere KI',
   'ledger.purpose.notifications.push': 'Benachrichtigungen',

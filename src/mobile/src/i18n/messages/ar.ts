@@ -423,6 +423,7 @@ export const ar: Messages = {
   'ledger.loadMore': 'حمّل المزيد من الموافقات',
   'ledger.purpose.memory.capture': 'حفظ الملاحظات',
   'ledger.purpose.assistant.briefing': 'خطة اليوم بالذكاء الاصطناعي',
+  'ledger.purpose.assistant.agents': 'العصف الذهني مع وكلاء الذكاء الاصطناعي',
   'ledger.purpose.speech.browser': 'خدمات الكلام',
   'ledger.purpose.mcp.access': 'وصول الذكاء الاصطناعي الآخر',
   'ledger.purpose.notifications.push': 'الإشعارات',
