@@ -266,6 +266,30 @@ public sealed partial class AssistantTests
     }
 
     [Fact]
+    public async Task AModelTimeoutIsAStableUnreachableErrorButTheCallersCancellationStillPropagates()
+    {
+        var options = new LlmOptions { Endpoint = "https://llm.example.test/openai/v1", Model = "gpt-test" };
+        var slow = new OpenAiCompatibleChatModel(
+            new HttpClient(new HangingHandler()) { Timeout = TimeSpan.FromMilliseconds(50) }, options);
+        var timedOut = await Assert.ThrowsAsync<AssistantUnavailableException>(() =>
+            slow.CompleteJsonAsync([new("user", "x")], 100, default));
+        Assert.Equal("model_unreachable", timedOut.Code);
+
+        // The same slow model, but the caller gives up first: that is a cancellation, not a model failure.
+        var patient = new OpenAiCompatibleChatModel(new HttpClient(new HangingHandler()), options);
+        using var caller = new CancellationTokenSource();
+        var pending = patient.CompleteJsonAsync([new("user", "x")], 100, caller.Token);
+        caller.Cancel();
+        var cancelled = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        Assert.IsNotType<AssistantUnavailableException>(cancelled);
+
+        // Through the briefing the timeout reaches the API as the same stable code (502), not as a 500.
+        var (service, _, _, _) = Create(slow);
+        var error = await Assert.ThrowsAsync<AssistantUnavailableException>(() => Generate(service));
+        Assert.Equal("model_unreachable", error.Code);
+    }
+
+    [Fact]
     public async Task ReasoningModelsGetMaxCompletionTokensAndNoTemperature()
     {
         var http = new RecordingHandler(HttpStatusCode.OK,
@@ -311,7 +335,7 @@ public sealed partial class AssistantTests
         service.GenerateAsync("t", "alice", Now.AddHours(-8), Now.AddHours(16), Rome,
             language ?? AssistantLanguages.Default, default);
 
-    private static (DailyBriefingService, FakeConsent, FakeProvider, TestClock) Create(FakeModel model,
+    private static (DailyBriefingService, FakeConsent, FakeProvider, TestClock) Create(IChatModel model,
         AssistantBudget? budget = null)
     {
         var clock = new TestClock();
@@ -463,6 +487,15 @@ public sealed partial class AssistantTests
         private DateTimeOffset _now = Now;
         public override DateTimeOffset GetUtcNow() => _now;
         public void Set(DateTimeOffset value) => _now = value;
+    }
+
+    private sealed class HangingHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            throw new InvalidOperationException("unreachable");
+        }
     }
 
     private sealed class RecordingHandler(HttpStatusCode status, string reply) : HttpMessageHandler

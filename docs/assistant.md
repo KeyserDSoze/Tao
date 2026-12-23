@@ -98,8 +98,9 @@ I controlli sono: `minimized`, `untrusted-declared`, `bounded-cards` (cosa esce)
   ne contiene è scartato. Un'istruzione iniettata non può quindi portare un link di phishing o un
   destinatario nel piano.
 - L'output è etichettato "AI", è solo testo e non esegue mai azioni.
-- Errori del modello: codici `model_error`, `model_unreachable`, `model_rate_limited`,
-  `invalid_model_output` (502) senza il corpo della risposta del provider.
+- Errori del modello: codici `model_error`, `model_unreachable` (anche per il timeout di 90 secondi),
+  `model_rate_limited`, `invalid_model_output` (502) senza il corpo della risposta del provider.
+  Se è l'utente ad annullare la richiesta, l'annullamento non diventa un errore del modello.
 
 ## API
 

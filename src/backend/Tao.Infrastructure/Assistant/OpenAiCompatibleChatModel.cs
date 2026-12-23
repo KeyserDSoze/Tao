@@ -71,6 +71,11 @@ public sealed class OpenAiCompatibleChatModel(HttpClient http, LlmOptions option
         HttpResponseMessage response;
         try { response = await http.SendAsync(request, ct); }
         catch (HttpRequestException e) { throw new AssistantUnavailableException("model_unreachable", e); }
+        // HttpClient.Timeout surfaces as a cancellation the caller did not ask for: that is the model being too slow.
+        catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
+        {
+            throw new AssistantUnavailableException("model_unreachable", e);
+        }
         using (response)
         {
             if (!response.IsSuccessStatusCode)
