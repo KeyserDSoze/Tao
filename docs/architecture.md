@@ -160,6 +160,14 @@ per i popup OAuth.
   sempre «chat» (stessa idratazione dell'export statico) e `?view=` si legge in un effetto. Dopo il login OIDC il
   parametro si perde (il redirect ripulisce la query). Nessuna rotta statica nuova: `/privacy`, `/terms` e
   `/connections/callback` non cambiano.
+- **Build web e CSP** (`scripts/build-web.mjs`): `expo export -p web` → `seo.mjs` → `release.mjs` → `csp.mjs`. L'ultimo
+  passo scrive in ogni pagina HTML esportata una CSP in un tag `<meta>` (hash degli script inline, `connect-src` ristretto
+  a `'self'` più API e issuer OIDC della build cloud) e `<meta name="referrer" content="no-referrer">`: è l'unica strada
+  su GitHub Pages, che non manda intestazioni. Il gateway non cambia: la sua immagine esporta con `npx expo export`
+  direttamente e la CSP resta l'intestazione di nginx. La meta non protegge dal clickjacking (`frame-ancestors` non vale
+  in un meta) né dà le altre intestazioni; dettagli, concessioni e come cambiare gli host in
+  [security.md](security.md#pagine-statiche-su-github-pages-csp-in-un-tag-meta). Gli e2e del demo falliscono su qualunque
+  violazione della CSP (`e2e/csp-guard.ts`).
 - **Brainstorming** (`RoomPanel.tsx`, `roomFlow.ts`, `roomView.ts`, `demoRoom.ts`): vedi [agents-room.md](agents-room.md#interfaccia).
 
 ## Limiti noti## Limiti noti

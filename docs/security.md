@@ -11,6 +11,52 @@ Questo documento descrive i controlli presenti su `main` e i rischi residui; non
 | `:59801` | console admin Keycloak, solo host |
 | `/api/v1/mcp` | server MCP per altre AI: token con audience `tao-mcp` (o web), consenso `mcp.access` a ogni chiamata, output minimizzato e cronologia degli accessi (vedi [Server MCP](#server-mcp-cosa-esce-e-cosa-resta-traccia)); solo POST |
 | `/api/v1/*` | JWT obbligatorio (issuer, audience `tao-api`, firma, scadenza), `sub` e `tenant_id` unici; un token solo-MCP (audience `tao-mcp`) è accettato soltanto su `/api/v1/mcp`, ovunque altrove 403; rate limit per attore e per tenant; budget del body JSON (dimensione, tempo, concorrenza); limiti header Kestrel; `Cache-Control: no-store` |
+| Bundle statico su GitHub Pages (`/Tao` o dominio proprio) | non può inviare intestazioni: ogni pagina esportata porta una CSP e una Referrer-Policy in tag `<meta>` (sezione sotto); niente `frame-ancestors`, quindi la pagina si può incorniciare |
+
+## Pagine statiche su GitHub Pages (CSP in un tag meta)
+
+Pages non permette intestazioni di risposta. Il gateway on-prem manda la sua CSP da nginx; l'export statico
+pubblicato su Pages, quando è collegato a un cloud (`EXPO_PUBLIC_TAO_API_URL` e `EXPO_PUBLIC_TAO_OIDC_ISSUER` a
+build time), la porta invece in un tag `<meta http-equiv="Content-Security-Policy">` in ogni pagina HTML
+(`index`, `/privacy`, `/terms`, `/connections/callback`, più le pagine tecniche di Expo), insieme a
+`<meta name="referrer" content="no-referrer">`. Li scrive `src/mobile/scripts/csp.mjs`, ultimo passo di
+`npm run build:web` (dopo SEO e versione: calcola gli hash sull'HTML finale, quindi nessun passo può riscriverlo dopo).
+La build dell'immagine del gateway (`docker/Dockerfile.web`) non passa da `build:web` e il suo HTML non cambia
+(nessun tag meta, una sola CSP: l'intestazione di nginx).
+
+```text
+default-src 'self'; script-src 'self' 'sha256-<hydration>'; style-src 'self' 'unsafe-inline';
+img-src 'self' data:; font-src 'self'; connect-src 'self' <origine API> <origine issuer OIDC>;
+object-src 'none'; base-uri 'self'; form-action 'self'
+```
+
+| Direttiva | Perché |
+|---|---|
+| `script-src 'self'` + hash | nessun `'unsafe-inline'` né `'unsafe-eval'`. L'unico script inline dell'export è il flag di idratazione di Expo Router (`globalThis.__EXPO_ROUTER_HYDRATE__=true;`), ammesso per hash, lo stesso che nginx fissa. Il blocco JSON-LD della SEO non è eseguibile e la CSP non lo governa. |
+| `style-src 'unsafe-inline'` | concessione necessaria: il render statico di React Native Web emette attributi `style` e un blocco `<style>` che non si coprono con un hash (gli attributi richiedono `'unsafe-hashes'` e un hash ciascuno). Verificato: senza, la pagina genera violazioni «Applying inline style». Lo stile non esegue script. |
+| `connect-src` | solo la pagina stessa e, per una build cloud, l'origine dell'API e quella dell'issuer OIDC (discovery, chiavi, token e revoca di Keycloak stanno sull'origine dell'issuer). Il browser non chiama mai un modello: l'AI gira nell'API, la dettatura usa la Web Speech API del browser (il riconoscimento lo fa il browser, non la pagina: la CSP della pagina non lo governa) e le sottoscrizioni push passano dal servizio push del browser. Nessun `*`. Una build demo, o con configurazione incompleta o non ammessa, ha solo `'self'`. |
+| `img-src 'self' data:` | l'icona di Google è un'immagine `data:`; nessuna immagine remota, né `blob:`. |
+| `font-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` | nessun font esterno, nessun plugin, nessun `<base>` iniettato, nessun form verso altre origini. Il login esce con una navigazione verso Keycloak, che la CSP non limita. |
+
+Referrer: `no-referrer`, come il gateway (e come le risposte dell'API, ADR 0072). Keycloak e l'API non hanno bisogno
+del Referer: CORS manda sempre `Origin`. L'indirizzo della pagina non finisce così verso i provider.
+
+**Cosa NON protegge.** `frame-ancestors` (e quindi il clickjacking) non è valido in un tag meta: il browser lo
+ignora, e `X-Frame-Options` è un'intestazione. Su Pages la pagina può essere incorniciata da un altro sito; a
+differenza del gateway (`frame-ancestors 'none'` + `X-Frame-Options: DENY`) qui non c'è rimedio lato server. Non ci
+sono neppure `Permissions-Policy` e `nosniff`; HSTS e `Cache-Control` sono quelli che decide Pages. La CSP
+meta governa solo ciò che il browser legge dopo di lei: per questo sta subito dopo il `charset`, prima di ogni script,
+stile e link. Il service worker è uno script a sé: la sua risposta non ha una CSP propria (Pages non la può mandare).
+
+**Aggiornare la lista degli host.** Non c'è un elenco da tenere a mano: `connect-src` si ricava a build time dalle
+stesse variabili che il bundle legge (`EXPO_PUBLIC_TAO_API_URL`, `EXPO_PUBLIC_TAO_OIDC_ISSUER`,
+`EXPO_PUBLIC_TAO_OIDC_CLIENT_ID`; in Pages sono le variabili di repository `TAO_CLOUD_API_URL` e `TAO_CLOUD_ISSUER`).
+Cambiare cloud vuol dire cambiare quelle variabili e ripubblicare: la CSP segue. Se invece il browser dovesse
+chiamare un host nuovo (un motore vocale su un altro dominio, un IdP che serve token o chiavi da un'origine diversa
+dall'issuer, un servizio di telemetria), l'app si romperebbe in silenzio con «Refused to connect»: va aggiunto in
+`contentSecurityPolicy` di `scripts/csp.mjs`, con una riga in questa tabella e un test in `tests/mobile-unit/csp.test.ts`.
+Gli e2e del demo falliscono su qualunque violazione (`e2e/csp-guard.ts`), ma non vedono un cloud reale: dopo una
+modifica ai flussi di rete, provare una build collegata a un cloud.
 
 ## Identità e autorizzazione
 
@@ -177,6 +223,7 @@ valutato con l'aggiornamento dell'SDK Expo. Mai `npm audit fix --force` (portere
 | Furto del token di sessione nel browser | token solo in memoria, scadenze brevi, CSP; non usare estensioni non fidate |
 | Un client MCP autorizzato legge titoli, nomi e anteprime brevi della giornata | consenso `mcp.access` revocabile, output minimizzato, cronologia degli accessi; il consenso è globale (non per client) finché non c'è il consenso per client |
 | Un'API compromessa cancella la cronologia degli accessi MCP | il ruolo dell'API non può modificare le righe, ma può cancellarle (serve alla cancellazione dell'account); per una prova più forte, un registro esterno |
+| Pagina su Pages incorniciabile da altri siti (clickjacking), senza intestazioni di sicurezza | i tag meta non portano `frame-ancestors`: usare il gateway per dati reali; Pages resta una demo o un client del cloud con token in memoria e conferma per ogni scrittura |
 | Prompt injection da email/chat | output solo consultivo; nessuna azione automatica (mantenere) |
 | Nessun backup automatico | runbook in epic #221 |
 | CI GitHub non eseguita (budget Actions esaurito) | ripristinare il budget e verificare i workflow su `main` |
