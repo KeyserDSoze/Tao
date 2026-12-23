@@ -627,5 +627,6 @@ export const fr: Messages = {
   'demo.room.idea2Risk': 'La petite étape peut faire oublier le reste : note-le comme prochaine carte.',
   'demo.room.objection': 'Un créneau de 25 minutes pourrait heurter des engagements déjà fixés.',
   'demo.room.defence': 'Le créneau peut se placer entre deux engagements, sans en déplacer aucun.',
-  'demo.room.reason': 'Les deux idées tiennent et ne touchent à aucun engagement déjà pris.'
+  'demo.room.reason': 'Les deux idées tiennent et ne touchent à aucun engagement déjà pris.',
+  'room.simulated': 'Simulé, pas de l’IA'
 };

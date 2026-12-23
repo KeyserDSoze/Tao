@@ -621,5 +621,6 @@ export const zh: Messages = {
   'demo.room.idea2Risk': '小步可能让人忘记其余部分：把它记成下一张卡片。',
   'demo.room.objection': '25 分钟的时间段可能与已定的安排冲突。',
   'demo.room.defence': '这段时间可以放在两项安排之间，不必挪动任何一项。',
-  'demo.room.reason': '两个想法都站得住，也不触及已有的安排。'
+  'demo.room.reason': '两个想法都站得住，也不触及已有的安排。',
+  'room.simulated': '模拟，非 AI'
 };

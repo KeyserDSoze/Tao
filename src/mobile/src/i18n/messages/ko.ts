@@ -621,5 +621,6 @@ export const ko: Messages = {
   'demo.room.idea2Risk': '작은 단계 때문에 나머지를 잊을 수 있어요. 다음 카드로 적어 두세요.',
   'demo.room.objection': '25분짜리 블록이 이미 잡힌 일정과 부딪힐 수 있어요.',
   'demo.room.defence': '어느 쪽도 옮기지 않고 두 일정 사이에 블록을 둘 수 있어요.',
-  'demo.room.reason': '두 아이디어 모두 타당하고 기존 일정을 건드리지 않아요.'
+  'demo.room.reason': '두 아이디어 모두 타당하고 기존 일정을 건드리지 않아요.',
+  'room.simulated': '시뮬레이션, AI 아님'
 };

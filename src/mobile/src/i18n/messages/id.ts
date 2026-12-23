@@ -621,5 +621,6 @@ export const id: Messages = {
   'demo.room.idea2Risk': 'Langkah kecil bisa membuat lupa sisanya: catat sebagai kartu berikutnya.',
   'demo.room.objection': 'Blok 25 menit bisa bentrok dengan komitmen yang sudah ditetapkan.',
   'demo.room.defence': 'Blok bisa ditaruh di antara dua komitmen tanpa menggeser satu pun.',
-  'demo.room.reason': 'Kedua gagasan bertahan dan tidak menyentuh komitmen yang sudah ada.'
+  'demo.room.reason': 'Kedua gagasan bertahan dan tidak menyentuh komitmen yang sudah ada.',
+  'room.simulated': 'Simulasi, bukan AI'
 };

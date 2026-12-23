@@ -627,5 +627,6 @@ export const it = {
   'demo.room.idea2Risk': 'Il passo piccolo può far dimenticare il resto: annotalo come prossima carta.',
   'demo.room.objection': 'Un blocco di 25 minuti potrebbe scontrarsi con gli impegni già fissati.',
   'demo.room.defence': 'Il blocco si può mettere tra due impegni, senza spostarne nessuno.',
-  'demo.room.reason': 'Entrambe le idee reggono e non toccano impegni già presi.'
+  'demo.room.reason': 'Entrambe le idee reggono e non toccano impegni già presi.',
+  'room.simulated': 'Simulato, non AI'
 } as const;

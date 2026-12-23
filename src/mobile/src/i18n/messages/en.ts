@@ -627,5 +627,6 @@ export const en: Messages = {
   'demo.room.idea2Risk': 'The small step can make you forget the rest: note it as the next card.',
   'demo.room.objection': 'A 25-minute block could clash with commitments already set.',
   'demo.room.defence': 'The block can go between two commitments, without moving either.',
-  'demo.room.reason': 'Both ideas hold up and leave existing commitments untouched.'
+  'demo.room.reason': 'Both ideas hold up and leave existing commitments untouched.',
+  'room.simulated': 'Simulated, not AI'
 };

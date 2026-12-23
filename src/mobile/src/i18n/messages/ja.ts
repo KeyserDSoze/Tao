@@ -621,5 +621,6 @@ export const ja: Messages = {
   'demo.room.idea2Risk': '小さな一歩で残りを忘れるかもしれません。次のカードとして書き留めましょう。',
   'demo.room.objection': '25分の枠は、すでに決まっている予定とぶつかるかもしれません。',
   'demo.room.defence': 'その枠は、どちらも動かさずに2つの予定の間に置けます。',
-  'demo.room.reason': 'どちらのアイデアも成り立ち、既存の予定に触れません。'
+  'demo.room.reason': 'どちらのアイデアも成り立ち、既存の予定に触れません。',
+  'room.simulated': 'シミュレーション（AIではありません）'
 };

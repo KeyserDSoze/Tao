@@ -627,5 +627,6 @@ export const tr: Messages = {
   'demo.room.idea2Risk': 'Küçük adım geri kalanı unutturabilir: bir sonraki kart olarak not et.',
   'demo.room.objection': '25 dakikalık bir blok, önceden belirlenmiş taahhütlerle çakışabilir.',
   'demo.room.defence': 'Blok, hiçbirini kaydırmadan iki taahhüdün arasına konabilir.',
-  'demo.room.reason': 'İki fikir de ayakta kalıyor ve mevcut taahhütlere dokunmuyor.'
+  'demo.room.reason': 'İki fikir de ayakta kalıyor ve mevcut taahhütlere dokunmuyor.',
+  'room.simulated': 'Simülasyon, YZ değil'
 };

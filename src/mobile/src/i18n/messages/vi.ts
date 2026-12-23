@@ -621,5 +621,6 @@ export const vi: Messages = {
   'demo.room.idea2Risk': 'Bước nhỏ có thể khiến quên phần còn lại: hãy ghi nó thành thẻ tiếp theo.',
   'demo.room.objection': 'Khoảng 25 phút có thể đụng độ với các cam kết đã định.',
   'demo.room.defence': 'Khoảng thời gian này có thể đặt giữa hai cam kết mà không dời cái nào.',
-  'demo.room.reason': 'Cả hai ý tưởng đều đứng vững và không động đến cam kết đã có.'
+  'demo.room.reason': 'Cả hai ý tưởng đều đứng vững và không động đến cam kết đã có.',
+  'room.simulated': 'Mô phỏng, không phải AI'
 };

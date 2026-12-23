@@ -627,5 +627,6 @@ export const nl: Messages = {
   'demo.room.idea2Risk': 'De kleine stap kan de rest doen vergeten: noteer die als volgende kaart.',
   'demo.room.objection': 'Een blok van 25 minuten kan botsen met afspraken die al vastliggen.',
   'demo.room.defence': 'Het blok kan tussen twee afspraken, zonder er een te verschuiven.',
-  'demo.room.reason': 'Beide ideeën houden stand en raken bestaande afspraken niet aan.'
+  'demo.room.reason': 'Beide ideeën houden stand en raken bestaande afspraken niet aan.',
+  'room.simulated': 'Gesimuleerd, geen AI'
 };

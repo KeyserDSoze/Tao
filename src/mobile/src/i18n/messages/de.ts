@@ -627,5 +627,6 @@ export const de: Messages = {
   'demo.room.idea2Risk': 'Der kleine Schritt kann den Rest vergessen lassen: Notiere ihn als nächste Karte.',
   'demo.room.objection': 'Ein 25-Minuten-Block könnte mit bereits festen Terminen kollidieren.',
   'demo.room.defence': 'Der Block lässt sich zwischen zwei Termine legen, ohne einen zu verschieben.',
-  'demo.room.reason': 'Beide Ideen halten und berühren keine bestehenden Verpflichtungen.'
+  'demo.room.reason': 'Beide Ideen halten und berühren keine bestehenden Verpflichtungen.',
+  'room.simulated': 'Simuliert, keine KI'
 };

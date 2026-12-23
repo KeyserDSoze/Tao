@@ -641,5 +641,6 @@ export const pl: Messages = {
   'demo.room.idea2Risk': 'Mały krok może sprawić, że zapomnisz o reszcie: zapisz ją jako następną kartę.',
   'demo.room.objection': '25-minutowy blok może kolidować z już ustalonymi zobowiązaniami.',
   'demo.room.defence': 'Blok można wstawić między dwa zobowiązania, nie przesuwając żadnego.',
-  'demo.room.reason': 'Oba pomysły się bronią i nie ruszają istniejących zobowiązań.'
+  'demo.room.reason': 'Oba pomysły się bronią i nie ruszają istniejących zobowiązań.',
+  'room.simulated': 'Symulacja, nie AI'
 };

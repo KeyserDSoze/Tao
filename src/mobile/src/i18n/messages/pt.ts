@@ -627,5 +627,6 @@ export const pt: Messages = {
   'demo.room.idea2Risk': 'O passo pequeno pode fazer esquecer o resto: anote como próximo cartão.',
   'demo.room.objection': 'Um bloco de 25 minutos pode colidir com compromissos já marcados.',
   'demo.room.defence': 'O bloco pode ficar entre dois compromissos, sem mover nenhum.',
-  'demo.room.reason': 'As duas ideias se sustentam e não mexem em compromissos já assumidos.'
+  'demo.room.reason': 'As duas ideias se sustentam e não mexem em compromissos já assumidos.',
+  'room.simulated': 'Simulado, não IA'
 };
