@@ -376,8 +376,8 @@ export class MemoryApi {
   undoDecision(key: string): Promise<void> {
     return this.request('DELETE', '/api/v1/today/decisions?key=' + encodeURIComponent(key));
   }
-  assistant(): Promise<AssistantInfoDto> {
-    return this.request('GET', '/api/v1/assistant');
+  assistant(signal?: AbortSignal): Promise<AssistantInfoDto> {
+    return this.request('GET', '/api/v1/assistant', undefined, signal);
   }
   grantAssistantBriefing(): Promise<ConsentDto> {
     return this.request('POST', '/api/v1/consents', {
@@ -392,14 +392,14 @@ export class MemoryApi {
     return this.request('POST', '/api/v1/today/briefing',
       { from: from.toISOString(), to: to.toISOString(), timeZone, language });
   }
-  grantAssistantAgents(): Promise<ConsentDto> {
+  grantAssistantAgents(signal?: AbortSignal): Promise<ConsentDto> {
     return this.request('POST', '/api/v1/consents', {
       source: ASSISTANT_SOURCE,
       purpose: AGENTS_PURPOSE,
       policyVersion: 'agents-v1',
       expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
       accepted: true
-    });
+    }, signal);
   }
   /** The most a room on this card can cost, before anything runs. Needs no consent and counts nothing. */
   async roomEstimate(room: RoomRequestDto, signal?: AbortSignal): Promise<RoomEstimateDto> {

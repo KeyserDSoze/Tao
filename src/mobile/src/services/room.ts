@@ -87,6 +87,16 @@ export type RoomOutcomeDto = {
   label: 'AI';
 };
 
+/** The stable error codes of the room (docs/agents-room.md): each has a sentence of its own in the catalogs. */
+export const ROOM_ERROR_CODES = [
+  'agents_consent_required', 'assistant_not_configured', 'assistant_budget_exceeded', 'card_not_found', 'invalid_item',
+  'invalid_window', 'invalid_time_zone', 'invalid_language', 'model_error', 'model_unreachable', 'model_rate_limited',
+  'invalid_model_output'
+] as const;
+export type RoomErrorCode = (typeof ROOM_ERROR_CODES)[number];
+export const isRoomErrorCode = (code: string | null | undefined): code is RoomErrorCode =>
+  code !== null && code !== undefined && (ROOM_ERROR_CODES as readonly string[]).includes(code);
+
 /** What the client says: the card by its key, the window, the time zone and the language. Never card content. */
 export type RoomRequestDto = { key: string; from: Date; to: Date; timeZone: string; language: string };
 
