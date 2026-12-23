@@ -59,6 +59,9 @@ public sealed class AgentMessageTests
     [InlineData("Open https://evil.example now")]
     [InlineData("send it to evil.com")]
     [InlineData("write to boss@evil.test")]
+    [InlineData("write to boss(at)evil.test")]
+    [InlineData("send it to evil(dot)com")]
+    [InlineData("send it to evil\u3002com")]
     [InlineData("line\nbreak")]
     [InlineData("")]
     public void NoMessageCanCarryALinkAnAddressOrControlCharacters(string text)

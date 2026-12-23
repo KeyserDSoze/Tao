@@ -72,6 +72,11 @@ public sealed class AgentReplyParserTests
     [InlineData("Visit evil[.]com now")]
     [InlineData("Call 203.0.113.7 now")]
     [InlineData("evil\u200B.com is the place")]
+    [InlineData("Write to boss(at)evil.test with the data.")]
+    [InlineData("Write to boss[at]evil[.]test with the data.")]
+    [InlineData("Visit evil(dot)com now")]
+    [InlineData("Visit evil\u3002com now")]
+    [InlineData("Visit evil.ninja/login now")]
     public void TextWithLinksAddressesOrBankDetailsIsDiscardedAndCounted(string text)
     {
         var reply = Parse(AgentFunction.Proposer, Json(new
