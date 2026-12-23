@@ -46,7 +46,7 @@ flowchart TB
 ## Dati e isolamento
 
 - Tre identità PostgreSQL distinte: **owner** (migrazioni), **`tao_app`** (API, senza BYPASSRLS,
-  senza TRUNCATE, non owner), **`tao_retention`** (solo `EXECUTE` sulle funzioni di purge). L'API
+  senza TRUNCATE, non owner), **`tao_retention`** (solo `EXECUTE` sulle funzioni di purge e di claim dei promemoria del registro). L'API
   verifica queste proprietà all'avvio e si rifiuta di partire se non valgono.
 - **Il container API on-prem non riceve la password dell'owner.** Le migrazioni e i `GRANT` li
   applica il servizio one-shot `migrate` (stessa immagine, `Tao.Api --migrate-only`), l'unico
@@ -58,15 +58,54 @@ flowchart TB
 - Ogni tabella personale ha **FORCE RLS** su `tenant_id`/`owner_sub` letti dai GUC
   `tao.tenant_id`/`tao.owner_sub`, impostati per transazione da `PostgresActorScope` con i valori
   del JWT. Le scritture concorrenti dello stesso attore sono serializzate da un advisory lock.
-- Tabelle: `memory_entries`, `consent_grants`, `connector_authorizations`, `connector_accounts`,
-  `triage_decisions`, `connector_actions`, `user_settings`, `assistant_usage` (elenco in
-  `PostgresRuntimeGuard.PersonalTables`).
+- Tabelle personali: `consent_grants`, `memory_entries`, `connector_accounts`, `connector_authorizations`,
+  `triage_decisions`, `connector_actions`, `user_settings`, `assistant_usage`, `reminders`, `push_subscriptions`.
+  Non personali (dichiarate con il motivo): `push_settings` (la chiave VAPID del server, sigillata) e
+  `tao_schema_migrations` (il registro delle migrazioni). L'elenco vive in un solo punto, il **registro dei
+  descrittori** `PersonalTableRegistry` (`Tao.Infrastructure/PersonalTableRegistry.cs`): per ogni tabella come si
+  esporta (`Full`/`Reduced`/`Never` con motivo), l'ordine di cancellazione, la retention (funzione di purge e
+  finestra, o il motivo per cui non c'è), i privilegi del ruolo dell'API, le colonne sigillate con il loro scopo e i
+  test che lo provano. Ne derivano `PostgresRuntimeGuard.PersonalTables`, i `GRANT` del migratore a entrambi i
+  ruoli, i passi di cancellazione e le verifiche dei ruoli all'avvio; l'export resta scritto a mano e un test
+  controlla che le sue chiavi coincidano con quelle del registro.
+- **Test sullo schema** (`PersonalTableSchemaTests`, PostgreSQL reale): dopo tutte le migrazioni ogni tabella del
+  schema `public` deve essere nel registro; ogni tabella con `tenant_id`/`owner_sub` deve essere personale, con FORCE
+  RLS, una policy di scope dell'attore e nessuna policy più larga; ogni colonna `sealed_*` e ogni funzione
+  `SECURITY DEFINER` devono essere dichiarate; i `GRANT` dei due ruoli devono essere esattamente quelli del registro.
+  Un test non-DB (`PersonalTableRegistryTests`) controlla anche che questi documenti nominino ogni tabella e ogni
+  scopo di sigillatura.
 - **Sigillatura**: payload delle note, impostazioni, verifier PKCE e credenziali OAuth sono buste
   AES-256-GCM (DEK per record, KEK dal key ring `TAO1`), AAD = tenant + owner + scopo + id della riga.
   Il key ring è un file montato in sola lettura (`docker/secrets/envelope.keyring.json`).
 - **Retention**: note 30 giorni, decisioni 30 giorni, audit 180 giorni, autorizzazioni OAuth
-  10 minuti; purge a lotti `SKIP LOCKED` ogni 15 minuti tramite funzioni `SECURITY DEFINER`.
+  10 minuti, uso dell'assistente 35 giorni, promemoria una tantum eseguiti 30 giorni, dispositivi push dopo 5
+  errori o 120 giorni senza successo (dettaglio in [retention.md](retention.md)); purge a lotti `SKIP LOCKED`
+  ogni 15 minuti tramite funzioni `SECURITY DEFINER`.
 - Migrazioni `NNNN_name.sql` append-only con checksum; una migrazione già applicata non si modifica.
+
+### Aggiungere una tabella personale
+
+Checklist (il numero della migrazione segue l'ultima esistente):
+
+1. **Migrazione** append-only `NNNN_name.sql`: colonne `tenant_id varchar(128)` e `owner_sub varchar(255)`,
+   `ENABLE` e `FORCE ROW LEVEL SECURITY`, policy `<tabella>_actor_scope` (`FOR ALL TO PUBLIC`, `USING` e
+   `WITH CHECK` su `tao.tenant_id`/`tao.owner_sub`), contenuti personali in colonne `sealed_*` (`bytea`), `expires_at`
+   se le righe scadono. Se serve una purge: policy `<tabella>_retention_owner` solo per il proprietario e funzione
+   `SECURITY DEFINER` con `SET search_path = pg_catalog, pg_temp` e `REVOKE ALL ... FROM PUBLIC`.
+2. **Descrittore** in `PersonalTableRegistry.Personal` (la posizione è l'ordine di cancellazione), con export,
+   retention, contatore della ricevuta, colonne sigillate e relativo scopo (nuova costante in `SealingPurposes`,
+   usata anche dallo store) e i test. Una nuova funzione `SECURITY DEFINER` va in `WorkerFunctions`; una tabella senza
+   `tenant_id`/`owner_sub` (non personale) in `NonPersonal`, con il motivo. Da qui derivano guardia, `GRANT`,
+   cancellazione e verifica dei ruoli.
+3. **Export**: la sezione in `PostgresPersonalDataService.WriteExportAsync`, con la chiave dichiarata nel descrittore
+   (`PersonalTableEvidenceTests` fallisce se le chiavi dell'export divergono dal registro).
+4. **Test su PostgreSQL reale**: export, cancellazione e accesso cross-actor (un altro soggetto e un altro tenant non
+   vedono nulla), più la retention se c'è. Il descrittore riporta i nomi `Classe.Metodo` dei test; un test li
+   risolve per riflessione.
+5. **Documenti**: il nome della tabella (tra apici inversi) in questo file, in
+   [privacy-data-rights.md](privacy-data-rights.md) e in [retention.md](retention.md), gli scopi di sigillatura in
+   [envelope-encryption.md](envelope-encryption.md).
+6. Esegui `PersonalTableSchemaTests`: se manca qualcosa, il messaggio dice cosa.
 
 ## Flussi principali
 
