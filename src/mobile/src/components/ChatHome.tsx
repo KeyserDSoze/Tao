@@ -7,9 +7,8 @@ import {
   CloudApiError, SPEECH_PURPOSE, SPEECH_SOURCE, type ConnectorProviderDto, type ConnectorProviderId,
   type MemoryApi
 } from '../services/memoryApi';
-import {
-  answer, currentStep, startSetup, toSaveBody, type DraftAccount, type SettingsDto, type SetupState
-} from '../services/setupFlow';
+import { answer, currentStep, startSetup, type DraftAccount, type SettingsDto, type SetupState } from '../services/setupFlow';
+import { linkAccountOnLatest, saveSetupOnLatest } from '../services/settingsSync';
 import {
   defaultIntegrations, greeting, hints, integrationLines, intentOf, matchChoice, matchChoices, noteText, openingLines,
   typingMs, welcomeLines, type ChatAction, type DayRecapDto, type IntegrationEntryDto
@@ -242,7 +241,8 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     }
     setBusy(true);
     try {
-      const saved = await api.saveSettings(toSaveBody(draft, true));
+      // On top of what the server holds now: a re-run keeps the links to the connected accounts.
+      const saved = await saveSetupOnLatest(api, draft);
       if (!live.current) return;
       setSettings(saved);
       say(tr('chat.saved'));
@@ -277,12 +277,11 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       const account = await connectInPopup(api, target.provider, popup, new AbortController().signal);
       if (!live.current) return;
       if (!account) { say(tr('chat.connectCancelled')); return; }
-      const linked = await api.saveSettings(toSaveBody({
-        ...settings,
-        accounts: settings.accounts.map(a => a.id === target.id ? { ...a, connectedAccountId: account.id } : a)
-      }, false));
+      // The chat's copy of the settings can be older than the server's (the settings screen saves on its own):
+      // only the link is applied, on top of the latest document, never the whole stale copy.
+      const linked = await linkAccountOnLatest(api, target.id, target.provider, account.id);
       if (!live.current) return;
-      setSettings(linked);
+      if (linked) setSettings(linked);
       say(tr('chat.connected', { label: target.label, account: account.displayName }));
       nextInQueue();
     } catch (e) {
@@ -290,6 +289,18 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     } finally {
       if (live.current) setBusy(false);
     }
+  }
+
+  /** Finished setup with accounts still to connect: offer the connections; otherwise (re)start the setup. */
+  async function setupOrConnect(source: MemoryApi) {
+    let current = settings;
+    try {
+      current = (await source.settings()).settings;
+      if (live.current) setSettings(current);
+    } catch { /* the copy we have is only used to choose what to ask */ }
+    if (!live.current) return;
+    if (current?.onboardingCompletedAt && current.accounts.some(a => !a.connectedAccountId)) startConnectQueue(current);
+    else beginSetup();
   }
 
   function nextInQueue(skipped = false) {
@@ -308,8 +319,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
         if (!api) { say(tr('chat.briefingDemo')); break; }
         show('briefing'); break;
       case 'setup':
-        if (settings?.onboardingCompletedAt && settings.accounts.some(a => !a.connectedAccountId) && api)
-          startConnectQueue(settings);
+        if (api) void setupOrConnect(api);
         else beginSetup();
         break;
       case 'note': onOpenMemory(''); break;
