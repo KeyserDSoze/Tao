@@ -10,6 +10,60 @@ namespace Tao.Infrastructure;
 /// </summary>
 public sealed class PostgresMigrator(NpgsqlDataSource db, string? runtimeRole = null, string? retentionRole = null)
 {
+    private static async Task<IReadOnlyList<(string Version, string Sql, string Checksum)>> ScriptsAsync(
+        CancellationToken ct)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var result = new List<(string, string, string)>();
+        foreach (var script in assembly.GetManifestResourceNames()
+            .Where(n => n.EndsWith(".sql", StringComparison.Ordinal)).OrderBy(n => n))
+        {
+            await using var stream = assembly.GetManifestResourceStream(script)
+                ?? throw new InvalidOperationException($"Missing migration: {script}");
+            using var reader = new StreamReader(stream);
+            var sql = await reader.ReadToEndAsync(ct);
+            // Normalize line endings so Windows and Linux checkouts hash identically.
+            var checksum = Convert.ToHexString(SHA256.HashData(
+                Encoding.UTF8.GetBytes(sql.Replace("\r\n", "\n"))));
+            result.Add((script.Split('.')[^2], sql, checksum));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// For an API that runs without the migration identity: every migration this build ships must be applied
+    /// unchanged. Newer migrations that this build does not know are fine (a rolling upgrade). It never
+    /// changes the database and needs only the read grant the migrator gave the runtime role.
+    /// </summary>
+    public static async Task VerifyAppliedAsync(NpgsqlDataSource runtime, CancellationToken ct = default)
+    {
+        const string Hint = " Run the migration step with the migration identity first " +
+            "(Tao.Api --migrate-only, the `migrate` service of docker/compose.yml).";
+        var applied = new Dictionary<string, string>(StringComparer.Ordinal);
+        try
+        {
+            await using var command = runtime.CreateCommand("SELECT version, checksum FROM tao_schema_migrations");
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                applied[reader.GetString(0)] = reader.GetString(1);
+        }
+        catch (PostgresException e) when (e.SqlState is PostgresErrorCodes.UndefinedTable or
+            PostgresErrorCodes.InsufficientPrivilege)
+        {
+            throw new InvalidOperationException("The database schema is not up to date: the migration ledger " +
+                "is missing or not readable by the API role." + Hint);
+        }
+        foreach (var (version, _, checksum) in await ScriptsAsync(ct))
+        {
+            if (!applied.TryGetValue(version, out var stored))
+                throw new InvalidOperationException(
+                    $"The database schema is not up to date: migration {version} has not been applied." + Hint);
+            if (!string.Equals(stored, checksum, StringComparison.Ordinal))
+                throw new InvalidOperationException(
+                    $"Migration {version} changed after it was applied; add a new migration instead.");
+        }
+    }
+
     public async Task MigrateAsync(CancellationToken ct = default)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -22,18 +76,8 @@ public sealed class PostgresMigrator(NpgsqlDataSource db, string? runtimeRole = 
                applied_at timestamptz NOT NULL DEFAULT now());
             """, conn, tx))
             await schema.ExecuteNonQueryAsync(ct);
-        var scripts = Assembly.GetExecutingAssembly().GetManifestResourceNames()
-            .Where(n => n.EndsWith(".sql", StringComparison.Ordinal)).OrderBy(n => n).ToArray();
-        foreach (var script in scripts)
+        foreach (var (version, sql, checksum) in await ScriptsAsync(ct))
         {
-            var version = script.Split('.')[^2];
-            await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(script)
-                ?? throw new InvalidOperationException($"Missing migration: {script}");
-            using var reader = new StreamReader(stream);
-            var sql = await reader.ReadToEndAsync(ct);
-            // Normalize line endings so Windows and Linux checkouts hash identically.
-            var checksum = Convert.ToHexString(SHA256.HashData(
-                Encoding.UTF8.GetBytes(sql.Replace("\r\n", "\n"))));
             await using var exists = new NpgsqlCommand(
                 "SELECT checksum FROM tao_schema_migrations WHERE version = @version", conn, tx);
             exists.Parameters.AddWithValue("version", version);
@@ -78,6 +122,8 @@ public sealed class PostgresMigrator(NpgsqlDataSource db, string? runtimeRole = 
                        public.triage_decisions, public.connector_actions, public.user_settings,
                        public.assistant_usage, public.reminders, public.push_subscriptions TO {quoted};
                 GRANT SELECT, INSERT ON TABLE public.push_settings TO {quoted};
+                -- Read-only: lets the API check that the schema is current without the migration identity.
+                GRANT SELECT ON TABLE public.tao_schema_migrations TO {quoted};
                 """, conn, tx);
             await grant.ExecuteNonQueryAsync(ct);
         }

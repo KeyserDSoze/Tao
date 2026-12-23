@@ -117,7 +117,9 @@ docker compose up -d
   connessi e non parte senza `--yes`. La prova automatica è `docker/db/test-backup-restore.ps1`.
 - Per un backup periodico pianifica il primo comando con cron o con l'Utilità di pianificazione.
 - Aggiornamento: fai un backup, poi `git pull` e `docker compose up -d --build`. Le migrazioni del
-  database si applicano da sole all'avvio dell'API e non vengono mai riscritte.
+  database le applica il servizio one-shot `migrate` (identità proprietaria dello schema) prima che
+  parta l'API, e non vengono mai riscritte; l'API gira solo con i ruoli ristretti `tao_app` e
+  `tao_retention` e verifica che lo schema sia aggiornato.
 
 ### Messa online su un server
 

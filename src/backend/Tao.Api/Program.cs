@@ -12,6 +12,13 @@ using OpenTelemetry.Trace;
 using Tao.Application;
 using Tao.Infrastructure;
 
+if (DatabaseStartup.IsMigrateOnly(args))
+{
+    // One-shot run with the migration identity (compose service `migrate`): schema and grants, then exit.
+    await DatabaseStartup.MigrateOnlyAsync(new ConfigurationBuilder().AddEnvironmentVariables().Build());
+    Console.WriteLine("Database migrations applied; runtime and retention roles verified.");
+    return;
+}
 var builder = WebApplication.CreateBuilder(args);
 // Application Insights only when the operator supplies a connection string. The privacy processor is
 // registered first so it runs before the exporter; logs below Warning stay local.
@@ -25,21 +32,14 @@ if (!string.IsNullOrWhiteSpace(insightsConnection))
 var connection = builder.Configuration["Database:ConnectionString"];
 if (string.IsNullOrWhiteSpace(connection))
     throw new InvalidOperationException("Database:ConnectionString is required (no in-memory production fallback).");
-var migrationConnection = builder.Configuration["Database:MigrationConnectionString"];
-if (string.IsNullOrWhiteSpace(migrationConnection))
-    throw new InvalidOperationException("Database:MigrationConnectionString is required for schema migrations.");
+// Optional: without it the API never changes the schema and only checks that it is current (the one-shot
+// `--migrate-only` run applies it). Cloud/dev setups that still pass it keep migrating at startup.
+var migrationConnection = builder.Configuration["Database:MigrationConnectionString"] is { } configuredMigration &&
+    !string.IsNullOrWhiteSpace(configuredMigration) ? configuredMigration : null;
 var retentionConnection = builder.Configuration["Database:RetentionConnectionString"];
 if (string.IsNullOrWhiteSpace(retentionConnection))
     throw new InvalidOperationException("Database:RetentionConnectionString is required for automated expiry.");
-var retentionUser = new NpgsqlConnectionStringBuilder(retentionConnection).Username;
-var runtimeUser = new NpgsqlConnectionStringBuilder(connection).Username;
-var migrationUser = new NpgsqlConnectionStringBuilder(migrationConnection).Username;
-if (string.IsNullOrWhiteSpace(runtimeUser) || string.IsNullOrWhiteSpace(migrationUser) ||
-    string.IsNullOrWhiteSpace(retentionUser) ||
-    string.Equals(runtimeUser, migrationUser, StringComparison.OrdinalIgnoreCase) ||
-    string.Equals(retentionUser, migrationUser, StringComparison.OrdinalIgnoreCase) ||
-    string.Equals(runtimeUser, retentionUser, StringComparison.OrdinalIgnoreCase))
-    throw new InvalidOperationException("Runtime, retention and migration PostgreSQL identities must be distinct.");
+var (runtimeUser, retentionUser, _) = DatabaseStartup.Identities(connection, retentionConnection, migrationConnection);
 var issuer = builder.Configuration["Auth:Issuer"];
 var audience = builder.Configuration["Auth:Audience"];
 // Tokens for MCP clients carry this audience instead of the API one and reach /api/v1/mcp only.
@@ -159,8 +159,9 @@ builder.Services.AddCors(options => options.AddPolicy("browser", policy =>
         policy.WithOrigins(allowedOrigins).AllowAnyHeader().WithMethods("GET", "POST", "PUT", "DELETE");
 }));
 builder.Services.AddSingleton(NpgsqlDataSource.Create(connection));
-builder.Services.AddKeyedSingleton<NpgsqlDataSource>("migrations",
-    (_, _) => NpgsqlDataSource.Create(migrationConnection));
+if (migrationConnection is not null)
+    builder.Services.AddKeyedSingleton<NpgsqlDataSource>("migrations",
+        (_, _) => NpgsqlDataSource.Create(migrationConnection));
 builder.Services.AddKeyedSingleton<NpgsqlDataSource>("retention",
     (_, _) => NpgsqlDataSource.Create(retentionConnection));
 builder.Services.AddHostedService(sp => new RetentionSweepService(
@@ -197,8 +198,9 @@ builder.Services.AddTaoMcp();
 builder.Services.AddTaoPush(builder.Configuration);
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(
     new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower)));
-builder.Services.AddSingleton(sp => new PostgresMigrator(
-    sp.GetRequiredKeyedService<NpgsqlDataSource>("migrations"), runtimeUser, retentionUser));
+if (migrationConnection is not null)
+    builder.Services.AddSingleton(sp => new PostgresMigrator(
+        sp.GetRequiredKeyedService<NpgsqlDataSource>("migrations"), runtimeUser, retentionUser));
 var provider = (builder.Configuration["Embeddings:Provider"] ?? "none").ToLowerInvariant();
 var model = builder.Configuration["Embeddings:Model"] ??
     (provider == "ollama" ? "nomic-embed-text" : "text-embedding-3-small");
@@ -434,7 +436,10 @@ app.MapTaoPush();
 
 using (var scope = app.Services.CreateScope())
 {
-    await scope.ServiceProvider.GetRequiredService<PostgresMigrator>().MigrateAsync();
+    if (migrationConnection is not null)
+        await scope.ServiceProvider.GetRequiredService<PostgresMigrator>().MigrateAsync();
+    else
+        await PostgresMigrator.VerifyAppliedAsync(scope.ServiceProvider.GetRequiredService<NpgsqlDataSource>());
     await PostgresRuntimeGuard.VerifyAsync(
         scope.ServiceProvider.GetRequiredService<NpgsqlDataSource>());
     await PostgresRetentionRepository.VerifyWorkerRoleAsync(

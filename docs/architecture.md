@@ -48,6 +48,13 @@ flowchart TB
 - Tre identità PostgreSQL distinte: **owner** (migrazioni), **`tao_app`** (API, senza BYPASSRLS,
   senza TRUNCATE, non owner), **`tao_retention`** (solo `EXECUTE` sulle funzioni di purge). L'API
   verifica queste proprietà all'avvio e si rifiuta di partire se non valgono.
+- **Il container API on-prem non riceve la password dell'owner.** Le migrazioni e i `GRANT` li
+  applica il servizio one-shot `migrate` (stessa immagine, `Tao.Api --migrate-only`), l'unico
+  servizio applicativo con `POSTGRES_PASSWORD`; `api` parte solo dopo `service_completed_successfully`,
+  senza `Database__MigrationConnectionString`. In quel caso l'API non migra: legge il registro
+  `tao_schema_migrations` (sola lettura per `tao_app`), rifiuta di partire se manca una migrazione o
+  un checksum è cambiato, e verifica i ruoli come sempre. Se la variabile è presente (cloud Azure,
+  sviluppo, CI) l'API migra all'avvio come prima.
 - Ogni tabella personale ha **FORCE RLS** su `tenant_id`/`owner_sub` letti dai GUC
   `tao.tenant_id`/`tao.owner_sub`, impostati per transazione da `PostgresActorScope` con i valori
   del JWT. Le scritture concorrenti dello stesso attore sono serializzate da un advisory lock.

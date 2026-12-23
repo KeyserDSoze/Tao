@@ -10,6 +10,11 @@ x-logging: &logging
     max-size: "10m"
     max-file: "5"
 
+# The API image is built once and shared by the `api` and `migrate` services.
+x-api-build: &api-build
+  context: ..
+  dockerfile: docker/Dockerfile.api
+
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -106,15 +111,32 @@ services:
       keycloak: { condition: service_healthy }
     restart: "no"
 
+  # One-shot schema migration (same image as the API, `--migrate-only`): the ONLY application container that
+  # holds the schema-owner password (POSTGRES_PASSWORD). It applies the migrations and the grants, checks the
+  # runtime and retention roles, and exits; the API starts only after it succeeded.
+  migrate:
+    build: *api-build
+    image: tao-api:local
+    command: ["--migrate-only"]
+    environment:
+      Database__ConnectionString: Host=db;Port=5432;Database=tao;Username=tao_app;Password=${APP_DB_PASSWORD}
+      Database__MigrationConnectionString: Host=db;Port=5432;Database=tao;Username=tao;Password=${POSTGRES_PASSWORD}
+      Database__RetentionConnectionString: Host=db;Port=5432;Database=tao;Username=tao_retention;Password=${RETENTION_DB_PASSWORD}
+    depends_on:
+      db: { condition: service_healthy }
+      db-bootstrap: { condition: service_completed_successfully }
+    logging: *logging
+    restart: "no"
+
+  # Runs with the restricted roles only (tao_app, tao_retention): no migration credentials, so a compromised
+  # API process cannot bypass FORCE RLS. At startup it checks that the schema is current and the roles are safe.
   api:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile.api
+    build: *api-build
+    image: tao-api:local
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
       Database__ConnectionString: Host=db;Port=5432;Database=tao;Username=tao_app;Password=${APP_DB_PASSWORD}
-      Database__MigrationConnectionString: Host=db;Port=5432;Database=tao;Username=tao;Password=${POSTGRES_PASSWORD}
       Database__RetentionConnectionString: Host=db;Port=5432;Database=tao;Username=tao_retention;Password=${RETENTION_DB_PASSWORD}
       Crypto__KeyRingPath: /run/secrets/tao-envelope.keyring.json
       Auth__Issuer: ${TAO_PUBLIC_URL}/auth/realms/tao
@@ -144,6 +166,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
       db-bootstrap: { condition: service_completed_successfully }
+      migrate: { condition: service_completed_successfully }
       keycloak: { condition: service_healthy }
     # The runtime image has bash but no curl: a plain TCP request to the liveness endpoint.
     healthcheck:

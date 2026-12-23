@@ -43,6 +43,13 @@ Questo documento descrive i controlli presenti su `main` e i rischi residui; non
 - Ogni query passa da `PostgresActorScope` (GUC per transazione) e da **FORCE RLS**; il ruolo
   dell'API non è owner, non ha BYPASSRLS né TRUNCATE (verificato all'avvio). Test su PostgreSQL
   reale coprono l'accesso cross-tenant e cross-utente per ogni tabella.
+- **Tre identità PostgreSQL, e l'API ne usa solo due.** `tao` (superuser/owner: migrazioni e
+  `GRANT`) è nel solo servizio one-shot `migrate` del compose; il container `api` riceve `tao_app`
+  e `tao_retention` e non ha alcuna credenziale che aggirerebbe RLS, quindi un'API compromessa non
+  può disattivare FORCE RLS né leggere altre righe. Il container `api` non parte se `migrate`
+  fallisce. `POSTGRES_PASSWORD` resta nei soli servizi `db`, `db-bootstrap`, `migrate` e backup/ripristino. Nel cloud Azure
+  l'API riceve ancora `Database__MigrationConnectionString` (migra all'avvio): è un rischio
+  residuo finché non esiste un job di migrazione separato.
 
 ## Segreti e cifratura
 
