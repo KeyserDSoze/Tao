@@ -16,13 +16,27 @@ public sealed class PostgresRetentionRepository(NpgsqlDataSource workerDb)
     public async Task<int> PurgeWorkStateBatchAsync(int batchSize, CancellationToken ct) =>
         await PurgeAsync("SELECT public.tao_purge_expired_work_state(@batch)", batchSize, ct);
 
-    private async Task<int> PurgeAsync(string sql, int batchSize, CancellationToken ct)
+    /// <summary>
+    /// Conversations whose last line is older than <paramref name="retentionDays"/>, with their lines. The window is an
+    /// argument of the function, not a constant of it.
+    /// </summary>
+    public async Task<int> PurgeStaleConversationsBatchAsync(int batchSize, int retentionDays, CancellationToken ct)
+    {
+        if (retentionDays is < 1 or > 3650)
+            throw new ArgumentOutOfRangeException(nameof(retentionDays));
+        return await PurgeAsync("SELECT public.tao_purge_stale_conversations(@batch, @days)", batchSize, ct,
+            ("days", retentionDays));
+    }
+
+    private async Task<int> PurgeAsync(string sql, int batchSize, CancellationToken ct,
+        (string Name, object Value)? extra = null)
     {
         if (batchSize is < 1 or > 500)
             throw new ArgumentOutOfRangeException(nameof(batchSize));
 
         await using var command = workerDb.CreateCommand(sql);
         command.Parameters.AddWithValue("batch", batchSize);
+        if (extra is { } parameter) command.Parameters.AddWithValue(parameter.Name, parameter.Value);
         return (int)(await command.ExecuteScalarAsync(ct)
             ?? throw new InvalidOperationException("Retention purge returned no result."));
     }

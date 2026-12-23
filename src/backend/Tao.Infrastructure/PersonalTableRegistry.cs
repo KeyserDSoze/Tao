@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Tao.Domain;
+using Tao.Domain.Conversations;
 
 namespace Tao.Infrastructure;
 
@@ -25,9 +27,12 @@ public enum ExportMode
 }
 
 /// <summary>Which counter of the erasure receipt the rows deleted from a table are reported in.</summary>
-public enum ErasureCount { Consents, Memories, ConnectorAccounts, WorkState }
+public enum ErasureCount { Consents, Memories, ConnectorAccounts, WorkState, Conversations }
 
 public enum WorkerFunctionKind { Purge, Claim }
+
+/// <summary>A consent grant, by the source and purpose it is recorded under in the ledger.</summary>
+public sealed record ConsentScope(string Source, string Purpose);
 
 /// <summary>A column that holds an AES-GCM envelope and the <c>purpose</c> it is sealed with (AAD).</summary>
 public sealed record SealedColumn(string Column, string Purpose);
@@ -96,7 +101,7 @@ public sealed class PersonalTableDescriptor
 {
     public PersonalTableDescriptor(string name, TableExport export, TableRetention retention,
         ErasureCount reportedAs, string erasureTest, IReadOnlyList<SealedColumn>? sealedColumns = null,
-        TablePrivilege runtimeGrant = TablePrivilege.ReadWrite)
+        TablePrivilege runtimeGrant = TablePrivilege.ReadWrite, ConsentScope? erasedWhenRevoked = null)
     {
         Name = PersonalTableRegistry.Identifier(name);
         Export = export ?? throw new ArgumentNullException(nameof(export));
@@ -107,6 +112,7 @@ public sealed class PersonalTableDescriptor
         Sealed = sealedColumns ?? [];
         RuntimeGrant = runtimeGrant == TablePrivilege.None
             ? throw new ArgumentException("The runtime role needs some privilege.", nameof(runtimeGrant)) : runtimeGrant;
+        ErasedWhenRevoked = erasedWhenRevoked;
     }
 
     public string Name { get; }
@@ -117,6 +123,11 @@ public sealed class PersonalTableDescriptor
     public string ErasureTest { get; }
     public IReadOnlyList<SealedColumn> Sealed { get; }
     public TablePrivilege RuntimeGrant { get; }
+    /// <summary>
+    /// When set, revoking this consent deletes the actor's rows of the table in the same transaction (the data exists
+    /// only because of that consent). Renewing a grant is not a revocation and keeps them.
+    /// </summary>
+    public ConsentScope? ErasedWhenRevoked { get; }
 }
 
 /// <summary>A table that is not personal data (no tenant or owner column), declared so that the schema scan knows it.</summary>
@@ -192,11 +203,20 @@ public static partial class PersonalTableRegistry
         "WorkStateRetentionTests.EveryWorkStateTableIsPurgedByItsOwnExpiryAndNothingElse";
     private const string NotificationRetention =
         "ReminderPersistenceTests.RetentionRemovesFinishedOneOffRemindersAndDeadSubscriptionsOnly";
+    private const string ConversationExport =
+        "ConversationPersistenceTests.ExportListsTheConversationsDecryptedAndErasureRemovesThemAndCountsThem";
+    private const string ConversationRetention =
+        "ConversationPersistenceTests.RetentionPurgesStaleConversationsWithTheirLinesAndOnlyThem";
+
+    private const int ConversationRetentionDays = ConversationRules.RetentionDays;
+    private static readonly ConsentScope ConversationConsent =
+        new(ConversationRules.ConsentSource, ConsentGrant.AssistantConversations);
 
     public const string PurgeExpiredMemories = "tao_purge_expired_memories(integer)";
     public const string PurgeExpiredWorkState = "tao_purge_expired_work_state(integer)";
     public const string PurgeStaleNotifications = "tao_purge_stale_notifications(integer)";
     public const string ClaimDueReminders = "tao_claim_due_reminders(integer, integer)";
+    public const string PurgeStaleConversations = "tao_purge_stale_conversations(integer, integer)";
 
     /// <summary>
     /// Every actor-scoped table. The order is the erasure order: the consent register goes first, so that no write
@@ -258,7 +278,25 @@ public static partial class PersonalTableRegistry
             TableRetention.Purged(PurgeStaleNotifications,
                 "5 consecutive failures, or 120 days without a success", NotificationRetention),
             ErasureCount.WorkState, Notifications,
-            [new("sealed_subscription", SealingPurposes.PushSubscription)])
+            [new("sealed_subscription", SealingPurposes.PushSubscription)]),
+        // The conversations go first: deleting one removes its lines (ON DELETE CASCADE), so the receipt counts the
+        // conversations and the second step finds nothing left. Revoking the consent deletes both in one transaction.
+        new("conversations",
+            TableExport.Full("conversations", ConversationExport),
+            TableRetention.Purged(PurgeStaleConversations,
+                $"{ConversationRetentionDays} days after the last line (the window is an argument of the purge function); "
+                    + "the lines go with the conversation", ConversationRetention),
+            ErasureCount.Conversations, ConversationExport,
+            [new("sealed_title", SealingPurposes.ConversationTitle)],
+            erasedWhenRevoked: ConversationConsent),
+        new("conversation_messages",
+            TableExport.Full("conversationMessages", ConversationExport),
+            TableRetention.None("removed with their conversation (ON DELETE CASCADE) when it is deleted or purged"),
+            ErasureCount.Conversations, ConversationExport,
+            [new("sealed_text", SealingPurposes.ConversationMessage)],
+            // A line is never edited: the application inserts and deletes it.
+            TablePrivilege.Select | TablePrivilege.Insert | TablePrivilege.Delete,
+            erasedWhenRevoked: ConversationConsent)
     ];
 
     /// <summary>Tables that are in the schema but are not personal data.</summary>
@@ -280,7 +318,9 @@ public static partial class PersonalTableRegistry
         new(PurgeExpiredWorkState, WorkerFunctionKind.Purge,
             ["connector_authorizations", "triage_decisions", "connector_actions", "assistant_usage"]),
         new(PurgeStaleNotifications, WorkerFunctionKind.Purge, ["reminders", "push_subscriptions"]),
-        new(ClaimDueReminders, WorkerFunctionKind.Claim, ["reminders"])
+        new(ClaimDueReminders, WorkerFunctionKind.Claim, ["reminders"]),
+        // Only the conversations are named: the lines of an expired conversation are removed by the foreign key cascade.
+        new(PurgeStaleConversations, WorkerFunctionKind.Purge, ["conversations"])
     ];
 
     public static IReadOnlyList<string> PersonalTableNames { get; } = Personal.Select(t => t.Name).ToArray();
@@ -318,6 +358,17 @@ public static partial class PersonalTableRegistry
         foreach (var table in Personal.Where(t => t.Retention.PurgeFunction is { } f))
             if (!WorkerFunctions.Any(f => f.Kind == WorkerFunctionKind.Purge && f.Signature == table.Retention.PurgeFunction))
                 problems.Add($"Table {table.Name} names an unknown purge function {table.Retention.PurgeFunction}.");
+
+        var issuedAt = DateTimeOffset.UnixEpoch;
+        foreach (var table in Personal.Where(t => t.ErasedWhenRevoked is not null))
+        {
+            var scope = table.ErasedWhenRevoked!;
+            try { ConsentGrant.Issue("t", "o", scope.Source, scope.Purpose, "v1", issuedAt, issuedAt.AddDays(1)); }
+            catch (ArgumentException)
+            {
+                problems.Add($"Table {table.Name} is erased when {scope.Source}/{scope.Purpose} is revoked, which is not a consent the domain accepts.");
+            }
+        }
 
         problems.AddRange(Personal.Where(t => t.Export.Key is not null).GroupBy(t => t.Export.Key)
             .Where(g => g.Count() > 1).Select(g => $"Export key {g.Key} is used by more than one table."));
@@ -357,4 +408,6 @@ public static class SealingPurposes
     public const string ReminderText = "reminder.text";
     public const string PushSubscription = "push.subscription";
     public const string PushVapid = "push.vapid";
+    public const string ConversationTitle = "conversation.title";
+    public const string ConversationMessage = "conversation.message";
 }

@@ -83,6 +83,37 @@ public sealed class PersonalTableRegistryTests
     }
 
     [Fact]
+    public void OnlyTheConversationTablesAreErasedWhenTheirConsentIsRevokedAndTheConsentIsOneTheDomainIssues()
+    {
+        var erased = PersonalTableRegistry.Personal.Where(t => t.ErasedWhenRevoked is not null).ToList();
+        Assert.Equal(["conversation_messages", "conversations"], erased.Select(t => t.Name).Order());
+        Assert.All(erased, t => Assert.Equal(new ConsentScope("assistant", "assistant.conversations"), t.ErasedWhenRevoked));
+        // A table named for a consent the domain does not accept is a contradiction of the registry itself.
+        Assert.Empty(PersonalTableRegistry.Problems());
+        var now = DateTimeOffset.UtcNow;
+        Assert.All(erased, t => Tao.Domain.ConsentGrant.Issue("t", "o", t.ErasedWhenRevoked!.Source, t.ErasedWhenRevoked.Purpose, "v1", now, now.AddDays(1)));
+    }
+
+    [Fact]
+    public void TheConversationTablesAreSealedPurgedByTheirConversationAndCountedInTheirOwnReceiptCounter()
+    {
+        var conversations = PersonalTableRegistry.FindPersonal("conversations")!;
+        var lines = PersonalTableRegistry.FindPersonal("conversation_messages")!;
+        Assert.Equal(("conversation.title", "conversation.message"),
+            (conversations.Sealed.Single().Purpose, lines.Sealed.Single().Purpose));
+        Assert.Equal(PersonalTableRegistry.PurgeStaleConversations, conversations.Retention.PurgeFunction);
+        Assert.Null(lines.Retention.PurgeFunction);
+        Assert.Equal((ErasureCount.Conversations, ErasureCount.Conversations), (conversations.ReportedAs, lines.ReportedAs));
+        // The cascade removes the lines when the conversation goes, so the conversation is erased first and counted.
+        var order = PersonalTableRegistry.Personal.Select(t => t.Name).ToList();
+        Assert.True(order.IndexOf("conversations") < order.IndexOf("conversation_messages"));
+        // A line is inserted and deleted, never updated.
+        Assert.Equal(TablePrivilege.Select | TablePrivilege.Insert | TablePrivilege.Delete, lines.RuntimeGrant);
+        Assert.Equal(TablePrivilege.ReadWrite, conversations.RuntimeGrant);
+        Assert.Equal("tao_purge_stale_conversations(integer, integer)", PersonalTableRegistry.PurgeStaleConversations);
+    }
+
+    [Fact]
     public void TheDocumentsNameEveryTableAndEverySealingPurposeOfTheRegistry()
     {
         var personal = PersonalTableRegistry.Personal.Select(t => t.Name).ToList();

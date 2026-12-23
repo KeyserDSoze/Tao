@@ -16,4 +16,4 @@ public interface IPersonalDataService
 
 public sealed record PersonalDataErasureResult(
     int DeletedMemories, int DeletedConsents, DateTimeOffset CompletedAt,
-    int DeletedConnectorAccounts = 0, int DeletedWorkState = 0);
+    int DeletedConnectorAccounts = 0, int DeletedWorkState = 0, int DeletedConversations = 0);

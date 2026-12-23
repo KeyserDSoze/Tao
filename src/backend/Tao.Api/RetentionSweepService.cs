@@ -1,4 +1,5 @@
 using Npgsql;
+using Tao.Domain.Conversations;
 using Tao.Infrastructure;
 
 namespace Tao.Api;
@@ -54,6 +55,15 @@ public sealed class RetentionSweepService(
                 logger.LogInformation(
                     "Retention sweep removed {Count} expired notes and {WorkState} expired work-state rows.",
                     deleted, workState);
+            var conversations = 0;
+            for (var batch = 0; batch < MaxBatchesPerCycle; batch++)
+            {
+                var count = await repository.PurgeStaleConversationsBatchAsync(BatchSize, ConversationRules.RetentionDays, ct);
+                conversations += count;
+                if (count < BatchSize) break;
+            }
+            if (conversations > 0)
+                logger.LogInformation("Retention sweep removed {Count} stale conversations.", conversations);
             var notifications = await new PostgresReminderClaims(retentionDb).PurgeStaleAsync(BatchSize, ct);
             if (notifications > 0)
                 logger.LogInformation("Retention sweep removed {Count} stale reminders and push subscriptions.", notifications);

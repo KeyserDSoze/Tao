@@ -327,6 +327,61 @@ public sealed class PostgresPersonalDataService(NpgsqlDataSource db, IEnvelopeEn
             }
         }
         writer.WriteEndArray();
+
+        // The lines of the chat are the user's own words: they are exported decrypted, like the notes and reminders.
+        writer.WritePropertyName("conversations");
+        writer.WriteStartArray();
+        await using (var command = Command(actor, tenantId, ownerSubject, """
+            SELECT id, sealed_title, created_at, updated_at, message_count FROM conversations
+            WHERE tenant_id = @tenant AND owner_sub = @owner ORDER BY created_at, id
+            """))
+        await using (var reader = await command.ExecuteReaderAsync(ct))
+        {
+            var rows = 0;
+            while (await reader.ReadAsync(ct))
+            {
+                var id = reader.GetGuid(0);
+                writer.WriteStartObject();
+                writer.WriteString("id", id);
+                writer.WriteString("title", PostgresConversationStore.Open(crypto, reader.GetFieldValue<byte[]>(1),
+                    PostgresConversationStore.TitleScope(tenantId, ownerSubject, id)));
+                writer.WriteString("createdAt", reader.GetFieldValue<DateTimeOffset>(2));
+                writer.WriteString("updatedAt", reader.GetFieldValue<DateTimeOffset>(3));
+                writer.WriteNumber("messageCount", reader.GetInt32(4));
+                writer.WriteEndObject();
+                if (++rows % 50 == 0) await writer.FlushAsync(ct);
+            }
+        }
+        writer.WriteEndArray();
+
+        writer.WritePropertyName("conversationMessages");
+        writer.WriteStartArray();
+        await using (var command = Command(actor, tenantId, ownerSubject, """
+            SELECT id, conversation_id, seq, role, provenance, agent_id, sealed_text, created_at FROM conversation_messages
+            WHERE tenant_id = @tenant AND owner_sub = @owner ORDER BY conversation_id, seq
+            """))
+        await using (var reader = await command.ExecuteReaderAsync(ct))
+        {
+            var rows = 0;
+            while (await reader.ReadAsync(ct))
+            {
+                var id = reader.GetGuid(0);
+                writer.WriteStartObject();
+                writer.WriteString("id", id);
+                writer.WriteString("conversationId", reader.GetGuid(1));
+                writer.WriteNumber("seq", reader.GetInt32(2));
+                writer.WriteString("role", reader.GetString(3));
+                writer.WriteString("provenance", reader.GetString(4));
+                if (reader.IsDBNull(5)) writer.WriteNull("agentId");
+                else writer.WriteString("agentId", reader.GetString(5));
+                writer.WriteString("text", PostgresConversationStore.Open(crypto, reader.GetFieldValue<byte[]>(6),
+                    PostgresConversationStore.MessageScope(tenantId, ownerSubject, id)));
+                writer.WriteString("createdAt", reader.GetFieldValue<DateTimeOffset>(7));
+                writer.WriteEndObject();
+                if (++rows % 50 == 0) await writer.FlushAsync(ct);
+            }
+        }
+        writer.WriteEndArray();
     }
 
     private static NpgsqlCommand Command(PostgresActorScope actor, string tenantId, string ownerSubject,
@@ -358,6 +413,7 @@ public sealed class PostgresPersonalDataService(NpgsqlDataSource db, IEnvelopeEn
         await actor.CommitAsync(ct);
         return new PersonalDataErasureResult(deleted.GetValueOrDefault(ErasureCount.Memories),
             deleted.GetValueOrDefault(ErasureCount.Consents), DateTimeOffset.UtcNow,
-            deleted.GetValueOrDefault(ErasureCount.ConnectorAccounts), deleted.GetValueOrDefault(ErasureCount.WorkState));
+            deleted.GetValueOrDefault(ErasureCount.ConnectorAccounts), deleted.GetValueOrDefault(ErasureCount.WorkState),
+            deleted.GetValueOrDefault(ErasureCount.Conversations));
     }
 }

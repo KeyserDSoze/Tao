@@ -112,6 +112,19 @@ public sealed class PostgresConsentRepository(NpgsqlDataSource db)
             await revoke.ExecuteNonQueryAsync(ct);
         }
 
+        // Data that exists only because of this consent goes with it, in the same transaction and under the same actor
+        // lock that every write of that data takes: none can slip in after the revocation. Which tables is declared by
+        // the registry (ErasedWhenRevoked); a renewal (GrantAsync) is not a revocation and never gets here.
+        foreach (var table in PersonalTableRegistry.Personal.Where(t =>
+            t.ErasedWhenRevoked is { } consent && consent.Source == targetScope.Source && consent.Purpose == targetScope.Purpose))
+        {
+            await using var erase = new NpgsqlCommand(
+                $"DELETE FROM {table.Name} WHERE tenant_id = @tenant AND owner_sub = @owner", scope.Connection, scope.Transaction);
+            erase.Parameters.AddWithValue("tenant", tenantId);
+            erase.Parameters.AddWithValue("owner", ownerSubject);
+            await erase.ExecuteNonQueryAsync(ct);
+        }
+
         await scope.CommitAsync(ct);
         // Known, actor-owned ID is idempotently revocable even if all
         // matching grants were already revoked in an earlier request.
