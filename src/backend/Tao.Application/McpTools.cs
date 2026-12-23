@@ -44,7 +44,12 @@ internal static class McpArguments
     public static string Iso(DateTimeOffset at) => at.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 }
 
-/// <summary>The cards of the day, ordered by Tao's deterministic priority, with the user's decisions.</summary>
+/// <summary>
+/// The cards of the day, ordered by Tao's deterministic priority, with the user's decisions. They reach another party's AI,
+/// so each card is minimized like the daily plan (<see cref="CardMinimization"/>): a redacted and capped title, the other
+/// party's name, a short preview, times and state. No link, address, bank detail, IP, provider identifier or card key.
+/// A card is referred to by its position in the answer (<c>c1</c>, <c>c2</c>, ...) and nothing in Tao accepts it back.
+/// </summary>
 public sealed class GetTodayTool(TodayService today, TimeProvider time) : IMcpTool
 {
     public const int MaxItems = 100;
@@ -52,7 +57,8 @@ public sealed class GetTodayTool(TodayService today, TimeProvider time) : IMcpTo
     public string Title => "Today's cards";
     public string Description =>
         "Meetings, unread or important mail, open tasks and unread chats from the user's connected accounts, " +
-        "ordered by priority. Optional window (default: the last 12 hours and the next 24).";
+        "ordered by priority. Titles, names and previews are shortened and stripped of links, addresses and identifiers. " +
+        "Optional window (default: the last 12 hours and the next 24).";
     public JsonObject InputSchema { get; } = McpArguments.Schema(
         ("from", "string", "Start of the window, ISO 8601 date-time (UTC if no offset)."),
         ("to", "string", "End of the window, ISO 8601 date-time; at most 96 hours after from."));
@@ -63,22 +69,32 @@ public sealed class GetTodayTool(TodayService today, TimeProvider time) : IMcpTo
         var end = McpArguments.Time(arguments, "to") ?? start.AddHours(36);
         var snapshot = await today.GetAsync(caller.Tenant, caller.Subject, start, end, ct);
 
-        var items = snapshot.Items.Take(MaxItems).ToArray();
+        var cards = snapshot.Items.Take(MaxItems).Select((i, n) => new
+        {
+            Ref = "c" + (n + 1).ToString(CultureInfo.InvariantCulture),
+            Kind = i.Item.Kind.ToString().ToLowerInvariant(),
+            Title = CardMinimization.Title(i.Item.Title),
+            Who = CardMinimization.Person(i.Item.Counterpart),
+            Preview = CardMinimization.Preview(i.Item.Detail),
+            Decision = i.Triage?.Decision.ToString().ToLowerInvariant(),
+            i.Item.StartsAt, i.Item.EndsAt, i.Item.DueAt, i.Item.Important, i.Item.Unread, i.Priority
+        }).ToArray();
         var text = new StringBuilder()
             .AppendLine($"{snapshot.Items.Count} cards from {McpArguments.Iso(snapshot.From)} to {McpArguments.Iso(snapshot.To)}" +
-                (snapshot.Items.Count > items.Length ? $" (first {items.Length} shown)." : "."))
+                (snapshot.Items.Count > cards.Length ? $" (first {cards.Length} shown)." : "."))
             .AppendLine(McpArguments.UntrustedNotice);
-        foreach (var i in items)
+        foreach (var c in cards)
         {
-            var when = i.Item.StartsAt ?? i.Item.DueAt;
-            text.Append($"- [{i.Item.Kind.ToString().ToLowerInvariant()}] {i.Item.Title}");
-            if (i.Item.Counterpart is { Length: > 0 }) text.Append($" | {i.Item.Counterpart}");
-            if (when is { } at) text.Append($" | {McpArguments.Iso(at)}");
-            text.Append($" | priority {i.Priority}");
-            if (i.Triage is { } t) text.Append($" | decided: {t.Decision.ToString().ToLowerInvariant()}");
+            text.Append($"- [{c.Kind}] {c.Title}");
+            if (c.Who.Length > 0) text.Append($" | {c.Who}");
+            if ((c.StartsAt ?? c.DueAt) is { } at) text.Append($" | {McpArguments.Iso(at)}");
+            text.Append($" | priority {c.Priority}");
+            if (c.Decision is not null) text.Append($" | decided: {c.Decision}");
             text.AppendLine();
         }
-        foreach (var a in snapshot.Accounts.Where(a => a.Status != "ok"))
+        var accounts = snapshot.Accounts
+            .Select(a => (a.Provider, DisplayName: CardMinimization.AccountName(a.DisplayName), a.Status)).ToArray();
+        foreach (var a in accounts.Where(a => a.Status != "ok"))
             text.AppendLine($"Account {a.DisplayName} ({a.Provider}): {a.Status}.");
 
         var structured = new JsonObject
@@ -87,32 +103,34 @@ public sealed class GetTodayTool(TodayService today, TimeProvider time) : IMcpTo
             ["to"] = McpArguments.Iso(snapshot.To),
             ["total"] = snapshot.Items.Count,
             ["untrusted"] = McpArguments.UntrustedNotice,
-            ["items"] = new JsonArray(items.Select(i => (JsonNode)new JsonObject
+            ["items"] = new JsonArray(cards.Select(c => (JsonNode)new JsonObject
             {
-                ["key"] = i.Key,
-                ["kind"] = i.Item.Kind.ToString().ToLowerInvariant(),
-                ["title"] = i.Item.Title,
-                ["detail"] = i.Item.Detail,
-                ["counterpart"] = i.Item.Counterpart,
-                ["startsAt"] = i.Item.StartsAt is { } s ? McpArguments.Iso(s) : null,
-                ["endsAt"] = i.Item.EndsAt is { } e ? McpArguments.Iso(e) : null,
-                ["dueAt"] = i.Item.DueAt is { } d ? McpArguments.Iso(d) : null,
-                ["important"] = i.Item.Important,
-                ["unread"] = i.Item.Unread,
-                ["priority"] = i.Priority,
-                ["decision"] = i.Triage?.Decision.ToString().ToLowerInvariant(),
-                ["link"] = i.Item.WebLink
+                ["ref"] = c.Ref,
+                ["kind"] = c.Kind,
+                ["title"] = c.Title,
+                ["counterpart"] = c.Who,
+                ["preview"] = c.Preview,
+                ["startsAt"] = c.StartsAt is { } s ? McpArguments.Iso(s) : null,
+                ["endsAt"] = c.EndsAt is { } e ? McpArguments.Iso(e) : null,
+                ["dueAt"] = c.DueAt is { } d ? McpArguments.Iso(d) : null,
+                ["important"] = c.Important,
+                ["unread"] = c.Unread,
+                ["priority"] = c.Priority,
+                ["decision"] = c.Decision
             }).ToArray()),
-            ["accounts"] = new JsonArray(snapshot.Accounts.Select(a => (JsonNode)new JsonObject
+            ["accounts"] = new JsonArray(accounts.Select(a => (JsonNode)new JsonObject
             {
                 ["provider"] = a.Provider, ["displayName"] = a.DisplayName, ["status"] = a.Status
             }).ToArray())
         };
-        return new McpToolResult(text.ToString(), structured);
+        return new McpToolResult(text.ToString(), structured, Items: cards.Length);
     }
 }
 
-/// <summary>Which accounts are connected. Never returns tokens or secrets.</summary>
+/// <summary>
+/// Which accounts are connected: provider, a redacted label and when. Never tokens, secrets, the account's e-mail address or
+/// Tao's internal id (no tool takes it back).
+/// </summary>
 public sealed class ListConnectionsTool(ConnectorService connectors) : IMcpTool
 {
     public string Name => "list_connections";
@@ -124,7 +142,7 @@ public sealed class ListConnectionsTool(ConnectorService connectors) : IMcpTool
     {
         var accounts = await connectors.ListAccountsAsync(caller.Tenant, caller.Subject, ct);
         var text = new StringBuilder($"{accounts.Count} connected accounts.\n");
-        foreach (var a in accounts) text.AppendLine($"- {a.DisplayName} ({a.Provider}{(a.Email is { } e ? ", " + e : "")})");
+        foreach (var a in accounts) text.AppendLine($"- {CardMinimization.AccountName(a.DisplayName)} ({a.Provider})");
         var structured = new JsonObject
         {
             ["providers"] = new JsonArray(connectors.Providers().Select(p => (JsonNode)new JsonObject
@@ -134,11 +152,11 @@ public sealed class ListConnectionsTool(ConnectorService connectors) : IMcpTool
             }).ToArray()),
             ["accounts"] = new JsonArray(accounts.Select(a => (JsonNode)new JsonObject
             {
-                ["id"] = a.Id.ToString("D"), ["provider"] = a.Provider, ["displayName"] = a.DisplayName,
-                ["email"] = a.Email, ["connectedAt"] = McpArguments.Iso(a.ConnectedAt)
+                ["provider"] = a.Provider, ["displayName"] = CardMinimization.AccountName(a.DisplayName),
+                ["connectedAt"] = McpArguments.Iso(a.ConnectedAt)
             }).ToArray())
         };
-        return new McpToolResult(text.ToString(), structured);
+        return new McpToolResult(text.ToString(), structured, Items: accounts.Count);
     }
 }
 
@@ -163,7 +181,7 @@ public sealed class ListIntegrationsTool : IMcpTool
                 ["auth"] = e.Auth.ToString(), ["status"] = e.Status.ToString(), ["onPremOnly"] = e.OnPremOnly
             }).ToArray())
         };
-        return Task.FromResult(new McpToolResult(text.ToString(), structured));
+        return Task.FromResult(new McpToolResult(text.ToString(), structured, Items: IntegrationCatalog.Entries.Count));
     }
 }
 
@@ -197,6 +215,6 @@ public sealed class GetRecapTool(TodayService today) : IMcpTool
                 ["done"] = d.Done, ["notDone"] = d.NotDone, ["later"] = d.Later, ["dismissed"] = d.Dismissed
             }).ToArray())
         };
-        return new McpToolResult(text.ToString(), structured);
+        return new McpToolResult(text.ToString(), structured, Items: days.Count);
     }
 }

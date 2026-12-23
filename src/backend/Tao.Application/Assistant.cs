@@ -73,7 +73,6 @@ public sealed class DailyBriefingService(TodayService today, IChatModel model, I
     public const string Source = "assistant";
     public const int MaxCards = 25;
     public const int MaxSuggestions = 5;
-    private const int MaxPreviewLength = 140;
 
     public async Task<DailyBriefing> GenerateAsync(string tenantId, string ownerSubject, DateTimeOffset from,
         DateTimeOffset to, TimeZoneInfo timeZone, AssistantLanguage language, CancellationToken ct)
@@ -103,12 +102,12 @@ public sealed class DailyBriefingService(TodayService today, IChatModel model, I
         {
             @ref = r.Item1,
             kind = r.x.Item.Kind.ToString().ToLowerInvariant(),
-            title = Clip(UntrustedPatterns.Redact(r.x.Item.Title), 200),
+            title = CardMinimization.Title(r.x.Item.Title),
             starts = Local(r.x.Item.StartsAt),
             ends = Local(r.x.Item.EndsAt),
             due = Local(r.x.Item.DueAt),
-            who = Person(r.x.Item.Counterpart),
-            preview = Preview(r.x.Item.Detail),
+            who = CardMinimization.Person(r.x.Item.Counterpart),
+            preview = CardMinimization.Preview(r.x.Item.Detail),
             important = r.x.Item.Important,
             unread = r.x.Item.Unread
         });
@@ -187,21 +186,5 @@ public sealed class DailyBriefingService(TodayService today, IChatModel model, I
         }
     }
 
-    private static string Preview(string? detail) =>
-        string.IsNullOrWhiteSpace(detail) ? "" : Clip(UntrustedPatterns.Redact(detail), MaxPreviewLength);
-
-    /// <summary>Names only: a bare e-mail address is reduced to its local part, any other address is redacted.</summary>
-    private static string Person(string? counterpart)
-    {
-        if (string.IsNullOrWhiteSpace(counterpart)) return "";
-        var text = counterpart.Trim();
-        return !text.Contains(' ') && text.Contains('@')
-            ? Clip(UntrustedPatterns.Redact(text[..text.IndexOf('@')]), 60) : Clip(UntrustedPatterns.Redact(text), 80);
-    }
-
-    private static string Clip(string text, int max)
-    {
-        var clean = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return clean.Length <= max ? clean : clean[..(max - 1)].TrimEnd() + "…";
-    }
+    private static string Clip(string text, int max) => CardMinimization.Clip(text, max);
 }
