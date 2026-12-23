@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp-guard';
 
 const base = (process.env.TAO_WEB_BASE_PATH ?? '').replace(/\/+$/, '');
 const appVersion = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;

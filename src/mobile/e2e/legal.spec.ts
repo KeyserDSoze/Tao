@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp-guard';
 
 const base = (process.env.TAO_WEB_BASE_PATH ?? '').replace(/\/+$/, '');
 

@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from './csp-guard';
+import type { Page } from '@playwright/test';
 
 const appPath = `${(process.env.TAO_WEB_BASE_PATH ?? '').replace(/\/+$/, '')}/`;
 const TITLE = 'Rinnovare il dominio aziendale';
