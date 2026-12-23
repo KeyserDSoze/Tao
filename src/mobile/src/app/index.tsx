@@ -23,6 +23,8 @@ import { usePushNotifications } from '../services/usePushNotifications';
 import { browserPushDevice, browserPushStore } from '../services/pushClient';
 import { detachThisDevice } from '../services/pushDevice';
 import { useAppUpdates } from '../services/useAppUpdates';
+import { resolveView } from '../services/viewRouting';
+import { useViewSelection } from '../services/useViewSelection';
 import { Backdrop } from '../components/Backdrop';
 import { themes } from '../components/theme';
 import { loginOptions, type ConnectorProviderId } from '../services/memoryApi';
@@ -120,7 +122,8 @@ export default function Home() {
   const [recording, setRecording] = useState(false);
   const [audioUri, setAudioUri] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
-  const [view, setView] = useState<'chat' | 'settings' | 'memory'>('chat');
+  // The view is mirrored in `?view=settings|privacy` (deep link and back button) and never carries anything else.
+  const { view, select: setView } = useViewSelection();
   const [profile, setProfile] = useState<{ name: string | null; email: string | null; subject: string | null } | null>(null);
   const [socialProviders, setSocialProviders] = useState<ConnectorProviderId[]>([]);
   const [setupRequest, setSetupRequest] = useState(0);
@@ -553,7 +556,11 @@ export default function Home() {
   const signedIn = webMode.kind === 'cloud' && authState === 'signed-in' && apiRef.current !== null;
   const canSettings = signedIn || webMode.kind === 'demo';
   const push = usePushNotifications(signedIn ? apiRef.current : null, signedIn ? profile?.subject ?? null : null);
-  const activeView = view === 'settings' && !canSettings ? 'chat' : view;
+  const activeView = resolveView(view, canSettings);
+  // A deep link to the settings without a session (or a session that ended) goes back to the chat, in place.
+  useEffect(() => {
+    if (view === 'settings' && !canSettings && authState !== 'checking') setView('chat', 'replace');
+  }, [view, canSettings, authState]);
   const chatMode = webMode.kind === 'demo' ? 'demo' : webMode.kind === 'invalid' ? 'invalid' :
     authState === 'signed-in' ? 'signed-in' : authState === 'checking' ? 'checking' : 'signed-out';
   const initials = (profile?.name ?? profile?.email ?? '').split(/[\s@.]+/).filter(Boolean).slice(0, 2)
