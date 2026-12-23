@@ -6,8 +6,13 @@ test.skip(process.env.TAO_GATEWAY_E2E !== '1', 'Run via the gateway CI job.');
 const username = process.env.TAO_E2E_USER1 ?? '';
 const password = process.env.TAO_E2E_PASSWORD ?? '';
 
+// The offers of notifications and of keeping the conversations are cards in the chat (the second one hides the hints
+// while it is open): these specs are about something else and decline both up front.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => window.localStorage.setItem('tao.push.invite', 'never'));
+  await page.addInitScript(() => {
+    window.localStorage.setItem('tao.push.invite', 'never');
+    window.localStorage.setItem('tao.conversations.invite', 'never');
+  });
 });
 
 test('single port: chat-first setup saved in PostgreSQL, settings, voice consent, deck and a note through /api', async ({ page }) => {
