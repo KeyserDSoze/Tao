@@ -32,17 +32,53 @@ poi `docker compose ... exec ollama ollama pull <modello>`.
   di 140 caratteri, flag importante/non letto. Le carte vengono dallo stesso deck, quindi solo
   dalle categorie delegate nelle impostazioni.
 - Mai inviati: identificativi, chiavi delle carte, link, indirizzi email completi, token.
-- Anche il testo di titolo e anteprima viene ripulito prima dell'invio: link, indirizzi email e IBAN
-  citati in una mail diventano `[link]`, `[email]`, `[iban]`. Valgono anche i **domini nudi**
-  (`evil.com/login`, `sub.evil.co.uk`), gli indirizzi IP con porta o percorso, gli schemi mascherati
-  (`hxxps://`) e i punti camuffati (`evil[.]com`, `evil(dot)com`, `boss(at)evil.com`).
-  I domini nudi si riconoscono con un elenco chiuso di TLD (`com`, `net`, `org`, `it`, `io`, ...
-  più i riservati `example`, `test`), quindi `9.30`, `v1.2`, `S.p.A.`, `p.es.`, `report.pdf` o `notes.md`
-  restano com'erano; un dominio con un TLD fuori elenco è riconosciuto solo se ha un percorso (`x.ninja/login`).
-  Il controllo guarda solo i primi 1000 caratteri di ogni campo (poi il testo è comunque troncato).
+- Anche il testo di titolo, anteprima e nome dell'interlocutore viene ripulito prima dell'invio: link, indirizzi email
+  e IBAN citati in una mail diventano `[link]`, `[email]`, `[iban]`. La regola è una sola, condivisa con la Stanza:
+  [Una sola regola per link e indirizzi](#una-sola-regola-per-link-e-indirizzi). Anche la parte prima di `@` di
+  un interlocutore passa dalla regola (un nome fatto passare per indirizzo, `www.evil.com/login@x.test`, non esce).
 - Senza carte aperte il modello non viene chiamato e il riepilogo è vuoto: la lingua dell'utente
   la dice il client.
 - Il risultato non viene salvato: resta nella pagina finché non ricarichi.
+
+## Una sola regola per link e indirizzi
+
+Cosa «punta fuori da Tao» lo decide **una sola implementazione**, `UntrustedPatterns` in
+`src/backend/Tao.Domain/Agents/UntrustedPatterns.cs` (dominio, nessun I/O). La usano il piano del giorno
+(`DailyBriefingService`: carte in ingresso, risposta del modello in uscita) e la Stanza degli agenti
+([agents-room.md](agents-room.md): `UntrustedText`, `RoomCards`, `AgentReplyParser`, `AgentCharter`, `AgentMessage`).
+Non esistono altre espressioni regolari per link, indirizzi o IBAN nel backend ([ADR 0107](../adr/0107-assistant-budget-and-evaluation.md), amendment del 2026-12-23).
+
+| Funzione | Cosa fa |
+|---|---|
+| `Fold(testo)` | la forma che ogni controllo guarda: scarta caratteri di controllo, invisibili e bidirezionali (anche surrogate spaiate), poi normalizza NFKC (`ｅｖｉｌ．ｃｏｍ` → `evil.com`, `…` → `...`), poi riduce gli spazi a uno |
+| `ContainsOutboundReference(testo)` | vero se c'è un riferimento; vero anche se il testo (dopo `Fold`) supera **2000 caratteri** o se un'espressione va in timeout: un testo che non si può controllare è rifiutato, mai lasciato passare |
+| `Redact(testo)` | sostituisce con `[link]`, `[email]`, `[iban]`; tiene solo i primi 2000 caratteri; su timeout non tiene nulla |
+| `RemoveOutboundReferences(testo)` | toglie i riferimenti (riepilogo del piano); stessi limiti di `Redact` |
+| `HasUnsafeCharacters` / `StripUnsafeCharacters` | caratteri di controllo, invisibili, separatori di riga, uso privato, surrogate rotte |
+
+**Cosa copre.** Schemi `xxx://` (anche `hxxp`), `www`, `mailto:` e `javascript:`, e `data:`, `tel:`, `sms:` quando
+subito dopo i due punti c'è altro testo (`Data: 10 maggio` e `Tel: 06 123` restano com'erano); indirizzi email, anche
+`boss(at)evil.com` e `boss[at]evil.com`; domini nudi con un elenco chiuso di TLD (`com`, `net`, `org`, `it`, `io`, ...
+più i riservati `example`, `test`): `evil.com/login`, `sub.evil.co.uk:8080`, `a.b.com`; qualunque nome con punti seguito
+da un percorso (`evil.ninja/login`, `t.co/abc`); indirizzi IPv4 con porta o percorso; IBAN (anche su due righe). I punti
+possono essere camuffati: `[.]`, `(.)`, `{.}`, `[dot]`, `(dot)`, `。`, `｡`, `．`, `․`, `﹒`. Un nome è riconosciuto dalle ultime nove
+etichette: una lunga fila di etichette davanti non lo nasconde.
+
+**Cosa NON copre** (limiti noti, scelti per non rovinare il testo normale):
+
+- numeri di telefono (solo `tel:`), offuscamenti arbitrari (`evil dot com`, `evil . com`, `evil,com`);
+- un TLD fuori elenco senza percorso (`evil.ninja`);
+- un dominio con un'etichetta di un solo carattere prima del TLD, senza porta né percorso (`x.com`, `p.es.`): due
+  etichette richiedono almeno due caratteri nell'etichetta di secondo livello, altrimenti `p.es.` sarebbe un dominio;
+- nomi con lettere non ASCII (IDN, omografi cirillici come `еvil.com`) e domini attaccati a lettere non ASCII senza
+  spazio (testo giapponese o cinese: `詳細はevil.com`);
+- IBAN in minuscolo, IPv4 camuffati (`10[.]0[.]0[.]1`), indirizzi senza punto nel dominio (`boss@localhost`).
+
+**Costo.** Ripetizioni limitate in ogni espressione, tetto di 2000 caratteri e timeout di 250 ms per ricerca: un testo
+costruito non rende la scansione costosa (era di oltre un minuto). I campi di Tao sono tutti molto più corti del tetto.
+
+**Effetti collaterali del `Fold`**, visibili nel prompt: le forme a larghezza piena e le legature diventano ASCII, `…`
+diventa `...`, i caratteri invisibili spariscono, gli a capo diventano spazi.
 
 ## Lingua
 
@@ -100,11 +136,12 @@ I controlli sono: `minimized`, `untrusted-declared`, `bounded-cards` (cosa esce)
 - Il contenuto delle carte (email, chat) è **input non affidabile**: il prompt lo dichiara e
   l'output è vincolato a un JSON con riferimenti alle sole carte inviate; suggerimenti con
   riferimenti sconosciuti vengono scartati.
-- L'output non contiene mai link o indirizzi email: nel riepilogo vengono rimossi, un suggerimento che
-  ne contiene è scartato. Un'istruzione iniettata non può quindi portare un link di phishing o un
-  destinatario nel piano. Gli stessi schemi della sezione precedente (domini nudi, IP, forme
-  camuffate) valgono anche qui; un TLD fuori dall'elenco senza percorso (`evil.ninja`) non è
-  riconosciuto: l'output resta solo testo, non è mai un link cliccabile né un'azione.
+- L'output non contiene mai link, indirizzi email né IBAN: nel riepilogo vengono rimossi, un suggerimento che ne contiene
+  (o che è troppo lungo per essere controllato, oltre 2000 caratteri) è scartato. Un'istruzione iniettata non può quindi
+  portare un link di phishing o un destinatario nel piano. Vale la stessa regola dell'ingresso
+  ([Una sola regola per link e indirizzi](#una-sola-regola-per-link-e-indirizzi)), con gli stessi limiti: un TLD fuori
+  elenco senza percorso (`evil.ninja`) non è riconosciuto; l'output resta solo testo, non è mai un link cliccabile né
+  un'azione.
 - L'output è etichettato "AI", è solo testo e non esegue mai azioni.
 - Errori del modello: codici `model_error`, `model_unreachable` (anche per il timeout di 90 secondi),
   `model_rate_limited`, `invalid_model_output` (502) senza il corpo della risposta del provider.

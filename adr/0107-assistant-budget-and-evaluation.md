@@ -78,3 +78,42 @@ full-width dots, `(at)`). Redaction runs addresses first, then links, domains, I
 only a bounded prefix of each text because the domain pattern is quadratic on crafted chains of disguised
 dots. Residual risk: a domain on a TLD outside the list and without a path is not recognised.
 
+## Amendment 2026-12-23 (F0.15, #270) — one redaction rule, shared with the room
+
+**Finding (review M5, M13).** The redaction of links, addresses and bank details existed twice and the two
+copies had drifted. The daily plan (`DailyBriefingService`) knew `(at)`, `[at]`, `(dot)`, Unicode full stops and
+the scan limits but did not fold full-width forms or drop invisible characters, so `evil<ZWSP>.com` or
+`ｅｖｉｌ．ｃｏｍ` slipped through in both directions. The room (`UntrustedPatterns`) folded and stripped but missed
+`(at)`, `[at]`, `(dot)`, `U+3002`, domains with an unknown TLD followed by a path, and read `p.es.` and `Tel:` as
+a domain or a link.
+
+**Decision.** One implementation in the domain, `Tao.Domain.Agents.UntrustedPatterns` (no I/O), with the union of the
+guarantees, used by the plan (cards in, answer out) and by the room (`UntrustedText`, `RoomCards`, `AgentReplyParser`,
+`AgentCharter`, `AgentMessage`). The private patterns and limits in `Assistant.cs` are gone. The TLD list was already
+identical in both (75 entries). The rule: fold first (drop control, invisible and bidirectional characters, NFKC,
+collapse whitespace), then look for schemes, `www`, `mailto`/`javascript`/`data`/`tel`/`sms`, addresses, bare domains,
+IPv4 and IBANs, with disguised dots. One scan limit of 2000 characters, bounded repetitions, a 250 ms timeout, fail closed.
+Order of replacement stays as in the first amendment: addresses, links, domains, IPs, IBANs.
+
+**What changes of the promises above.**
+
+- "The scan sees only a bounded prefix of each text" becomes: a *check* refuses a text it cannot scan (more than 2000
+  characters after folding, or a timeout), a *redaction* keeps only the first 2000 characters (nothing on a timeout).
+  Before, cards were scanned up to 1000 characters and the answer up to 2000, and what lay beyond was ignored; a
+  suggestion longer than 2000 characters is now dropped instead of checked on a prefix.
+- What comes back also carries no IBAN and no `tel:`/`sms:` reference (the answer used to be cleaned of links and
+  addresses only). A suggestion is checked on its folded form and that form is what is shown.
+- The part of the counterpart before `@` is redacted too; it used to go out as written (`www.evil.com/login@x.test`).
+- `data:`, `tel:` and `sms:` count only when something follows the colon, so `Data: 10 maggio` and `Tel: 06 123` are no
+  longer replaced by `[link]` (the plan used to do it for `data:`, the room for all three).
+- Card text reaches the model folded: full-width forms and ligatures become ASCII, `…` becomes `...`, invisible
+  characters disappear.
+
+**Consequences.** A bare domain whose label before the TLD is a single character (`x.com`) is recognised only with a
+port or a path (`t.co/abc` is); the room used to flag it, but then `p.es.` could not be told from a domain and the plan
+could not keep it. Three or more labels always count (`a.b.com`). A name is recognised from its last nine labels. Known
+residual risks, unchanged and now documented in one place (`docs/assistant.md`): TLDs outside the list without a path,
+non-ASCII names (IDN, homographs) and domains glued to non-ASCII letters (`詳細はevil.com`), phone numbers, arbitrary
+disguises, lowercase IBANs, defanged IPs. The timeout branch cannot be reached by any text within the scan limit that
+the cost tests know of; it exists as a guard and has no deterministic test.
+

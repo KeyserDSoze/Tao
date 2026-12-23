@@ -39,16 +39,16 @@ Il roster predefinito (`BuiltInCharters`, mandati in inglese; la lingua d'uscita
 ## Contratti
 
 **Dominio** (`Tao.Domain.Agents`, senza I/O): `AgentCharter` (id slug `^[a-z][a-z0-9-]{1,40}$`, mandato ≤ 1200 caratteri
-senza link, indirizzi, domini nudi, IBAN né caratteri di controllo o invisibili: è un dato che un giorno potrà scrivere un
-agente, quindi si valida come input non fidato; audacia 1–10, `DataScope`, `ModelTier`, `MaxOutputTokens`),
+senza link, indirizzi, domini nudi, IBAN né caratteri di controllo o invisibili (regola di `UntrustedPatterns`, la stessa del
+piano del giorno): è un dato che un giorno potrà scrivere un agente, quindi si valida come input non fidato; audacia 1–10, `DataScope`, `ModelTier`, `MaxOutputTokens`),
 `DeliberationRoom` (roster 1–8 agenti, almeno un Proposer, al massimo un Decider; **il `DataScope` di un mandato non può
 superare quello della stanza**: `Create` rifiuta, `Restrict` solo restringe), `AgentMessage` (Idea, Objection, Defence,
 Check, Decision: testo breve e pulito, riferimenti `c1…`/`i1…`; un'idea, un'obiezione o una difesa senza almeno una carta
 citata **non può esistere**: "evidenza o silenzio").
 
 **Applicazione** (`Tao.Application.Agents`): `RoomService` (caso d'uso: configurazione → consenso → carta → esecuzione),
-`DeliberationEngine` (protocollo), `AgentReplyParser` (un lettore stretto per tipo di messaggio), `UntrustedText`,
-`RoomCards` (minimizzazione), `IAgentModelResolver` (`ModelTier` → `IChatModel`; oggi lo stesso modello: è il punto
+`DeliberationEngine` (protocollo), `AgentReplyParser` (un lettore stretto per tipo di messaggio), `UntrustedText`
+(limita e rimodella il testo; cosa «punta fuori» lo decide solo `UntrustedPatterns`), `RoomCards` (minimizzazione), `IAgentModelResolver` (`ModelTier` → `IChatModel`; oggi lo stesso modello: è il punto
 d'innesto del futuro routing per livello/effort), `RoomBudget`, `RoomEstimator`, `RoomOutcome`.
 
 ### API
@@ -80,7 +80,12 @@ prima chiamata). Tenant e soggetto vengono dal JWT; `Cache-Control: no-store`; l
 - Il contenuto delle carte e **ogni messaggio tra agenti** sono input non fidato (iniezione di secondo ordine): il prompt
   di sistema contiene solo il mandato, i dati viaggiano come JSON dichiarato `UNTRUSTED`; ogni risposta passa per il
   parser (chiavi sconosciute ignorate, riferimenti sconosciuti scartati, testo ripulito e limitato) e **link, indirizzi,
-  domini nudi, IP e IBAN vengono scartati** prima di arrivare all'agente successivo e all'utente.
+  domini nudi, IP e IBAN vengono scartati** prima di arrivare all'agente successivo e all'utente. La regola è **una sola**,
+  `UntrustedPatterns`, condivisa con il piano del giorno e descritta (cosa copre, cosa no, tetti e timeout) in
+  [assistant.md](assistant.md#una-sola-regola-per-link-e-indirizzi): normalizza NFKC e scarta i caratteri invisibili prima di
+  cercare, riconosce anche `(at)`, `[at]`, `(dot)` e i punti Unicode, rifiuta un testo oltre 2000 caratteri o che manda in
+  timeout una ricerca (nessun passaggio «per fiducia»). Il testo delle carte che va all'agente passa da `Redact`
+  (`[link]`, `[email]`, `[iban]`); quello che l'agente risponde è rifiutato se contiene un riferimento.
 - Un'idea il cui controllo è negativo è scartata anche se il Decider la mostrerebbe. L'output è consultivo, etichettato AI;
   nessuna scrittura su provider, nessun invio.
 
@@ -113,9 +118,11 @@ qualità del modello (al massimo un insuccesso).
   minimizzazione). Con 0 si perderebbe il lavoro del Difensore.
 - L'audacia entra nel prompt come stile; `AgentCharter.Temperature` esiste ma `IChatModel` non ha ancora un parametro di
   temperatura. Il livello (`ModelTier`) non cambia ancora il modello.
-- `UntrustedPatterns`/`UntrustedText` duplicano le espressioni del piano del giorno (private in `Assistant.cs`) e vanno
-  unificate dopo il merge della correzione parallela. L'elenco dei domini di primo livello è chiuso e il rilevamento non
-  copre numeri di telefono né offuscamenti arbitrari.
+- La redazione di link e indirizzi è unica (`UntrustedPatterns`, dominio) e condivisa con il piano del giorno. Limiti
+  noti, uguali per entrambi: l'elenco dei domini di primo livello è chiuso (`evil.ninja` senza percorso passa), `x.com`
+  senza percorso passa perché `p.es.` non diventi un dominio, e non sono coperti numeri di telefono, offuscamenti
+  arbitrari, nomi con lettere non ASCII e domini attaccati a testo giapponese o cinese. Elenco completo in
+  [assistant.md](assistant.md#una-sola-regola-per-link-e-indirizzi).
 - Un'iniezione in linguaggio naturale senza link non si può filtrare: la si contiene (JSON dichiarato non fidato, schema
   stretto, guardie nel codice, nessuna azione possibile).
 - Il giorno del budget è quello locale del client, come per il piano del giorno (la correzione al fuso va allineata in
