@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { CloudApiError, PUSH_PURPOSE, PUSH_SOURCE, type MemoryApi } from './memoryApi';
 import {
-  pushSupport, storeSubscriptionId, storedSubscriptionId, subscribeThisDevice, thisDeviceSubscription,
-  unsubscribeThisDevice, type PushSupport
+  browserPushDevice, browserPushStore, pushSupport, subscribeThisDevice, unsubscribeThisDevice, type PushSupport
 } from './pushClient';
+import { adoptOrDropDevice } from './pushDevice';
 
 export type PushNotifications = {
   /** False until the first look at this device and the server has finished. */
@@ -19,8 +19,12 @@ export type PushNotifications = {
   test(): Promise<void>;
 };
 
-/** Turning notifications on for this device: permission, consent and subscription, in that order (ADR 0113). */
-export function usePushNotifications(api: MemoryApi | null): PushNotifications {
+/**
+ * Turning notifications on for this device: permission, consent and subscription, in that order (ADR 0113).
+ * `owner` is the signed-in user's token subject: a subscription made by anyone else on this browser is
+ * removed and never counts as "on".
+ */
+export function usePushNotifications(api: MemoryApi | null, owner: string | null): PushNotifications {
   const t = useT();
   const [loaded, setLoaded] = useState(false);
   const [support, setSupport] = useState<PushSupport>('unsupported');
@@ -39,15 +43,17 @@ export function usePushNotifications(api: MemoryApi | null): PushNotifications {
     if (!api) { setLoaded(false); setOn(false); return () => { live.current = false; }; }
     void (async () => {
       try {
-        const [grants, device, config] = await Promise.all([api.listConsents(), thisDeviceSubscription(), api.pushConfig().catch(() => null)]);
+        const [grants, mine, config] = await Promise.all([
+          api.listConsents(), adoptOrDropDevice(browserPushStore, browserPushDevice, owner), api.pushConfig().catch(() => null)
+        ]);
         if (!live.current) return;
         publicKey.current = config?.publicKey ?? null;
         setSupport(config ? pushSupport() : 'unsupported');
-        setOn(device !== null && grants.some(g => g.source === PUSH_SOURCE && g.purpose === PUSH_PURPOSE && g.active));
+        setOn(mine && grants.some(g => g.source === PUSH_SOURCE && g.purpose === PUSH_PURPOSE && g.active));
       } catch (e) { fail(e); } finally { if (live.current) setLoaded(true); }
     })();
     return () => { live.current = false; };
-  }, [api, fail]);
+  }, [api, owner, fail]);
 
   const run = useCallback(async (work: () => Promise<void>) => {
     setBusy(true);
@@ -58,7 +64,7 @@ export function usePushNotifications(api: MemoryApi | null): PushNotifications {
   return {
     loaded, support, on, busy, message,
     enable: () => run(async () => {
-      if (!api || !publicKey.current) return;
+      if (!api || !owner || !publicKey.current) return;
       // The permission prompt comes first, straight from the tap; the key was fetched when the page opened.
       const subscription = await subscribeThisDevice(publicKey.current);
       if (!subscription?.endpoint || !subscription.keys?.p256dh || !subscription.keys.auth) {
@@ -69,15 +75,15 @@ export function usePushNotifications(api: MemoryApi | null): PushNotifications {
       const created = await api.subscribePush({
         endpoint: subscription.endpoint, keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth }
       });
-      storeSubscriptionId(created.id);
+      browserPushStore.write({ id: created.id, owner });
       if (live.current) setOn(true);
     }),
     disable: () => run(async () => {
       if (!api) return;
-      const id = storedSubscriptionId();
+      const id = browserPushStore.read()?.id;
       await unsubscribeThisDevice();
       if (id) await api.unsubscribePush(id).catch(() => undefined);
-      storeSubscriptionId(null);
+      browserPushStore.write(null);
       const grant = (await api.listConsents()).find(g => g.source === PUSH_SOURCE && g.purpose === PUSH_PURPOSE && g.active);
       if (grant) await api.revokeConsent(grant.id);
       if (live.current) setOn(false);

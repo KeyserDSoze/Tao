@@ -20,6 +20,8 @@ import { UpdateBanner } from '../components/UpdateBanner';
 import { LegalLinks } from '../components/LegalLinks';
 import { NotificationInvite } from '../components/NotificationInvite';
 import { usePushNotifications } from '../services/usePushNotifications';
+import { browserPushDevice, browserPushStore } from '../services/pushClient';
+import { detachThisDevice } from '../services/pushDevice';
 import { useAppUpdates } from '../services/useAppUpdates';
 import { Backdrop } from '../components/Backdrop';
 import { themes } from '../components/theme';
@@ -124,7 +126,7 @@ export default function Home() {
   const [audioUri, setAudioUri] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [view, setView] = useState<'chat' | 'settings' | 'memory'>('chat');
-  const [profile, setProfile] = useState<{ name: string | null; email: string | null } | null>(null);
+  const [profile, setProfile] = useState<{ name: string | null; email: string | null; subject: string | null } | null>(null);
   const [socialProviders, setSocialProviders] = useState<ConnectorProviderId[]>([]);
   const [setupRequest, setSetupRequest] = useState(0);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -311,6 +313,8 @@ export default function Home() {
         // Never await a provider here: clear all visible personal data first.
         clearSignedInView();
         const epoch = sessionEpochRef.current;
+        // No valid token to delete the server row with, but this browser must stop receiving this user's reminders.
+        void detachThisDevice(browserPushStore, browserPushDevice, null);
         setNotice(translateNow('notice.sessionInvalid'));
         void auth.discardLocalSession().catch(() => {
           if (sameSession(epoch))
@@ -362,10 +366,16 @@ export default function Home() {
     if (logoutInProgressRef.current) return;
     logoutInProgressRef.current = true;
     const hadPendingRequest = busy;
+    const api = apiRef.current;
     clearSignedInView(); // synchronous invalidation before provider I/O
     setBusy(true); // block another login until local removal has completed
     let revoked = true;
-    try { await authRef.current?.logout(); }
+    try {
+      // On a shared device the next person must not receive this user's reminders: unsubscribe this browser and
+      // delete its row while the token still works (best effort, bounded; it never blocks the logout).
+      await detachThisDevice(browserPushStore, browserPushDevice, api ? id => api.unsubscribePush(id) : null);
+      await authRef.current?.logout();
+    }
     catch { revoked = false; }
     finally {
       logoutInProgressRef.current = false;
@@ -546,7 +556,7 @@ export default function Home() {
   const heading = { color: p.text };
   const signedIn = webMode.kind === 'cloud' && authState === 'signed-in' && apiRef.current !== null;
   const canSettings = signedIn || webMode.kind === 'demo';
-  const push = usePushNotifications(signedIn ? apiRef.current : null);
+  const push = usePushNotifications(signedIn ? apiRef.current : null, signedIn ? profile?.subject ?? null : null);
   const activeView = view === 'settings' && !canSettings ? 'chat' : view;
   const chatMode = webMode.kind === 'demo' ? 'demo' : webMode.kind === 'invalid' ? 'invalid' :
     authState === 'signed-in' ? 'signed-in' : authState === 'checking' ? 'checking' : 'signed-out';

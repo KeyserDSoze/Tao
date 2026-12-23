@@ -7,8 +7,11 @@ export interface BrowserAuth {
   hasSession(): Promise<boolean>;
   /** Optional Keycloak identity provider hint (social login: google, microsoft). */
   login(idpHint?: 'google' | 'microsoft'): Promise<void>;
-  /** Display data from the validated ID token; never used for authorization. */
-  profile(): Promise<{ name: string | null; email: string | null }>;
+  /**
+   * Display data from the validated ID token; never used for authorization. `subject` is only a local key
+   * (which user a browser-side record belongs to); the API decides from the bearer token alone.
+   */
+  profile(): Promise<{ name: string | null; email: string | null; subject: string | null }>;
   accessToken(): Promise<string>;
   /** Local-only fail-closed handling when the API rejects bearer auth. */
   discardLocalSession(): Promise<void>;
@@ -63,7 +66,7 @@ export function createBrowserAuth(config: WebCloudConfig): BrowserAuth {
     async profile() {
       const claims = (await manager.getUser())?.profile;
       const text = (value: unknown) => typeof value === 'string' && value.trim() ? value.trim() : null;
-      return { name: text(claims?.name) ?? text(claims?.preferred_username), email: text(claims?.email) };
+      return { name: text(claims?.name) ?? text(claims?.preferred_username), email: text(claims?.email), subject: text(claims?.sub) };
     },
     async accessToken() {
       const user = await manager.getUser();

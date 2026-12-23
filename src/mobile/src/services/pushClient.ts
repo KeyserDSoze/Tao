@@ -1,6 +1,9 @@
 // Web Push in the browser: permission, the subscription of this device and its id on the server. Web only.
 import { webRuntime } from './pwaClient';
 import { keyBytes } from './pushKey';
+import {
+  parseStoredSubscription, serializeStoredSubscription, type PushDevice, type PushDeviceStore
+} from './pushDevice';
 
 export type PushSupport = 'unsupported' | 'denied' | 'ready';
 
@@ -34,13 +37,20 @@ export async function unsubscribeThisDevice(): Promise<void> {
   await subscription?.unsubscribe();
 }
 
-export const storedSubscriptionId = (): string | null => {
-  try { return window.localStorage.getItem(SUBSCRIPTION_ID_KEY); } catch { return null; }
+/** The server's id of this browser's subscription and whose it is (kept in localStorage, removed at logout). */
+export const browserPushStore: PushDeviceStore = {
+  read() {
+    try { return parseStoredSubscription(window.localStorage.getItem(SUBSCRIPTION_ID_KEY)); } catch { return null; }
+  },
+  write(record) {
+    try {
+      if (record) window.localStorage.setItem(SUBSCRIPTION_ID_KEY, serializeStoredSubscription(record));
+      else window.localStorage.removeItem(SUBSCRIPTION_ID_KEY);
+    } catch { /* private mode */ }
+  }
 };
 
-export function storeSubscriptionId(id: string | null): void {
-  try {
-    if (id) window.localStorage.setItem(SUBSCRIPTION_ID_KEY, id);
-    else window.localStorage.removeItem(SUBSCRIPTION_ID_KEY);
-  } catch { /* private mode */ }
-}
+export const browserPushDevice: PushDevice = {
+  subscribed: async () => (await thisDeviceSubscription()) !== null,
+  unsubscribe: unsubscribeThisDevice
+};
