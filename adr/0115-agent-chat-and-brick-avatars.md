@@ -34,7 +34,7 @@ It is drawn with views (no new dependency), assembles with a short animation whe
 under reduced motion. Naming a style "like building blocks" is a style, not a brand: no LEGO name, logo or minifigure.
 
 **4. What an agent says.** One short line about its subject, written by the model from minimized data (the same
-minimization as the daily plan) only with the consent `assistant.agents`; labelled as AI; plain text, no link, button or
+minimization as the daily plan) only with the consent `assistant.roster` (see §7); labelled as AI; plain text, no link, button or
 action (`plain` + `UntrustedPatterns`, as in the Room); never executed. Without the consent, and in the public demo,
 the app shows a fixed phrase with the title of the thing, labelled as a reminder and **never** as AI (repository rule:
 no deterministic heuristic presented as AI). Two gestures only: "work on it" (opens the Room on that subject, which has
@@ -62,9 +62,19 @@ Output is stored sealed and expires with the retention below. The first slice ha
 **7. Data.** New tables `agents`, `agent_runs`, `agent_lines` (names provisional). Every one: sealed content
 (`IEnvelopeEncryption`, AAD = tenant + owner + purpose + row id), FORCE RLS, declared in `PersonalTableRegistry`
 (grants, erasure, runtime guard), export and retention, with PostgreSQL tests that include cross-actor access.
-Revoking `assistant.agents` deletes the roster and its lines in the same transaction. Retention (proposed, to confirm):
+Revoking the consent deletes the roster and its lines in the same transaction. Retention (proposed, to confirm):
 lines 30 days; a retired agent at once; an unused agent resting for 90 days is retired. The seed is not personal data
 but is stored with the agent and goes with it.
+
+*Refinement when the server roster was designed (#300, [docs/agent-roster.md](../docs/agent-roster.md)).* The roster has
+its **own consent**, `assistant.roster`, and not `assistant.agents`: the Room (`assistant.agents`) is a one-off, user-started
+deliberation that stores nothing; the roster keeps a record per agent and writes a line with the model on every day the
+user opens the app, which is a different processing and must be refusable alone (the repository already keeps one purpose
+per feature: briefing, agents, conversations). The first slice has two tables, `agents` (seed, kind, sealed subject key)
+and `agent_lines` (one sealed line per agent, replaced by the next one); there is no `agent_runs` yet because there is no
+background run. The subject's card content is never stored (the server rereads it from the user's snapshot each time), and
+only the title and the times of the card, never its text or counterpart, reach the model. An agent whose card is no longer
+open is retired by the app at once; the 90 days only catch the ones the app never got to retire.
 
 **8. Third parties and prompt injection are unchanged.** An agent may reason about a counterpart only from the user's
 own data, as a labelled hypothesis, and stores no profile of a third party (0114 §9). The text of a card is untrusted
