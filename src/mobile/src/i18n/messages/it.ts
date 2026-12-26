@@ -694,5 +694,25 @@ export const it = {
   'common.retry': 'Riprova',
   'common.save': 'Salva',
 
+  'agents.rail': 'I tuoi agenti',
+  'agents.intro': 'Ho messo degli agenti sulle cose che contano oggi.',
+  'agents.tag.simulated': 'SIMULATO',
+  'agents.tag.reminder': 'PROMEMORIA',
+  'agents.tag.ai': 'AI',
+  'agents.work': 'Lavoraci',
+  'agents.dismiss': 'Congeda',
+  'agents.line.task': 'Questa è in sospeso: «{title}». La guardiamo insieme?',
+  'agents.line.event': 'In arrivo: «{title}». Ci prepariamo?',
+  'agents.line.mail': 'Una mail da guardare: «{title}».',
+  'agents.line.chat': 'Un messaggio da guardare: «{title}».',
+  'agents.role.task': 'scadenze',
+  'agents.role.event': 'agenda',
+  'agents.role.mail': 'posta',
+  'agents.role.chat': 'messaggi',
+  'agents.label': '{name}, agente per {role}. Lavora su «{title}».',
+  'agents.workLabel': 'Fai lavorare {name} su «{title}»',
+  'agents.dismissLabel': 'Congeda {name}',
+  'agents.simulatedNote': 'Agenti simulati: nella demo non lavorano davvero e non salvano nulla.',
+
   'error.invalid_page': 'Non è stato possibile caricare i dati richiesti. Riprova.'
 } as const;

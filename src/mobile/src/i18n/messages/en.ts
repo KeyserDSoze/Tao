@@ -694,5 +694,25 @@ export const en: Messages = {
   'common.retry': 'Try again',
   'common.save': 'Save',
 
+  'agents.rail': 'Your agents',
+  'agents.intro': 'I put agents on what matters today.',
+  'agents.tag.simulated': 'SIMULATED',
+  'agents.tag.reminder': 'REMINDER',
+  'agents.tag.ai': 'AI',
+  'agents.work': 'Work on it',
+  'agents.dismiss': 'Dismiss',
+  'agents.line.task': 'This one is pending: “{title}”. Shall we look at it together?',
+  'agents.line.event': 'Coming up: “{title}”. Shall we get ready?',
+  'agents.line.mail': 'A mail to look at: “{title}”.',
+  'agents.line.chat': 'A message to look at: “{title}”.',
+  'agents.role.task': 'deadlines',
+  'agents.role.event': 'agenda',
+  'agents.role.mail': 'mail',
+  'agents.role.chat': 'messages',
+  'agents.label': '{name}, agent for {role}. Works on “{title}”.',
+  'agents.workLabel': 'Have {name} work on “{title}”',
+  'agents.dismissLabel': 'Dismiss {name}',
+  'agents.simulatedNote': 'Simulated agents: in the demo they do not really work and save nothing.',
+
   'error.invalid_page': 'The data could not be loaded. Please try again.'
 };
