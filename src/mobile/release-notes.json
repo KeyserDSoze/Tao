@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.7.0",
+    "date": "2026-12-26",
+    "notes": {
+      "en": [
+        "A new look: near-black, a single neon accent, thin lines and light type. The chat is the only screen; everything else opens on top of it.",
+        "Agents with a face: each one takes an open card of your day, tells you one thing about it and, if you ask, works on it in the brainstorming room. Their faces are built from blocks, at random, and assemble themselves.",
+        "Dismiss an agent whenever you like. A line is labelled AI only when the model wrote it; in the public demo the agents are simulated and say so.",
+        "Nothing changes for your data: the agents only read the cards you already see, and no model is called and nothing is sent until you start the room yourself."
+      ],
+      "it": [
+        "Un aspetto nuovo: nero profondo, un solo accento neon, linee sottili e carattere leggero. La chat è l'unica schermata; il resto si apre sopra di essa.",
+        "Agenti con un volto: ognuno prende una carta aperta della tua giornata, ti dice una cosa e, se glielo chiedi, ci lavora nella stanza di brainstorming. I volti sono fatti di mattoncini, a caso, e si compongono da soli.",
+        "Congeda un agente quando vuoi. Una riga è etichettata AI solo se l'ha scritta il modello; nella demo pubblica gli agenti sono simulati e lo dicono.",
+        "Per i tuoi dati non cambia nulla: gli agenti leggono solo le carte che già vedi, e non viene chiamato nessun modello né inviato nulla finché non avvii tu la stanza."
+      ]
+    }
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-23",
     "notes": {
