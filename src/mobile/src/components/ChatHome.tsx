@@ -202,8 +202,10 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       if (!mine.alive()) return;
       const found = buildVoices(deck, { demo: simulated, now });
       if (found.length === 0) return;
-      sayIn(mine, tr('agents.intro'), 'tao', false, true);
-      if (simulated) sayIn(mine, tr('agents.simulatedNote'), 'tao', false, true);
+      // Tao hands over to the agents at once (no typing): the wait is the one of the lines before it, not one more.
+      const start = Math.max(Date.now(), typingUntil.current);
+      if (mine.line({ from: 'tao', text: tr('agents.intro'), start, ms: 0, provenance: 'script', ephemeral: true }) !== null)
+        scrollTarget.current = 'end';
       for (const voice of found)
         mine.widget({ from: 'tao', widget: 'agent', voice, provenance: voice.origin === 'ai' ? 'ai' : 'script' });
     }).catch(() => undefined);
@@ -847,7 +849,8 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       <ScrollView ref={scroller} style={styles.fill} onContentSizeChange={follow}
         contentContainerStyle={[styles.column, { paddingHorizontal: compact ? 16 : 24 }]}>
         {messages.map(m => isWidget(m) && m.widget === 'agent' && dismissed.has(m.voice.id) ? null : isWidget(m) ? (
-          <Appear key={m.id} still={still} delay={pause()} style={styles.widget} onLayout={e => {
+          <Appear key={m.id} still={still} delay={pause() + (m.widget === 'agent' ? Math.max(0, railVoices.findIndex(v => v.id === m.voice.id)) * AGENT_TURN_MS : 0)}
+            style={styles.widget} onLayout={e => {
             widgetTops.current.set(m.id, e.nativeEvent.layout.y);
             if (scrollTarget.current === m.id) follow();
           }}>
@@ -861,6 +864,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
             )}
             {m.widget === 'agent' && (
               <AgentVoiceCard voice={withSuggestion(m.voice, preActions)} p={t} still={still} assemble
+                note={!api && m.voice.id === railVoices[railVoices.length - 1]?.id ? tr('agents.simulatedNote') : undefined}
                 onWork={work} onDismiss={dismiss} />
             )}
           </Appear>
@@ -1014,6 +1018,9 @@ function Typewriter({ text, start, ms, style }: { text: string; start: number; m
   // The rest of the line is already laid out but transparent: no reflow, full text for screen readers.
   return <Text style={style}>{text.slice(0, shown)}<Text style={styles.ghost}>{text.slice(shown)}</Text></Text>;
 }
+
+/** Each agent speaks after the one before it, so the face of each is seen assembling. */
+const AGENT_TURN_MS = 750;
 
 const hovered = (state: unknown) => (state as { hovered?: boolean }).hovered === true;
 

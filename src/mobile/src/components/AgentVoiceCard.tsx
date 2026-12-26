@@ -15,12 +15,14 @@ const tagKey: Record<AgentLineOrigin, MessageKey> = {
  * The line is plain text: it never becomes a link, a button or an action, and the tag says who wrote it (AI only when
  * the model did).
  */
-export function AgentVoiceCard({ voice, p, still, assemble, onWork, onDismiss }: {
+export function AgentVoiceCard({ voice, p, still, assemble, note, onWork, onDismiss }: {
   voice: AgentVoice;
   p: Theme;
   still: boolean;
   /** The first time the agent appears its figure assembles itself. */
   assemble: boolean;
+  /** A caption under the actions (the demo says that its agents are simulated). */
+  note?: string;
   onWork: (voice: AgentVoice) => void;
   onDismiss: (voice: AgentVoice) => void;
 }) {
@@ -33,7 +35,7 @@ export function AgentVoiceCard({ voice, p, still, assemble, onWork, onDismiss }:
       style={[styles.card, { backgroundColor: p.surface, borderColor: ai ? p.line : p.border },
         web({ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' })]}>
       <View style={styles.top}>
-        <BrickAvatar seed={voice.seed} size={58} assemble={assemble} still={still} label={voice.name}
+        <BrickAvatar seed={voice.seed} size={54} assemble={assemble} still={still} label={voice.name}
           testID="agent-avatar" />
         <View style={styles.who}>
           <View style={styles.nameRow}>
@@ -62,12 +64,13 @@ export function AgentVoiceCard({ voice, p, still, assemble, onWork, onDismiss }:
           <Text style={[styles.dismissText, { color: p.subtle }]}>{t('agents.dismiss')}</Text>
         </Pressable>
       </View>
+      {note ? <Text testID="agent-note" style={[styles.note, { color: p.subtle }]}>{note}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 22, padding: 16, gap: 12 },
+  card: { borderWidth: 1, borderRadius: 22, padding: 14, gap: 10 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   who: { flex: 1, gap: 8, minWidth: 0 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
@@ -78,10 +81,11 @@ const styles = StyleSheet.create({
   subject: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, alignSelf: 'flex-start', maxWidth: '100%' },
   glyph: { fontSize: 12 },
   subjectText: { fontFamily: display, fontSize: 12, fontWeight: '500', flexShrink: 1 },
-  line: { fontFamily: display, fontSize: 17, lineHeight: 25, fontWeight: '300', letterSpacing: -0.1 },
+  line: { fontFamily: display, fontSize: 16, lineHeight: 23, fontWeight: '300', letterSpacing: -0.1 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   work: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 },
   workText: { fontFamily: display, fontSize: 13, fontWeight: '600', letterSpacing: 0.3 },
   dismiss: { paddingHorizontal: 12, paddingVertical: 9 },
-  dismissText: { fontFamily: display, fontSize: 13, fontWeight: '500' }
+  dismissText: { fontFamily: display, fontSize: 13, fontWeight: '500' },
+  note: { fontFamily: mono, fontSize: 9, letterSpacing: 0.8, lineHeight: 14 }
 });
