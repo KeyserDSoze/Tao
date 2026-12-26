@@ -83,11 +83,14 @@ public sealed class PersonalTableRegistryTests
     }
 
     [Fact]
-    public void OnlyTheConversationTablesAreErasedWhenTheirConsentIsRevokedAndTheConsentIsOneTheDomainIssues()
+    public void OnlyTheConversationAndRosterTablesAreErasedWhenTheirConsentIsRevokedAndTheConsentIsOneTheDomainIssues()
     {
         var erased = PersonalTableRegistry.Personal.Where(t => t.ErasedWhenRevoked is not null).ToList();
-        Assert.Equal(["conversation_messages", "conversations"], erased.Select(t => t.Name).Order());
-        Assert.All(erased, t => Assert.Equal(new ConsentScope("assistant", "assistant.conversations"), t.ErasedWhenRevoked));
+        Assert.Equal(["agent_lines", "agents", "conversation_messages", "conversations"], erased.Select(t => t.Name).Order());
+        Assert.All(erased.Where(t => t.Name.StartsWith("conversation", StringComparison.Ordinal)),
+            t => Assert.Equal(new ConsentScope("assistant", "assistant.conversations"), t.ErasedWhenRevoked));
+        Assert.All(erased.Where(t => t.Name.StartsWith("agent", StringComparison.Ordinal)),
+            t => Assert.Equal(new ConsentScope("assistant", "assistant.roster"), t.ErasedWhenRevoked));
         // A table named for a consent the domain does not accept is a contradiction of the registry itself.
         Assert.Empty(PersonalTableRegistry.Problems());
         var now = DateTimeOffset.UtcNow;

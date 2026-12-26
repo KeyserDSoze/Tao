@@ -29,6 +29,7 @@ public sealed class ConsentPurposeSchemaTests
         var inSchema = Regex.Matches(check, "'([a-z.]+)'::").Select(m => m.Groups[1].Value).Order().ToList();
 
         Assert.Contains("assistant.conversations", DomainPurposes());
+        Assert.Contains("assistant.roster", DomainPurposes());
         Assert.Equal(DomainPurposes(), inSchema);
 
         var now = DateTimeOffset.UtcNow;

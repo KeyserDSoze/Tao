@@ -1,4 +1,5 @@
 using Npgsql;
+using Tao.Domain.Agents;
 using Tao.Domain.Conversations;
 using Tao.Infrastructure;
 
@@ -64,6 +65,16 @@ public sealed class RetentionSweepService(
             }
             if (conversations > 0)
                 logger.LogInformation("Retention sweep removed {Count} stale conversations.", conversations);
+            var agents = 0;
+            for (var batch = 0; batch < MaxBatchesPerCycle; batch++)
+            {
+                var count = await repository.PurgeStaleAgentsBatchAsync(BatchSize, RosterRules.IdleRetentionDays,
+                    RosterRules.LineRetentionDays, ct);
+                agents += count;
+                if (count == 0) break;
+            }
+            if (agents > 0)
+                logger.LogInformation("Retention sweep removed {Count} expired agent lines and idle agents.", agents);
             var mcpAudit = 0;
             for (var batch = 0; batch < MaxBatchesPerCycle; batch++)
             {

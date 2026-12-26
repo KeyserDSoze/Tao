@@ -11,6 +11,8 @@
 | `reminders` | 30 giorni | solo i promemoria una tantum già eseguiti, dalla creazione; quelli ricorrenti o ancora da eseguire restano fino a cancellazione |
 | `push_subscriptions` | 5 errori o 120 giorni | 5 invii falliti, oppure 120 giorni senza un invio riuscito |
 | `conversations` | 90 giorni | dall'ultima riga (`updated_at`); una rinomina non sposta la scadenza; la finestra è un argomento della funzione di purge |
+| `agents` | 90 giorni | dall'ultimo uso (`updated_at`: creazione o riga scritta); la riga se ne va con l'agente; le finestre sono argomenti della funzione di purge |
+| `agent_lines` | 30 giorni | dalla scrittura della riga (una sola per agente: la nuova sostituisce la vecchia); se ne va anche con il suo agente (`ON DELETE CASCADE`) |
 | `conversation_messages` | con la conversazione | le righe se ne vanno con la loro conversazione (`ON DELETE CASCADE`), non hanno una scadenza propria |
 
 Senza scadenza automatica oggi (restano fino a cancellazione o scollegamento): `consent_grants` (il registro
@@ -27,7 +29,7 @@ loro scadenza.
 - Gira nel processo API (`RetentionSweepService`): subito all'avvio, poi ogni 15 minuti.
 - Usa il ruolo `tao_retention`, distinto da API e migrazioni, che ha **solo** `EXECUTE` sulle sei funzioni
   `SECURITY DEFINER` del registro: `tao_purge_expired_memories(integer)`, `tao_purge_expired_work_state(integer)`,
-  `tao_purge_stale_notifications(integer)`, `tao_purge_stale_conversations(integer, integer)`,
+  `tao_purge_stale_notifications(integer)`, `tao_purge_stale_conversations(integer, integer)`, `tao_purge_stale_agents(integer, integer, integer)` (righe e agenti: prende le due finestre in giorni, il job passa 90 e 30),
   `tao_purge_expired_mcp_audit(integer)` (cinque purge con SQL fisso, lotti 1–500, `FOR UPDATE SKIP LOCKED`: più istanze
   sono sicure; quella delle conversazioni prende anche la finestra in giorni, 1–3650, e il job di pulizia le passa 90) e
   `tao_claim_due_reminders(integer, integer)` (il claim dei promemoria in scadenza,

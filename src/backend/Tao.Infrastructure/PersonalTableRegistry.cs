@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Tao.Domain;
+using Tao.Domain.Agents;
 using Tao.Domain.Conversations;
 
 namespace Tao.Infrastructure;
@@ -27,7 +28,7 @@ public enum ExportMode
 }
 
 /// <summary>Which counter of the erasure receipt the rows deleted from a table are reported in.</summary>
-public enum ErasureCount { Consents, Memories, ConnectorAccounts, WorkState, Conversations }
+public enum ErasureCount { Consents, Memories, ConnectorAccounts, WorkState, Conversations, Agents }
 
 public enum WorkerFunctionKind { Purge, Claim }
 
@@ -208,9 +209,15 @@ public static partial class PersonalTableRegistry
     private const string ConversationRetention =
         "ConversationPersistenceTests.RetentionPurgesStaleConversationsWithTheirLinesAndOnlyThem";
 
+    private const string RosterExport =
+        "AgentRosterPersistenceTests.ExportListsTheAgentsAndTheirLinesDecryptedAndErasureRemovesThemAndCountsThem";
+    private const string RosterRetention =
+        "AgentRosterPersistenceTests.RetentionPurgesOldLinesAndIdleAgentsAndOnlyThem";
+
     private const int ConversationRetentionDays = ConversationRules.RetentionDays;
     private static readonly ConsentScope ConversationConsent =
         new(ConversationRules.ConsentSource, ConsentGrant.AssistantConversations);
+    private static readonly ConsentScope RosterConsent = new(RosterRules.ConsentSource, ConsentGrant.AssistantRoster);
     private const string McpAudit = "McpAccessAuditTests.ExportListsTheUsersOwnAccessHistoryAndErasureRemovesIt";
     private const string McpAuditRetention =
         "McpAccessAuditTests.RetentionPurgesExpiredLinesAcrossActorsWithoutTableAccessAndHonoursTheConfiguredWindow";
@@ -221,6 +228,7 @@ public static partial class PersonalTableRegistry
     public const string ClaimDueReminders = "tao_claim_due_reminders(integer, integer)";
     public const string PurgeStaleConversations = "tao_purge_stale_conversations(integer, integer)";
     public const string PurgeExpiredMcpAudit = "tao_purge_expired_mcp_audit(integer)";
+    public const string PurgeStaleAgents = "tao_purge_stale_agents(integer, integer, integer)";
 
     /// <summary>
     /// Every actor-scoped table. The order is the erasure order: the consent register goes first, so that no write
@@ -301,6 +309,24 @@ public static partial class PersonalTableRegistry
             // A line is never edited: the application inserts and deletes it.
             TablePrivilege.Select | TablePrivilege.Insert | TablePrivilege.Delete,
             erasedWhenRevoked: ConversationConsent),
+        // The agents go first: deleting one removes its line (ON DELETE CASCADE), so the receipt counts the agents and the
+        // second step finds nothing left. Revoking the consent deletes both in one transaction.
+        new("agents",
+            TableExport.Full("agents", RosterExport),
+            TableRetention.Purged(PurgeStaleAgents,
+                $"{RosterRules.IdleRetentionDays} days without use (creation, or a line written); the line goes with the agent "
+                    + "(the window is an argument of the purge function)", RosterRetention),
+            ErasureCount.Agents, RosterExport,
+            [new("sealed_subject", SealingPurposes.AgentSubject)],
+            erasedWhenRevoked: RosterConsent),
+        new("agent_lines",
+            TableExport.Full("agentLines", RosterExport),
+            TableRetention.Purged(PurgeStaleAgents,
+                $"{RosterRules.LineRetentionDays} days after it was written (the window is an argument of the purge function); "
+                    + "also removed with its agent", RosterRetention),
+            ErasureCount.Agents, RosterExport,
+            [new("sealed_text", SealingPurposes.AgentLine)],
+            erasedWhenRevoked: RosterConsent),
         // An audit: the API role adds and reads lines and deletes them only with the account (erasure); it never updates one.
         new("mcp_access_audit",
             TableExport.Full("mcpAccessAudit", McpAudit),
@@ -333,7 +359,9 @@ public static partial class PersonalTableRegistry
         new(ClaimDueReminders, WorkerFunctionKind.Claim, ["reminders"]),
         // Only the conversations are named: the lines of an expired conversation are removed by the foreign key cascade.
         new(PurgeStaleConversations, WorkerFunctionKind.Purge, ["conversations"]),
-        new(PurgeExpiredMcpAudit, WorkerFunctionKind.Purge, ["mcp_access_audit"])
+        new(PurgeExpiredMcpAudit, WorkerFunctionKind.Purge, ["mcp_access_audit"]),
+        // The lines past their window, then the agents past theirs (an agent's line also goes with it, by the cascade).
+        new(PurgeStaleAgents, WorkerFunctionKind.Purge, ["agents", "agent_lines"])
     ];
 
     public static IReadOnlyList<string> PersonalTableNames { get; } = Personal.Select(t => t.Name).ToArray();
@@ -423,4 +451,6 @@ public static class SealingPurposes
     public const string PushVapid = "push.vapid";
     public const string ConversationTitle = "conversation.title";
     public const string ConversationMessage = "conversation.message";
+    public const string AgentSubject = "agent.subject";
+    public const string AgentLine = "agent.line";
 }

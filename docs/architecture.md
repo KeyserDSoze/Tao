@@ -60,7 +60,7 @@ flowchart TB
   del JWT. Le scritture concorrenti dello stesso attore sono serializzate da un advisory lock.
 - Tabelle personali: `consent_grants`, `memory_entries`, `connector_accounts`, `connector_authorizations`,
   `triage_decisions`, `connector_actions`, `user_settings`, `assistant_usage`, `reminders`, `push_subscriptions`,
-  `conversations`, `conversation_messages`, `mcp_access_audit` (la cronologia degli accessi MCP: nessun contenuto, il ruolo dell'API la aggiunge e la legge ma non la modifica).
+  `conversations`, `conversation_messages`, `agents`, `agent_lines` (il roster degli agenti, vedi [agent-roster.md](agent-roster.md)), `mcp_access_audit` (la cronologia degli accessi MCP: nessun contenuto, il ruolo dell'API la aggiunge e la legge ma non la modifica).
   Non personali (dichiarate con il motivo): `push_settings` (la chiave VAPID del server, sigillata) e
   `tao_schema_migrations` (il registro delle migrazioni). L'elenco vive in un solo punto, il **registro dei
   descrittori** `PersonalTableRegistry` (`Tao.Infrastructure/PersonalTableRegistry.cs`): per ogni tabella come si
@@ -118,6 +118,7 @@ Checklist (il numero della migrazione segue l'ultima esistente):
    `user_settings` (un documento per attore). I collegamenti `connectedAccountId` vengono accettati
    solo se puntano ad account dello stesso attore e dello stesso provider.
 3. **Note**: consenso `memory.capture` → cattura → payload sigillato → timeline paginata (keyset).
+   **Roster degli agenti**: consenso `assistant.roster` → `/api/v1/agents` → un agente per carta (chiave sigillata) e una riga scritta dal modello al giorno (sigillata), vedi [agent-roster.md](agent-roster.md); revocare il consenso li cancella tutti.
    **Conversazioni**: consenso `assistant.conversations` → `/api/v1/conversations` → righe di testo sigillate (`conversations`, `conversation_messages`), vedi [conversations.md](conversations.md); revocare il consenso le cancella tutte nella stessa transazione.
 4. **Connettori**: vedi [connectors.md](connectors.md). Lettura live, nessuna copia dei contenuti.
 5. **Oggi**: `GET /api/v1/today` interroga in parallelo ogni account, chiedendo al provider solo le

@@ -24,11 +24,13 @@
 | `push.vapid` | chiave del server (`_system`) | chiave VAPID del server: non è un dato personale |
 | `conversation.title` | id della conversazione | titolo della conversazione |
 | `conversation.message` | id della riga | testo di una riga della chat (provenienza, ruolo e id dell'agente restano in chiaro) |
+| `agent.subject` | id dell'agente | la chiave della carta su cui lavora un agente (seme e tipo restano in chiaro: non sono dati personali) |
+| `agent.line` | id dell'agente | la riga scritta dal modello per un agente |
 
 Le colonne sigillate sono dichiarate nel registro `PersonalTableRegistry` (`memory_entries.sealed_payload`,
 `connector_authorizations.sealed_verifier`, `connector_accounts.sealed_credentials`, `user_settings.sealed_settings`,
 `reminders.sealed_text`, `push_subscriptions.sealed_subscription`, `conversations.sealed_title`,
-`conversation_messages.sealed_text`, `push_settings.sealed_vapid_key`) e gli scopi sono le
+`conversation_messages.sealed_text`, `agents.sealed_subject`, `agent_lines.sealed_text`, `push_settings.sealed_vapid_key`) e gli scopi sono le
 costanti di `SealingPurposes`: un test sullo schema fallisce se una colonna `sealed_*` non è dichiarata.
 
 La cronologia degli accessi MCP (`mcp_access_audit`) non ha colonne sigillate: non contiene alcun contenuto personale, solo il nome dello

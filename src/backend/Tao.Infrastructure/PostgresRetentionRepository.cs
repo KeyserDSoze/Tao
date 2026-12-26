@@ -28,19 +28,31 @@ public sealed class PostgresRetentionRepository(NpgsqlDataSource workerDb)
             ("days", retentionDays));
     }
 
+    /// <summary>
+    /// Agent lines older than <paramref name="lineDays"/> and agents unused for <paramref name="idleDays"/> (their line goes with
+    /// them); returns the rows removed in this batch. Both windows are arguments of the function, not constants of it.
+    /// </summary>
+    public async Task<int> PurgeStaleAgentsBatchAsync(int batchSize, int idleDays, int lineDays, CancellationToken ct)
+    {
+        if (idleDays is < 1 or > 3650) throw new ArgumentOutOfRangeException(nameof(idleDays));
+        if (lineDays is < 1 or > 3650) throw new ArgumentOutOfRangeException(nameof(lineDays));
+        return await PurgeAsync("SELECT public.tao_purge_stale_agents(@batch, @idle, @lineDays)", batchSize, ct,
+            ("idle", idleDays), ("lineDays", lineDays));
+    }
+
     /// <summary>Lines of the MCP access history past their expiry (180 days by default).</summary>
     public async Task<int> PurgeMcpAuditBatchAsync(int batchSize, CancellationToken ct) =>
         await PurgeAsync("SELECT public.tao_purge_expired_mcp_audit(@batch)", batchSize, ct);
 
     private async Task<int> PurgeAsync(string sql, int batchSize, CancellationToken ct,
-        (string Name, object Value)? extra = null)
+        params (string Name, object Value)[] extra)
     {
         if (batchSize is < 1 or > 500)
             throw new ArgumentOutOfRangeException(nameof(batchSize));
 
         await using var command = workerDb.CreateCommand(sql);
         command.Parameters.AddWithValue("batch", batchSize);
-        if (extra is { } parameter) command.Parameters.AddWithValue(parameter.Name, parameter.Value);
+        foreach (var parameter in extra) command.Parameters.AddWithValue(parameter.Name, parameter.Value);
         return (int)(await command.ExecuteScalarAsync(ct)
             ?? throw new InvalidOperationException("Retention purge returned no result."));
     }

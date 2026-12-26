@@ -54,7 +54,7 @@ public static class AgentEndpoints
         Results.BadRequest(new { error = TryTimeZone(timeZone, out _) ? "invalid_language" : "invalid_time_zone" });
 
     // Same rule as the daily briefing's; to be shared once the connector endpoints settle.
-    private static bool TryTimeZone(string? id, out TimeZoneInfo zone)
+    internal static bool TryTimeZone(string? id, out TimeZoneInfo zone)
     {
         zone = TimeZoneInfo.Utc;
         if (string.IsNullOrEmpty(id)) return true;

@@ -15,6 +15,8 @@ public sealed record ConsentGrant
     public const string AssistantAgents = "assistant.agents";
     /// <summary>Keeping the text lines of the chat on the server, sealed (nothing is sent to the model for it).</summary>
     public const string AssistantConversations = "assistant.conversations";
+    /// <summary>Keeping agents that stay with the user (one per card of the day, sealed) and letting the model write their line from the title and times of the card.</summary>
+    public const string AssistantRoster = "assistant.roster";
     /// <summary>The browser's speech services (dictation, online voice), which may send audio or text to the browser vendor.</summary>
     public const string BrowserSpeech = "speech.browser";
     /// <summary>Letting another AI (an MCP client) read the user's day through Tao's MCP server.</summary>
@@ -65,7 +67,7 @@ public sealed record ConsentGrant
         if (!Regex.IsMatch(source, "^[a-z][a-z0-9._:-]{0,119}$",
                 RegexOptions.CultureInvariant) || source.Contains("..", StringComparison.Ordinal))
             throw new ArgumentException("Invalid source identifier.", nameof(source));
-        if (purpose is not (MemoryCapture or AssistantBriefing or AssistantAgents or AssistantConversations or BrowserSpeech or McpAccess or PushNotifications))
+        if (purpose is not (MemoryCapture or AssistantBriefing or AssistantAgents or AssistantConversations or AssistantRoster or BrowserSpeech or McpAccess or PushNotifications))
             throw new ArgumentException("Purpose is not supported by this release.", nameof(purpose));
         if (!Regex.IsMatch(policyVersion, "^[a-z0-9][a-z0-9._-]{0,63}$",
                 RegexOptions.CultureInvariant))

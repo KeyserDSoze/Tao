@@ -18,6 +18,7 @@ Principi: consenso per scopo, minimizzazione, conservazione limitata, accesso e 
 | Promemoria (`reminders`) | creazione esplicita da parte dell'utente | i promemoria una tantum già eseguiti 30 giorni dopo la creazione; gli altri fino a cancellazione | testo sigillato, FORCE RLS |
 | Cronologia degli accessi MCP (`mcp_access_audit`) | server MCP: una riga per ogni chiamata a uno strumento (anche rifiutata), così l'utente vede quale AI ha letto la sua giornata | 180 giorni (da 30 a 1095 con `Mcp:AuditRetentionDays`) | strumento, client, numero di elementi, esito e ora; nessun contenuto; FORCE RLS; l'API la aggiunge e la legge ma non la modifica |
 | Dispositivi per le notifiche (`push_subscriptions`) | consenso `notifications.push` e iscrizione dal browser | 5 invii falliti o 120 giorni senza un invio riuscito | endpoint e chiavi sigillati, FORCE RLS |
+| Agenti (`agents`, `agent_lines`) | consenso dedicato `assistant.roster`; un seme per il volto, il tipo e la chiave della carta (sigillata) e una riga al giorno scritta dal modello su titolo e orari della carta, mai su testo o controparte | la riga 30 giorni dopo la scrittura, un agente non usato 90; revocare il consenso, congedare o cancellare li elimina subito | chiave e riga sigillate, FORCE RLS; nessun contenuto di carta salvato |
 | Conversazioni (`conversations`, `conversation_messages`) | consenso dedicato `assistant.conversations`; solo le righe di testo della chat, mai il contenuto dei widget né delle carte | 90 giorni dopo l'ultima riga; revocare il consenso, o cancellare, le elimina subito | titolo e testo sigillati, FORCE RLS; non vanno al modello né a un profilo |
 
 Contenuti di calendario, email e attività **non vengono salvati**: sono letti al momento. La chat si salva solo
@@ -31,7 +32,7 @@ Le deleghe limitano ciò che Tao chiede ai provider: le categorie non delegate n
 `GET /api/v1/privacy/export` (pulsante "Esporta i miei dati") produce un JSON con note (decifrate),
 consensi, impostazioni (decifrate), account collegati (identità e scope, **mai i token**),
 autorizzazioni in corso (solo provider e scadenza), decisioni e audit, uso dell'assistente, promemoria (testo
-decifrato), conversazioni (titoli e righe decifrati, nelle due liste `conversations` e `conversationMessages`),
+decifrato), conversazioni (titoli e righe decifrati, nelle due liste `conversations` e `conversationMessages`), agenti (chiave della carta e riga decifrate, nelle liste `agents` e `agentLines`; la ricevuta ha il contatore `deletedAgents`),
 dispositivi per le notifiche (solo il servizio push e le date, **mai l'indirizzo né le chiavi**) e la cronologia degli
 accessi MCP (strumento, client, numero di elementi, esito, ora e scadenza di ogni chiamata).
 Lo stream non viene messo in cache (`no-store`). Ogni tabella personale dichiara nel registro
@@ -46,6 +47,7 @@ le conversazioni).
 
 Revocare il consenso `assistant.conversations` cancella tutte le conversazioni dell'utente nella stessa transazione
 della revoca; rinnovarlo non cancella nulla. Cancellare una conversazione, o tutte, non richiede alcun consenso.
+Anche la revoca di `assistant.roster` cancella tutti gli agenti e le loro righe nella stessa transazione, e congedare un agente non richiede alcun consenso.
 
 Non inclusi: backup dell'operatore, log dell'host, dati presso Microsoft/Google (la posta resta
 nella tua casella) e consensi dati alle app presso i provider (per Microsoft rimuovili da

@@ -196,6 +196,7 @@ builder.Services.AddScoped<IPersonalDataService, PostgresPersonalDataService>();
 builder.Services.AddTaoConnectors(builder.Configuration, builder.Environment);
 builder.Services.AddTaoAgents();
 builder.Services.AddTaoConversations();
+builder.Services.AddTaoRoster();
 builder.Services.AddTaoMcp(builder.Configuration);
 builder.Services.AddTaoPush(builder.Configuration);
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(
@@ -453,7 +454,7 @@ privacy.MapPost("/erase", async (EraseMyDataCommand input,
     {
         result.DeletedMemories, result.DeletedConsents, result.CompletedAt,
         DeletedConnectorAccounts = result.DeletedConnectorAccounts + disconnected, result.DeletedWorkState,
-        result.DeletedConversations,
+        result.DeletedConversations, result.DeletedAgents,
         scope = "tao-postgresql-primary",
         backupAndExternalPropagation = "not_included"
     });
@@ -461,6 +462,7 @@ privacy.MapPost("/erase", async (EraseMyDataCommand input,
 app.MapTaoConnectors();
 app.MapTaoAgents();
 app.MapTaoConversations();
+app.MapTaoRoster();
 app.MapTaoIntegrations();
 app.MapTaoMcp(builder.Configuration);
 app.MapTaoPush();
