@@ -7,7 +7,8 @@ import { it as italian } from '../src/i18n/messages/it';
 // makes, the lines it asks for, the label, dismissing, revoking); the server side of `/agents` is proved by the integration
 // tests on real PostgreSQL.
 test.skip(process.env.TAO_REAL_OIDC_E2E !== '1', 'Run via the real OIDC CI job.');
-const user = process.env.TAO_E2E_USER2 ?? '';
+// Its own account: the files of the suite run in parallel, and the consent history of the others is asserted to hold one purpose.
+const user = process.env.TAO_E2E_USER4 ?? '';
 const password = process.env.TAO_E2E_PASSWORD ?? '';
 
 const account = '0000000000000000000000000000a001';

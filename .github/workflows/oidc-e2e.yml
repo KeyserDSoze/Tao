@@ -50,6 +50,7 @@ jobs:
             echo "TAO_E2E_USER1=tao-ci-one"
             echo "TAO_E2E_USER2=tao-ci-two"
             echo "TAO_E2E_USER3=tao-ci-three"
+            echo "TAO_E2E_USER4=tao-ci-four"
           } >> "$GITHUB_ENV"
           ring_key="$(openssl rand -base64 32)"
           jq -nc --arg secret "$ring_key" \
@@ -109,8 +110,9 @@ jobs:
           echo "::add-mask::$admin_token"
 
           # Each actor signs in via genuine PKCE/JWT. The third disposable
-          # subject isolates late paging E2E from prior actors' real 429 quota.
-          for username in "$TAO_E2E_USER1" "$TAO_E2E_USER2" "$TAO_E2E_USER3"; do
+          # subject isolates late paging E2E from prior actors' real 429 quota. The fourth belongs to the
+          # roster spec, which runs in parallel with the others and must not write into their consent history.
+          for username in "$TAO_E2E_USER1" "$TAO_E2E_USER2" "$TAO_E2E_USER3" "$TAO_E2E_USER4"; do
             body="$(jq -nc --arg username "$username" --arg password "$TAO_E2E_PASSWORD" \
               '{username: $username, firstName: "Tao", lastName: "Synthetic", email: ($username + "@example.test"), emailVerified: true, requiredActions: [], enabled: true, credentials: [{type:"password", value:$password, temporary:false}]}')"
             curl -fsS -X POST http://localhost:8081/admin/realms/tao/users \
