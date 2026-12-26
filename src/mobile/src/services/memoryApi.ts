@@ -8,6 +8,10 @@ import {
   parseConversationDetail, parseConversationPage, parseConversationSummary, parseStoredMessage,
   type ConversationDetailDto, type ConversationPageDto, type ConversationSummaryDto, type NewMessageDto, type StoredMessageDto
 } from './conversations';
+import {
+  ROSTER_AGENT_ID, ROSTER_POLICY, ROSTER_PURPOSE, ROSTER_SOURCE, parseRosterAgent, parseRosterList, parseRosterLine,
+  type NewRosterAgent, type RosterAgentDto, type RosterLineReplyDto, type RosterListDto, type RosterRequest
+} from './agentRoster';
 import { t } from '../i18n';
 
 export { CONVERSATIONS_PURPOSE, CONVERSATIONS_SOURCE };
@@ -437,8 +441,8 @@ export class MemoryApi {
     }, signal);
   }
 
-  /** A reply of the conversations through its strict reader: one that does not have the shape of the contract is refused. */
-  private async conversationReply<T>(call: Promise<unknown>, read: (raw: unknown) => T | null): Promise<T> {
+  /** A reply of the server through its strict reader: one that does not have the shape of the contract is refused. */
+  private async strictReply<T>(call: Promise<unknown>, read: (raw: unknown) => T | null): Promise<T> {
     let raw: unknown;
     try { raw = await call; }
     catch (error) {
@@ -463,26 +467,26 @@ export class MemoryApi {
   }
 
   listConversations(limit?: number, before?: string, signal?: AbortSignal): Promise<ConversationPageDto> {
-    return this.conversationReply(
+    return this.strictReply(
       this.request('GET', '/api/v1/conversations' + this.pageQuery(limit, before), undefined, signal), parseConversationPage);
   }
   createConversation(title?: string, signal?: AbortSignal): Promise<ConversationSummaryDto> {
-    return this.conversationReply(
+    return this.strictReply(
       this.request('POST', '/api/v1/conversations', title === undefined ? {} : { title }, signal), parseConversationSummary);
   }
   getConversation(id: string, limit?: number, before?: string, signal?: AbortSignal): Promise<ConversationDetailDto> {
-    return this.conversationReply(
+    return this.strictReply(
       this.request('GET', this.conversationPath(id) + this.pageQuery(limit, before), undefined, signal), parseConversationDetail);
   }
   renameConversation(id: string, title: string, signal?: AbortSignal): Promise<ConversationSummaryDto> {
-    return this.conversationReply(this.request('PATCH', this.conversationPath(id), { title }, signal), parseConversationSummary);
+    return this.strictReply(this.request('PATCH', this.conversationPath(id), { title }, signal), parseConversationSummary);
   }
   appendMessage(id: string, message: NewMessageDto, signal?: AbortSignal): Promise<StoredMessageDto> {
     const body: NewMessageDto = {
       role: message.role, provenance: message.provenance, ...(message.agentId === undefined ? {} : { agentId: message.agentId }),
       text: message.text
     };
-    return this.conversationReply(this.request('POST', this.conversationPath(id, '/messages'), body, signal), parseStoredMessage);
+    return this.strictReply(this.request('POST', this.conversationPath(id, '/messages'), body, signal), parseStoredMessage);
   }
   /** Idempotent: a conversation that is not there answers 204 too. One can delete without the consent. */
   deleteConversation(id: string, signal?: AbortSignal): Promise<void> {
@@ -490,6 +494,46 @@ export class MemoryApi {
   }
   deleteAllConversations(signal?: AbortSignal): Promise<void> {
     return this.request('DELETE', '/api/v1/conversations', undefined, signal);
+  }
+  /** The roster of agents has its own consent: neither the Room nor the conversations stand for it, and it implies no other. */
+  grantRoster(signal?: AbortSignal): Promise<ConsentDto> {
+    return this.request('POST', '/api/v1/consents', {
+      source: ROSTER_SOURCE,
+      purpose: ROSTER_PURPOSE,
+      policyVersion: ROSTER_POLICY,
+      // The longest the server allows is 90 days; a day less keeps a fast client clock from being refused.
+      expiresAt: new Date(Date.now() + 89 * 24 * 3600 * 1000).toISOString(),
+      accepted: true
+    }, signal);
+  }
+
+  private agentPath(id: string, suffix = ''): string {
+    if (!ROSTER_AGENT_ID.test(id)) throw new Error(t('error.invalidId'));
+    return '/api/v1/agents/' + encodeURIComponent(id) + suffix;
+  }
+
+  /** The agents of the user, from the oldest to the newest. Needs the consent of the roster. */
+  listAgents(signal?: AbortSignal): Promise<RosterListDto> {
+    return this.strictReply(this.request('GET', '/api/v1/agents', undefined, signal), parseRosterList);
+  }
+  /** An agent on one card: the key and the seed go in the body, never in the address; the card itself is read by the server. */
+  createAgent(agent: NewRosterAgent, signal?: AbortSignal): Promise<RosterAgentDto> {
+    return this.strictReply(this.request('POST', '/api/v1/agents', {
+      key: agent.key, seed: agent.seed, from: agent.from.toISOString(), to: agent.to.toISOString()
+    }, signal), parseRosterAgent);
+  }
+  /** Asks for the line of an agent. The model writes it on the server from the title and the times of the card, once a day. */
+  writeLine(id: string, request: RosterRequest, signal?: AbortSignal): Promise<RosterLineReplyDto> {
+    return this.strictReply(this.request('POST', this.agentPath(id, '/line'), {
+      from: request.from.toISOString(), to: request.to.toISOString(), timeZone: request.timeZone, language: request.language
+    }, signal), parseRosterLine);
+  }
+  /** Idempotent: an agent that is not there answers 204 too. One can dismiss without the consent. */
+  dismissAgent(id: string, signal?: AbortSignal): Promise<void> {
+    return this.request('DELETE', this.agentPath(id), undefined, signal);
+  }
+  dismissAll(signal?: AbortSignal): Promise<void> {
+    return this.request('DELETE', '/api/v1/agents', undefined, signal);
   }
   grantBrowserSpeech(): Promise<ConsentDto> {
     return this.request('POST', '/api/v1/consents', {
