@@ -166,7 +166,7 @@ jobs:
         working-directory: src/mobile
         env:
           TAO_REAL_OIDC_E2E: '1'
-        run: npx playwright test e2e/auth-sync.spec.ts --reporter=line --retries=0
+        run: npx playwright test e2e/auth-sync.spec.ts e2e/roster-signed-in.spec.ts --reporter=line --retries=0
 
       - name: Capture safe diagnostics on failure
         if: failure()
