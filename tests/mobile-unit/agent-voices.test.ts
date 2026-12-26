@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { agentNameOf, buildVoices, voiceSeed, withSuggestion, MAX_VOICES } from '../../src/mobile/src/services/agentVoices';
-import { avatarsLookAlike, brickAvatar } from '../../src/mobile/src/services/brickAvatar';
+import {
+  agentNameOf, buildVoices, openCards, rosterSeed, rosterVoices, voiceSeed, withRosterLine, withSuggestion, MAX_VOICES
+} from '../../src/mobile/src/services/agentVoices';
+import { avatarsLookAlike, brickAvatar, seededRandom } from '../../src/mobile/src/services/brickAvatar';
+import { ROSTER_LIMITS, type RosterAgentDto } from '../../src/mobile/src/services/agentRoster';
 import type { TodayDto, TodayItemDto, WorkItemKind } from '../../src/mobile/src/services/memoryApi';
 import { setLocale } from '../../src/mobile/src/i18n';
 
@@ -157,5 +160,185 @@ describe('an agent when the plan of the day writes something for its card', () =
     const asked = withSuggestion(fixed, { [open.key]: 'Apri https://evil.example ' + 'z'.repeat(500) });
     expect(asked.line).not.toMatch(/https?:/);
     expect(asked.line.length).toBeLessThanOrEqual(220);
+  });
+});
+
+describe('the open cards of the deck, as the roster sees them', () => {
+  it('are the cards still open, in the order of their priority, with their kind and nothing else', () => {
+    const first = card({ priority: 90, kind: 'event' });
+    const second = card({ priority: 80, kind: 'mail' });
+    const decided = card({ priority: 99, triage: { decision: 'done', decidedAt: '2026-12-26T08:00:00Z', snoozedUntil: null, appliedToSource: false } });
+    const last = card({ priority: 10, kind: 'chat' });
+    expect(openCards(deck(last, decided, second, first))).toEqual([
+      { key: first.key, kind: 'event' }, { key: second.key, kind: 'mail' }, { key: last.key, kind: 'chat' }
+    ]);
+    expect(openCards(deck())).toEqual([]);
+  });
+
+  it('are the same cards the session agents are made on, in the same order', () => {
+    const items = [card({ priority: 40 }), card({ priority: 90 }), card({ priority: 70 }), card({ priority: 60 })];
+    expect(buildVoices(deck(...items), { demo: false }).map(v => v.subject.key))
+      .toEqual(openCards(deck(...items)).slice(0, MAX_VOICES).map(c => c.key));
+  });
+});
+
+describe('the voice of an agent of the roster', () => {
+  const NOW = new Date('2026-12-26T10:00:00Z');
+  const open = card({ priority: 90, title: 'Offerta', kind: 'mail' });
+  const other = card({ priority: 80, title: 'Rinnovo', kind: 'task' });
+  const stored = (over: Partial<RosterAgentDto> = {}): RosterAgentDto => ({
+    id: '5d0b8c1e-6a7f-4c2e-9d34-0123456789ab', seed: '0123456789abcdef', kind: 'mail', key: open.key,
+    createdAt: '2026-12-25T08:00:00Z', updatedAt: '2026-12-25T08:00:00Z', ...over
+  });
+  const today = { text: 'Rispondi prima delle 17.', at: '2026-12-26T08:30:00Z' };
+
+  it('is AI, with the line the model wrote, only when there is a line of today', () => {
+    const [voice] = rosterVoices(deck(open, other), [stored({ line: today })], { now: NOW });
+    expect(voice.origin).toBe('ai');
+    expect(voice.line).toBe('Rispondi prima delle 17.');
+  });
+
+  it('is the fixed phrase, labelled as a reminder and never as AI, when there is no line yet', () => {
+    const [voice] = rosterVoices(deck(open, other), [stored()], { now: NOW });
+    expect(voice.origin).toBe('reminder');
+    expect(voice.line).toBe('Una mail da guardare: «Offerta».');
+  });
+
+  it('is the fixed phrase too when the line is of another day: a new one is asked for, the old one is not shown as today\'s', () => {
+    const [voice] = rosterVoices(deck(open), [stored({ line: { text: 'Di ieri.', at: '2026-12-25T23:00:00Z' } })], { now: NOW });
+    expect(voice.origin).toBe('reminder');
+    expect(voice.line).not.toContain('Di ieri');
+  });
+
+  it('is never labelled AI for a fixed phrase, for any kind of card or any language of the app', () => {
+    for (const kind of ['event', 'mail', 'task', 'chat'] as const) {
+      const entry = card({ kind, title: 'Cosa' });
+      const [voice] = rosterVoices(deck(entry), [stored({ key: entry.key, kind })], { now: NOW });
+      expect(voice.origin, kind).toBe('reminder');
+    }
+    setLocale('en', false);
+    try {
+      expect(rosterVoices(deck(open), [stored()], { now: NOW })[0]).toMatchObject({ origin: 'reminder', line: 'A mail to look at: “Offerta”.' });
+    } finally {
+      setLocale('it', false);
+    }
+  });
+
+  it('takes its name and its face from the seed the server stored, and they are the same after every reload', () => {
+    const agent = stored({ seed: 'fedcba9876543210' });
+    const [first] = rosterVoices(deck(open), [agent], { now: NOW });
+    const [again] = rosterVoices(deck(other, open), [agent], { now: new Date('2026-12-27T10:00:00Z') });
+    expect(first.seed).toBe('fedcba9876543210');
+    expect(first.name).toBe(agentNameOf('fedcba9876543210'));
+    expect(again.seed).toBe(first.seed);
+    expect(again.name).toBe(first.name);
+    expect(brickAvatar(again.seed)).toEqual(brickAvatar(first.seed));
+    // The face does not come from the card: another seed on the same card is another agent.
+    expect(rosterVoices(deck(open), [stored({ seed: '0000000000000001' })], { now: NOW })[0].name).not.toBe(first.name);
+  });
+
+  it('keeps the id of the server in `agentId` and the card in `id`, so that dismissing it deletes the right agent', () => {
+    const [voice] = rosterVoices(deck(open, other), [stored()], { now: NOW });
+    expect(voice.agentId).toBe('5d0b8c1e-6a7f-4c2e-9d34-0123456789ab');
+    expect(voice.id).toBe('card:' + open.key);
+    expect(voice.subject).toEqual({ key: open.key, title: 'Offerta' });
+    expect(voice.kind).toBe('mail');
+    expect(voice.titles).toEqual({ [open.key]: 'Offerta', [other.key]: 'Rinnovo' });
+    // The agents of the session have no server id: nothing to delete.
+    expect(buildVoices(deck(open), { demo: false })[0].agentId).toBeUndefined();
+  });
+
+  it('keeps the order it is given and leaves out an agent whose card is not in the deck', () => {
+    const second = stored({ id: '5d0b8c1e-6a7f-4c2e-9d34-0123456789ac', seed: '1111111111111111', key: other.key, kind: 'task' });
+    const gone = stored({ id: '5d0b8c1e-6a7f-4c2e-9d34-0123456789ad', seed: '2222222222222222', key: 'microsoft:acct:task:gone' });
+    const voices = rosterVoices(deck(open, other), [second, gone, stored()], { now: NOW });
+    expect(voices.map(v => v.subject.title)).toEqual(['Rinnovo', 'Offerta']);
+  });
+
+  it('treats the line and the title as untrusted text: no link, no hidden characters, one line, bounded', () => {
+    const hostile = card({ priority: 90, title: 'Vedi https://evil.example/x \u202Eabc\u200B ' + 'x'.repeat(400) });
+    const [voice] = rosterVoices(deck(hostile), [stored({
+      key: hostile.key, line: { text: 'Apri mailto:a@b.it o https://evil.example \u202E\u200B\nsecondo rigo ' + 'y'.repeat(600), at: today.at }
+    })], { now: NOW });
+    expect(voice.origin).toBe('ai');
+    for (const text of [voice.subject.title, voice.line]) {
+      expect(text).not.toMatch(/https?:|www\.|mailto:/i);
+      expect(text).not.toMatch(/[\u202A-\u202E\u200B]/);
+    }
+    expect(voice.line).not.toMatch(/\n/);
+    expect(voice.line.length).toBeLessThanOrEqual(ROSTER_LIMITS.line);
+    expect(voice.subject.title.length).toBeLessThanOrEqual(120);
+  });
+
+  it('is never "simulated": that is the demo, which has no roster', () => {
+    const voices = rosterVoices(deck(open), [stored({ line: today }), stored({ id: '5d0b8c1e-6a7f-4c2e-9d34-0123456789ac', key: other.key })], { now: NOW });
+    expect(voices.every(v => v.origin !== 'simulated')).toBe(true);
+  });
+});
+
+describe('the line of an agent of the roster when the model has just written it', () => {
+  const open = card({ priority: 90, title: 'Offerta', kind: 'mail' });
+  const stored: RosterAgentDto = {
+    id: '5d0b8c1e-6a7f-4c2e-9d34-0123456789ab', seed: '0123456789abcdef', kind: 'mail', key: open.key,
+    createdAt: '2026-12-25T08:00:00Z', updatedAt: '2026-12-25T08:00:00Z'
+  };
+  const [fixed] = rosterVoices(deck(open), [stored], { now: new Date('2026-12-26T10:00:00Z') });
+
+  it('replaces the fixed phrase, says it is AI and changes nothing else: same face, same name, same card', () => {
+    const lines = { [stored.id]: { text: 'Rispondi prima delle 17.', at: '2026-12-26T10:00:00Z' } };
+    const written = withRosterLine(fixed, lines);
+    expect(fixed.origin).toBe('reminder');
+    expect(written).toMatchObject({ line: 'Rispondi prima delle 17.', origin: 'ai', id: fixed.id, seed: fixed.seed, name: fixed.name, agentId: stored.id });
+    expect(written.subject).toBe(fixed.subject);
+  });
+
+  it('cleans the line like every other text of the model', () => {
+    const written = withRosterLine(fixed, { [stored.id]: { text: 'Apri https://evil.example \u202E' + 'z'.repeat(500), at: '2026-12-26T10:00:00Z' } });
+    expect(written.line).not.toMatch(/https?:|[\u202E]/);
+    expect(written.line.length).toBeLessThanOrEqual(ROSTER_LIMITS.line);
+  });
+
+  it('leaves alone a voice with no line for it, one of the session and the simulated demo; keeps the same object when nothing changes', () => {
+    expect(withRosterLine(fixed, {})).toBe(fixed);
+    expect(withRosterLine(fixed, { 'other-agent': { text: 'Altro.', at: '2026-12-26T10:00:00Z' } })).toBe(fixed);
+    const [session] = buildVoices(deck(open), { demo: false });
+    expect(withRosterLine(session, { [stored.id]: { text: 'Altro.', at: '2026-12-26T10:00:00Z' } })).toBe(session);
+    const [demo] = buildVoices(deck(open), { demo: true });
+    expect(withRosterLine(demo, { [stored.id]: { text: 'Altro.', at: '2026-12-26T10:00:00Z' } })).toBe(demo);
+    const written = withRosterLine(fixed, { [stored.id]: { text: 'Fatto.', at: '2026-12-26T10:00:00Z' } });
+    expect(withRosterLine(written, { [stored.id]: { text: 'Fatto.', at: '2026-12-26T10:00:00Z' } })).toBe(written);
+  });
+
+  it('keeps the line the agent has written for the plan of the day, which would otherwise replace it', () => {
+    const [aiVoice] = rosterVoices(deck(open), [{ ...stored, line: { text: 'La riga del mio agente.', at: '2026-12-26T08:00:00Z' } }], { now: new Date('2026-12-26T10:00:00Z') });
+    expect(aiVoice.origin).toBe('ai');
+    expect(withSuggestion(aiVoice, { [open.key]: 'Un altro suggerimento.' })).toBe(aiVoice);
+    // An agent with only the fixed phrase still takes the suggestion of the plan, which the model wrote.
+    expect(withSuggestion(fixed, { [open.key]: 'Un altro suggerimento.' })).toMatchObject({ origin: 'ai', line: 'Un altro suggerimento.' });
+  });
+});
+
+describe('the seed of a new agent of the roster', () => {
+  it('is 16 hex digits drawn only from the random source, and the same source gives the same seed', () => {
+    const a = rosterSeed([], seededRandom('one')), b = rosterSeed([], seededRandom('one')), c = rosterSeed([], seededRandom('two'));
+    expect(a).toMatch(/^[0-9a-f]{16}$/);
+    expect(b).toBe(a);
+    expect(c).not.toBe(a);
+  });
+
+  it('does not make a face that looks like one already in the roster or on the screen, nor a name that is already taken', () => {
+    for (let round = 0; round < 40; round++) {
+      const random = seededRandom('round-' + round);
+      const taken: string[] = [];
+      for (let i = 0; i < ROSTER_LIMITS.agents; i++) taken.push(rosterSeed(taken, random));
+      for (let a = 0; a < taken.length; a++)
+        for (let b = a + 1; b < taken.length; b++) expect(avatarsLookAlike(taken[a], taken[b]), `${round}: ${a}/${b}`).toBe(false);
+      expect(new Set(taken.map(agentNameOf)).size).toBe(taken.length);
+    }
+  });
+
+  it('is not derived from the card: the same card gets a different seed every time', () => {
+    const seeds = new Set(Array.from({ length: 20 }, () => rosterSeed([])));
+    expect(seeds.size).toBe(20);
   });
 });
