@@ -15,8 +15,8 @@ const CSS = `
 @keyframes tao-smoke-e{0%{opacity:0;filter:blur(20px);transform:translate(-22px,20px) scale(1.6) rotate(-10deg)}50%{opacity:.8;filter:blur(6px)}100%{opacity:1;filter:blur(0);transform:none}}
 @keyframes tao-puff{0%{opacity:0;transform:translateY(24px) scale(.4)}30%{opacity:.7}100%{opacity:0;transform:translateY(-46px) scale(2.3)}}
 @keyframes tao-dissolve{0%{opacity:0;filter:blur(16px);transform:translateY(14px) scale(.9)}100%{opacity:1;filter:blur(0);transform:none}}
-@keyframes tao-pulse-dark{0%{box-shadow:0 0 0 0 rgba(143,227,207,.6)}70%,100%{box-shadow:0 0 0 22px rgba(143,227,207,0)}}
-@keyframes tao-pulse-light{0%{box-shadow:0 0 0 0 rgba(31,122,103,.5)}70%,100%{box-shadow:0 0 0 22px rgba(31,122,103,0)}}
+@keyframes tao-pulse-dark{0%{box-shadow:0 0 0 0 rgba(77,240,210,.38)}70%,100%{box-shadow:0 0 0 12px rgba(77,240,210,0)}}
+@keyframes tao-pulse-light{0%{box-shadow:0 0 0 0 rgba(10,127,109,.34)}70%,100%{box-shadow:0 0 0 12px rgba(10,127,109,0)}}
 :root [data-tao^="smoke-"]{display:inline-block;animation-duration:1300ms;animation-timing-function:cubic-bezier(.2,.7,.2,1);animation-fill-mode:both}
 :root [data-tao="smoke-a"]{animation-name:tao-smoke-a}
 :root [data-tao="smoke-b"]{animation-name:tao-smoke-b}
