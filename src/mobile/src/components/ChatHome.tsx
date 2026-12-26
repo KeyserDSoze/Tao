@@ -39,7 +39,11 @@ import { GoogleMark, MicrosoftMark } from './BrandMarks';
 import { LanguagePicker } from './LanguagePicker';
 import { Emerge, SmokeText } from './Emerge';
 import { smokeMs, smokeUnits } from './effects';
-import { serif, web, type Theme } from './theme';
+import { display, mono, web, type Theme } from './theme';
+import { AgentRail } from './AgentRail';
+import { AgentVoiceCard } from './AgentVoiceCard';
+import { buildVoices, withSuggestion, type AgentVoice } from '../services/agentVoices';
+import { deckWindow } from '../services/todayDeck';
 
 export type ChatMode = 'demo' | 'checking' | 'signed-out' | 'signed-in' | 'invalid';
 /**
@@ -118,6 +122,8 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   const [consent, setConsent] = useState<ConversationsConsent>('pending');
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteAnswer, setInviteAnswer] = useState<InviteAnswer>(null);
+  // The agents the user sent away in this session: they are not brought back by the deck.
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   const syncRef = useRef<ConversationSync | null>(null);
   const recorderRef = useRef<ConversationRecorder | null>(null);
   const inviteShown = useRef(false);
@@ -185,6 +191,40 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     if (id !== null) scrollTarget.current = id;
   }
 
+  /**
+   * One agent on each of the most important open cards, once the chat is ready (signed in and booted, or the demo entered).
+   * Only the deck is read: no model is called here. A deck that cannot be read means no agents, and nothing is said.
+   */
+  function loadVoices(mine: ConversationSession, source: TodaySource, simulated: boolean) {
+    const now = new Date();
+    const range = deckWindow(now);
+    void source.today(range.from, range.to).then(deck => {
+      if (!mine.alive()) return;
+      const found = buildVoices(deck, { demo: simulated, now });
+      if (found.length === 0) return;
+      sayIn(mine, tr('agents.intro'), 'tao', false, true);
+      if (simulated) sayIn(mine, tr('agents.simulatedNote'), 'tao', false, true);
+      for (const voice of found)
+        mine.widget({ from: 'tao', widget: 'agent', voice, provenance: voice.origin === 'ai' ? 'ai' : 'script' });
+    }).catch(() => undefined);
+  }
+
+  /** "Work on it": the room of agents on the card of that agent (it has its own cost preview and its own call). */
+  function work(voice: AgentVoice) {
+    showRoom({ key: voice.subject.key, title: voice.subject.title, titles: voice.titles });
+  }
+
+  function dismiss(voice: AgentVoice) {
+    setDismissed(set => new Set(set).add(voice.id));
+  }
+
+  function focusAgent(voice: AgentVoice) {
+    const id = messages.find(m => isWidget(m) && m.widget === 'agent' && m.voice.id === voice.id)?.id;
+    if (id === undefined) return;
+    scrollTarget.current = id;
+    follow();
+  }
+
   useEffect(() => {
     // A new session. The cleanup below ended the previous one: its epoch is dead, so nothing it still has in
     // flight (an answer, a failure, a late line) can reach this chat.
@@ -200,6 +240,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     setConsent('pending');
     setInviteOpen(false);
     inviteShown.current = false;
+    setDismissed(new Set());
     typingUntil.current = 0;
     widgetTops.current.clear();
     if (mode !== 'signed-in') onRoutes(defaultRoutes);
@@ -232,7 +273,11 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
         // What the app says at every opening is shown, never saved: it is said again the next time.
         say: (text, hero) => sayIn(mine, text, 'tao', hero ?? false, true),
         fail: text => sayIn(mine, text, 'tao', false, true)
-      }).finally(() => { if (mine.alive()) setBooting(false); });
+      }).finally(() => {
+        if (!mine.alive()) return;
+        setBooting(false);
+        loadVoices(mine, api, false);
+      });
     }
     return () => {
       recorderRef.current?.stop();
@@ -576,6 +621,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     say(tr('chat.demoSignedIn'));
     say(greeting(null, null, new Date()), 'tao', true);
     say(tr('chat.demoTry'));
+    if (demo) loadVoices(chat.current, demo, true);
   }
 
   async function toggleVoice() {
@@ -690,6 +736,10 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     if (top !== undefined) scroller.current?.scrollTo({ y: Math.max(0, top - 12), animated: !still });
   }
 
+  // The agents still on the screen, with the line the briefing may have written for their card since.
+  const railVoices = messages.flatMap(m =>
+    isWidget(m) && m.widget === 'agent' && !dismissed.has(m.voice.id) ? [withSuggestion(m.voice, preActions)] : []);
+
   const step = setup ? currentStep(setup) : null;
   const welcome = mode === 'signed-out' || mode === 'checking' || mode === 'invalid' || (mode === 'demo' && !demoIn);
   const lastId = messages.length > 0 ? messages[messages.length - 1].id : -1;
@@ -724,26 +774,26 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     // Read back from a saved conversation: at once, without animation, and not announced as if Tao had just said it.
     if (m.restored) return m.from === 'user' ? (
       <View key={m.id} testID="chat-user" style={[styles.userRow]}>
-        <View style={[styles.userBubble, { backgroundColor: t.user }, web({ backgroundImage: t.userGradient })]}>
-          <Text {...ownDirection} style={[styles.userText, { color: t.accentText }]}>{m.text}</Text>
+        <View style={[styles.userBubble, { backgroundColor: t.user, borderColor: t.line }, web({ backgroundImage: t.userGradient })]}>
+          <Text {...ownDirection} style={[styles.userText, { color: t.text }]}>{m.text}</Text>
         </View>
       </View>
     ) : (
       <View key={m.id} testID="chat-tao" style={styles.taoLine}>
-        <Text {...ownDirection} style={[styles.line, { color: t.text, fontFamily: serif }]}>{m.text}</Text>
+        <Text {...ownDirection} style={[styles.line, { color: t.text, fontFamily: display }]}>{m.text}</Text>
       </View>
     );
     if (m.from === 'user') return (
       <Appear key={m.id} still={still} delay={0} style={styles.userRow}>
-        <View testID="chat-user" style={[styles.userBubble, { backgroundColor: t.user }, web({ backgroundImage: t.userGradient })]}>
-          <Text {...ownDirection} style={[styles.userText, { color: t.accentText }]}>{m.text}</Text>
+        <View testID="chat-user" style={[styles.userBubble, { backgroundColor: t.user, borderColor: t.line }, web({ backgroundImage: t.userGradient })]}>
+          <Text {...ownDirection} style={[styles.userText, { color: t.text }]}>{m.text}</Text>
         </View>
       </Appear>
     );
     const size = m.hero ? (centered ? (compact ? styles.heroCompact : styles.hero) : styles.greeting)
       : centered ? styles.lead : styles.line;
     const textStyle = [size, {
-      color: centered && !m.hero ? t.subtle : t.text, fontFamily: serif, textAlign: centered ? 'center' as const : 'left' as const
+      color: centered && !m.hero ? t.subtle : t.text, fontFamily: display, textAlign: centered ? 'center' as const : 'left' as const
     }];
     if (m.hero && Platform.OS === 'web') return (
       <View key={m.id} testID="chat-tao" accessibilityLiveRegion="polite"
@@ -790,12 +840,13 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   return (
     <View testID="chat-home" style={styles.fill}>
       <View style={styles.stage}>
-        {avatar(compact ? 58 : 76)}
+        {avatar(compact ? 46 : 58)}
         <Text testID="tao-status" numberOfLines={1} style={[styles.status, { color: t.subtle }]}>{status}</Text>
+        <AgentRail voices={railVoices} p={t} still={still} onPick={focusAgent} />
       </View>
       <ScrollView ref={scroller} style={styles.fill} onContentSizeChange={follow}
         contentContainerStyle={[styles.column, { paddingHorizontal: compact ? 16 : 24 }]}>
-        {messages.map(m => isWidget(m) ? (
+        {messages.map(m => isWidget(m) && m.widget === 'agent' && dismissed.has(m.voice.id) ? null : isWidget(m) ? (
           <Appear key={m.id} still={still} delay={pause()} style={styles.widget} onLayout={e => {
             widgetTops.current.set(m.id, e.nativeEvent.layout.y);
             if (scrollTarget.current === m.id) follow();
@@ -807,6 +858,10 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
             {m.widget === 'briefing' && api && <BriefingPanel api={api} p={t} onSuggestions={setPreActions} />}
             {m.widget === 'room' && (api || demo) && (
               <RoomPanel api={api} target={m.room} alive={chat.current.alive} p={t} />
+            )}
+            {m.widget === 'agent' && (
+              <AgentVoiceCard voice={withSuggestion(m.voice, preActions)} p={t} still={still} assemble
+                onWork={work} onDismiss={dismiss} />
             )}
           </Appear>
         ) : lineView(m, false))}
@@ -1006,11 +1061,11 @@ function Chip({ label, onPress, t, primary, selected, disabled, testID }: {
   return (
     <Pressable testID={testID} accessibilityRole="button" onPress={onPress} disabled={disabled} aria-pressed={selected}
       style={state => [styles.chip, {
-        backgroundColor: primary ? t.accent : selected ? t.card2 : t.surface,
+        backgroundColor: primary ? t.user : selected ? t.card2 : t.surface,
         borderColor: primary || selected ? t.accent : t.border, opacity: disabled ? 0.45 : 1
       }, web({ backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }),
       hovered(state) && !disabled ? styles.lift : null]}>
-      <Text style={[styles.chipText, { color: primary ? t.accentText : t.text }]}>{label}</Text>
+      <Text style={[styles.chipText, { color: primary ? t.accent : t.text }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -1032,31 +1087,31 @@ const styles = StyleSheet.create({
   welcomeText: { alignItems: 'center', maxWidth: 560, gap: 12, marginTop: 4 },
   centered: { alignItems: 'center' },
   stage: { alignItems: 'center' },
-  status: { fontSize: 10, letterSpacing: 1.6, textTransform: 'uppercase', minHeight: 14, marginTop: -4, marginBottom: 4 },
+  status: { fontFamily: mono, fontSize: 9, letterSpacing: 1.8, textTransform: 'uppercase', minHeight: 12, marginTop: -2, marginBottom: 6 },
   column: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingTop: 6, paddingBottom: 28, gap: 14 },
   taoLine: { alignSelf: 'stretch', paddingRight: 28 },
-  hero: { fontSize: 60, lineHeight: 68, letterSpacing: -1.5 },
-  heroCompact: { fontSize: 46, lineHeight: 54, letterSpacing: -1 },
-  greeting: { fontSize: 32, lineHeight: 40, letterSpacing: -0.6 },
-  lead: { fontSize: 19, lineHeight: 28 },
-  line: { fontSize: 19, lineHeight: 29 },
+  hero: { fontSize: 62, lineHeight: 68, letterSpacing: -2.4, fontWeight: '200' },
+  heroCompact: { fontSize: 48, lineHeight: 54, letterSpacing: -1.8, fontWeight: '200' },
+  greeting: { fontSize: 34, lineHeight: 40, letterSpacing: -1, fontWeight: '200' },
+  lead: { fontSize: 19, lineHeight: 29, fontWeight: '300', letterSpacing: -0.1 },
+  line: { fontSize: 19, lineHeight: 29, fontWeight: '300', letterSpacing: -0.1 },
   ghost: { opacity: 0 },
   userRow: { alignItems: 'flex-end' },
-  userBubble: { borderRadius: 22, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 10, maxWidth: '82%' },
-  userText: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  userBubble: { borderWidth: 1, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 10, maxWidth: '82%' },
+  userText: { fontFamily: display, fontSize: 15, lineHeight: 21, fontWeight: '400' },
   widget: { alignSelf: 'stretch' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },
-  chipText: { fontSize: 14, fontWeight: '700' },
+  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 15, paddingVertical: 9 },
+  chipText: { fontFamily: display, fontSize: 13, fontWeight: '500', letterSpacing: 0.2 },
   lift: { transform: [{ translateY: -1 }] },
   loginWrap: { width: '100%', alignItems: 'center' },
   languageWrap: { marginTop: 36, alignItems: 'center', gap: 14, maxWidth: 560 },
   login: { width: '100%', maxWidth: 340, gap: 12, marginTop: 30 },
   brandButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderWidth: 1,
     borderRadius: 999, minHeight: 52, paddingHorizontal: 22, boxShadow: '0 10px 30px rgba(0,0,0,0.18)' },
-  brandText: { fontSize: 15, fontWeight: '600' },
+  brandText: { fontFamily: display, fontSize: 15, fontWeight: '500' },
   primary: { borderRadius: 999, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { fontSize: 15, fontWeight: '700' },
+  primaryText: { fontFamily: display, fontSize: 15, fontWeight: '600' },
   textButton: { alignItems: 'center', paddingVertical: 8 },
   linkText: { fontSize: 13, textDecorationLine: 'underline' },
   statusStrip: { width: '100%', maxWidth: 720, alignSelf: 'center', borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, gap: 8 },
@@ -1064,8 +1119,8 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 13, lineHeight: 19 },
   dock: { paddingTop: 6, paddingBottom: 18 },
   composer: { width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8,
-    borderWidth: 1, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 8 },
-  input: { flex: 1, fontSize: 16, minHeight: 40, paddingHorizontal: 8 },
+    borderWidth: 1, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 8 },
+  input: { flex: 1, fontFamily: display, fontSize: 16, fontWeight: '300', minHeight: 40, paddingHorizontal: 8 },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   sendGlyph: { fontWeight: '800', fontSize: 17 },
   mic: { alignItems: 'center' }
