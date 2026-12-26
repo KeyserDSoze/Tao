@@ -130,3 +130,70 @@ Il testo della carta è input non fidato: viaggia nei dati del prompt, mai nelle
   `DELETE /agents/{id}` e toglie scheda e volto.
 - 403 `roster_consent_required` (consenso revocato altrove): l'app torna agli agenti della sessione e lo dice una volta.
 - Mai chiavi di carte, id di agenti o testo nell'URL. La demo non fa nessuna chiamata a `/agents` né a `/consents`.
+
+## Implementazione lato server
+
+Il contratto sopra non cambia; qui c'è come lo realizza il server (issue #300).
+
+**Dove sta il codice**
+
+| Strato | File |
+|---|---|
+| Dominio | `Tao.Domain/Agents/RosterRules.cs` (limiti, seme, soggetto, nomi sul filo, freschezza e scadenza della riga, prenotazione), `ConsentGrant.AssistantRoster` |
+| Applicazione | `Tao.Application/Agents/RosterModels.cs` (`RosterAgent`, `RosterLine`, porta `IAgentRosterStore`, eccezioni) e `RosterService.cs` (il caso d'uso, il prompt e la lettura rigida della risposta) |
+| Persistenza | `Tao.Infrastructure/PostgresAgentRosterStore.cs`, migrazione `0012_agent_roster.sql`, voci `agents` e `agent_lines` in `PersonalTableRegistry` |
+| API | `Tao.Api/RosterEndpoints.cs` (`MapTaoRoster()`), nello stesso gruppo `/api/v1/agents` della Stanza |
+
+**Schema** (`0012_agent_roster.sql`, append-only; allarga `ck_consent_purpose` con tutte le finalità finora accettate più
+`assistant.roster`, e un test confronta l'elenco del dominio con il CHECK dello schema):
+
+- `agents`: `id`, `tenant_id`, `owner_sub`, `seed` (CHECK `^[0-9a-f]{16}$`), `subject_kind` (CHECK sui quattro tipi),
+  `sealed_subject` (bytea), `created_at`, `updated_at`, `line_claimed_at`. `UNIQUE (id, tenant_id, owner_sub)`.
+- `agent_lines`: `agent_id` (chiave primaria), `tenant_id`, `owner_sub`, `sealed_text` (bytea), `created_at`. Chiave esterna
+  **composita** `(agent_id, tenant_id, owner_sub)` → `agents`, con `ON DELETE CASCADE`: i controlli di chiave esterna aggirano RLS,
+  e con una chiave semplice un utente potrebbe attaccare una riga a un agente altrui.
+- FORCE RLS su `tenant_id`/`owner_sub` letti dai GUC di `PostgresActorScope`; sigillatura con `IEnvelopeEncryption` (finalità
+  `agent.subject` e `agent.line`, AAD = tenant + proprietario + finalità + id dell'agente); nessun fallback in chiaro. Il ruolo
+  dell'API ha `SELECT`, `INSERT`, `UPDATE` e `DELETE` (la riga si sostituisce con un `INSERT … ON CONFLICT DO UPDATE`).
+
+**Consenso e atomicità.** Il servizio chiede `IConsentGuard` (sorgente `assistant`, finalità `assistant.roster`) a ogni chiamata
+tranne le cancellazioni, **dopo** aver validato l'input. Ogni scrittura lo ricontrolla nella propria transazione: lock dell'attore
+(lo stesso di consensi, export e cancellazione) e `FOR SHARE` sul grant. La revoca prende lo stesso lock e, nella stessa
+transazione, cancella gli agenti dell'attore (le righe vanno in cascata): ciò che nasce nello stesso istante o è già cancellato o
+viene rifiutato con `roster_consent_required`. Quali tabelle spariscono alla revoca lo dichiara il registro (`ErasedWhenRevoked`).
+
+**Tetto e unicità.** I cinque agenti si contano **sotto il lock dell'attore**; poiché la chiave della carta è sigillata, "lo stesso
+agente per la stessa carta" si decide aprendo le (al massimo cinque) chiavi dell'attore. Un agente scaduto (90 giorni senza uso)
+non esiste più per l'utente e non conta per il tetto, anche prima della pulizia.
+
+**La riga: prenotazione, freschezza, scrittura.** `ClaimLineAsync` fa tutto in una transazione sotto il lock dell'attore e con
+l'orologio del database: se la riga di oggi (UTC) c'è, `Fresh`; se un'altra richiesta ha una prenotazione aperta (meno di 2 minuti),
+`Busy`; altrimenti marca `line_claimed_at` e risponde `Claimed`. Il servizio rilegge la carta, prenota la chiamata dal budget,
+chiama il modello **fuori da ogni lock e da ogni transazione**, ripulisce la risposta e solo allora `SaveLineAsync` (transazione
+breve: consenso, sostituzione della riga, `updated_at`, prenotazione tolta). Ogni uscita che non scrive libera la prenotazione.
+Un test lancia dieci richieste insieme e una sola ottiene la prenotazione.
+
+**Prompt.** Le istruzioni dicono cosa fare e che la carta è **non fidata**; i dati sono un oggetto JSON con l'ora locale e la
+vista della carta limitata a `Title | Times` (tipo e due flag compresi: nient'altro). Il testo della carta passa da
+`UntrustedText.ForPrompt` (link, indirizzi e IBAN diventano segnaposto). Niente chiave, controparte, anteprima, seme, nome né id
+di account. La risposta è un oggetto `{"line": string}` letto in modo rigido; `UntrustedText.Check` la ripulisce e **rifiuta**
+(non ripara) un testo che punta fuori da Tao.
+
+**Scadenza.** `tao_purge_stale_agents(batch, idle_days, line_days)` (ruolo `tao_retention`, `SECURITY DEFINER`, lotti `SKIP LOCKED`):
+prima le righe più vecchie di `line_days`, poi gli agenti non usati da `idle_days` (la riga se ne va con loro). Il job di retention
+la chiama ogni 15 minuti con 90 e 30. Le finestre sono argomenti della funzione, non costanti della funzione.
+
+**Export e cancellazione.** L'export (`GET /api/v1/privacy/export`) ha due liste, `agents` (id, seme, tipo, chiave della carta,
+date) e `agentLines` (id dell'agente, riga, data), con chiavi e righe **decifrate** (solo per l'utente stesso). La cancellazione
+dell'account le rimuove e la ricevuta ha il contatore `deletedAgents` (gli agenti, non le righe).
+
+**Cosa non fa.** Niente esecuzioni in background né creazione automatica; non salva il contenuto delle carte (solo la chiave,
+sigillata); non manda al modello controparti né anteprime; non usa le righe altrove; non cifra il seme né il tipo (non sono
+sensibili); non è un backup.
+
+**Prove** (PostgreSQL reale, ruolo API con FORCE RLS, ruolo `tao_retention`): `AgentRosterPersistenceTests` (sigillatura e AAD, accesso
+tra utenti e tra tenant anche a livello di database, consenso per finalità e sorgente, tetto sotto concorrenza, prenotazione e
+freschezza, scadenza prima della pulizia, export, cancellazione, retention con il tempo invecchiato dall'amministratore, revoca anche
+in corsa con le scritture), `ApiAgentRosterTests` (consenso, forme, codici stabili, 404 indistinguibile, `no-store`, budget condiviso,
+nessun contenuto di carta al modello, export, ricevuta, revoca), `ConsentPurposeSchemaTests` (dominio contro CHECK), più i test di
+dominio `RosterRulesTests` e `RosterServiceTests` (minimizzazione, prompt, risposta rifiutata, una riga al giorno, budget, errori).
