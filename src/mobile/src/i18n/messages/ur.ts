@@ -694,5 +694,25 @@ export const ur: Messages = {
   'common.retry': 'دوبارہ کوشش کریں',
   'common.save': 'محفوظ کریں',
 
+  'agents.rail': 'آپ کے ایجنٹس',
+  'agents.intro': 'میں نے آج کی اہم باتوں پر ایجنٹس لگا دیے ہیں۔',
+  'agents.tag.simulated': 'نقلی',
+  'agents.tag.reminder': 'یاد دہانی',
+  'agents.tag.ai': 'AI',
+  'agents.work': 'اس پر کام کریں',
+  'agents.dismiss': 'فارغ کریں',
+  'agents.line.task': 'یہ ابھی باقی ہے: “{title}”۔ کیا ہم اسے مل کر دیکھیں؟',
+  'agents.line.event': 'جلد آ رہا ہے: “{title}”۔ کیا ہم تیاری کر لیں؟',
+  'agents.line.mail': 'دیکھنے کے لیے ایک ای میل: “{title}”۔',
+  'agents.line.chat': 'دیکھنے کے لیے ایک پیغام: “{title}”۔',
+  'agents.role.task': 'آخری تاریخ',
+  'agents.role.event': 'کیلنڈر',
+  'agents.role.mail': 'ای میل',
+  'agents.role.chat': 'پیغامات',
+  'agents.label': '{name}، {role} کا ایجنٹ۔ “{title}” پر کام کر رہا ہے۔',
+  'agents.workLabel': '{name} سے “{title}” پر کام کروائیں',
+  'agents.dismissLabel': '{name} کو فارغ کریں',
+  'agents.simulatedNote': 'نقلی ایجنٹس: ڈیمو میں یہ واقعی کام نہیں کرتے اور کچھ بھی محفوظ نہیں کرتے۔',
+
   'error.invalid_page': 'ڈیٹا لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔'
 };

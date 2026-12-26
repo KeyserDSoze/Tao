@@ -716,5 +716,25 @@ export const ar: Messages = {
   'common.retry': 'أعد المحاولة',
   'common.save': 'حفظ',
 
+  'agents.rail': 'وكلاؤك',
+  'agents.intro': 'كلّفتُ وكلاء بمتابعة ما يهمّ اليوم.',
+  'agents.tag.simulated': 'محاكاة',
+  'agents.tag.reminder': 'تذكير',
+  'agents.tag.ai': 'الذكاء الاصطناعي',
+  'agents.work': 'ابدأ العمل',
+  'agents.dismiss': 'أنهِ مهمته',
+  'agents.line.task': 'هذه المهمة ما زالت معلّقة: «{title}». هل ننظر فيها معًا؟',
+  'agents.line.event': 'قريبًا: «{title}». هل نستعد؟',
+  'agents.line.mail': 'رسالة بريد تستحق نظرة: «{title}».',
+  'agents.line.chat': 'رسالة تستحق نظرة: «{title}».',
+  'agents.role.task': 'المواعيد النهائية',
+  'agents.role.event': 'التقويم',
+  'agents.role.mail': 'البريد',
+  'agents.role.chat': 'الرسائل',
+  'agents.label': '{name}، وكيل {role}. يعمل على «{title}».',
+  'agents.workLabel': 'اجعل {name} يعمل على «{title}»',
+  'agents.dismissLabel': 'أنهِ مهمة {name}',
+  'agents.simulatedNote': 'وكلاء محاكاة: في العرض التجريبي لا يعملون فعليًا ولا يحفظون شيئًا.',
+
   'error.invalid_page': 'تعذّر تحميل البيانات. حاول مرة أخرى.'
 };

@@ -688,5 +688,25 @@ export const zh: Messages = {
   'common.retry': '重试',
   'common.save': '保存',
 
+  'agents.rail': '你的智能体',
+  'agents.intro': '我已经让智能体去跟进今天重要的事了。',
+  'agents.tag.simulated': '模拟',
+  'agents.tag.reminder': '提醒',
+  'agents.tag.ai': 'AI',
+  'agents.work': '着手处理',
+  'agents.dismiss': '解除任务',
+  'agents.line.task': '这件事还没处理：“{title}”。我们一起看看？',
+  'agents.line.event': '即将开始：“{title}”。要一起准备吗？',
+  'agents.line.mail': '有一封邮件值得看看：“{title}”。',
+  'agents.line.chat': '有一条消息值得看看：“{title}”。',
+  'agents.role.task': '截止日期',
+  'agents.role.event': '日程',
+  'agents.role.mail': '邮件',
+  'agents.role.chat': '消息',
+  'agents.label': '{name}，负责{role}的智能体。正在处理“{title}”。',
+  'agents.workLabel': '让{name}处理“{title}”',
+  'agents.dismissLabel': '解除{name}的任务',
+  'agents.simulatedNote': '模拟智能体：在演示中它们并不会真正工作，也不会保存任何内容。',
+
   'error.invalid_page': '无法加载数据。请重试。'
 };

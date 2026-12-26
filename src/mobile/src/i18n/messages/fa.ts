@@ -694,5 +694,25 @@ export const fa: Messages = {
   'common.retry': 'تلاش دوباره',
   'common.save': 'ذخیره',
 
+  'agents.rail': 'عامل‌های شما',
+  'agents.intro': 'روی کارهای مهم امروز عامل گذاشته‌ام.',
+  'agents.tag.simulated': 'شبیه‌سازی',
+  'agents.tag.reminder': 'یادآوری',
+  'agents.tag.ai': 'هوش مصنوعی',
+  'agents.work': 'شروع کار',
+  'agents.dismiss': 'مرخص کردن',
+  'agents.line.task': 'این یکی هنوز باز مانده: «{title}». با هم نگاهش کنیم؟',
+  'agents.line.event': 'به‌زودی: «{title}». آماده شویم؟',
+  'agents.line.mail': 'یک ایمیل برای بررسی: «{title}».',
+  'agents.line.chat': 'یک پیام برای بررسی: «{title}».',
+  'agents.role.task': 'مهلت‌ها',
+  'agents.role.event': 'تقویم',
+  'agents.role.mail': 'ایمیل',
+  'agents.role.chat': 'پیام‌ها',
+  'agents.label': '{name}، عامل {role}. روی «{title}» کار می‌کند.',
+  'agents.workLabel': 'بگذارید {name} روی «{title}» کار کند',
+  'agents.dismissLabel': 'مرخص کردن {name}',
+  'agents.simulatedNote': 'عامل‌های شبیه‌سازی‌شده: در نسخهٔ آزمایشی واقعاً کار نمی‌کنند و چیزی ذخیره نمی‌کنند.',
+
   'error.invalid_page': 'بارگیری داده‌ها انجام نشد. دوباره تلاش کنید.'
 };

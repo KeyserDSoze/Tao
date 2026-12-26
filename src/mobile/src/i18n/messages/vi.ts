@@ -688,5 +688,25 @@ export const vi: Messages = {
   'common.retry': 'Thử lại',
   'common.save': 'Lưu',
 
+  'agents.rail': 'Các tác nhân của bạn',
+  'agents.intro': 'Tôi đã giao tác nhân lo những việc quan trọng hôm nay.',
+  'agents.tag.simulated': 'MÔ PHỎNG',
+  'agents.tag.reminder': 'NHẮC NHỞ',
+  'agents.tag.ai': 'AI',
+  'agents.work': 'Giao việc',
+  'agents.dismiss': 'Cho nghỉ',
+  'agents.line.task': 'Việc này vẫn đang chờ: “{title}”. Chúng ta cùng xem nhé?',
+  'agents.line.event': 'Sắp tới: “{title}”. Chúng ta cùng chuẩn bị nhé?',
+  'agents.line.mail': 'Có một email cần xem: “{title}”.',
+  'agents.line.chat': 'Có một tin nhắn cần xem: “{title}”.',
+  'agents.role.task': 'hạn chót',
+  'agents.role.event': 'lịch',
+  'agents.role.mail': 'email',
+  'agents.role.chat': 'tin nhắn',
+  'agents.label': '{name}, tác nhân phụ trách {role}. Đang xử lý “{title}”.',
+  'agents.workLabel': 'Giao “{title}” cho {name}',
+  'agents.dismissLabel': 'Cho {name} nghỉ',
+  'agents.simulatedNote': 'Tác nhân mô phỏng: trong bản demo, chúng không thực sự làm việc và không lưu gì cả.',
+
   'error.invalid_page': 'Không tải được dữ liệu. Hãy thử lại.'
 };

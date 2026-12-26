@@ -708,5 +708,25 @@ export const ru: Messages = {
   'common.retry': 'Повторить',
   'common.save': 'Сохранить',
 
+  'agents.rail': 'Твои агенты',
+  'agents.intro': 'Я поставил агентов на то, что важно сегодня.',
+  'agents.tag.simulated': 'СИМУЛЯЦИЯ',
+  'agents.tag.reminder': 'НАПОМИНАНИЕ',
+  'agents.tag.ai': 'ИИ',
+  'agents.work': 'Взять в работу',
+  'agents.dismiss': 'Отпустить',
+  'agents.line.task': 'Это дело ещё висит: «{title}». Посмотрим вместе?',
+  'agents.line.event': 'Скоро: «{title}». Подготовимся?',
+  'agents.line.mail': 'Письмо, на которое стоит взглянуть: «{title}».',
+  'agents.line.chat': 'Сообщение, на которое стоит взглянуть: «{title}».',
+  'agents.role.task': 'срокам',
+  'agents.role.event': 'расписанию',
+  'agents.role.mail': 'почте',
+  'agents.role.chat': 'сообщениям',
+  'agents.label': '{name}, агент по {role}. Работает над «{title}».',
+  'agents.workLabel': 'Пусть {name} поработает над «{title}»',
+  'agents.dismissLabel': 'Отпустить: {name}',
+  'agents.simulatedNote': 'Симулированные агенты: в демо они не работают по-настоящему и ничего не сохраняют.',
+
   'error.invalid_page': 'Не удалось загрузить данные. Попробуй ещё раз.'
 };

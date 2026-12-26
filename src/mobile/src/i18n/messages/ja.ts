@@ -688,5 +688,25 @@ export const ja: Messages = {
   'common.retry': 'もう一度試す',
   'common.save': '保存',
 
+  'agents.rail': 'あなたのエージェント',
+  'agents.intro': '今日大事なことに、エージェントを付けておきました。',
+  'agents.tag.simulated': 'シミュレーション',
+  'agents.tag.reminder': 'リマインダー',
+  'agents.tag.ai': 'AI',
+  'agents.work': 'これに取り組む',
+  'agents.dismiss': '任務を解く',
+  'agents.line.task': 'これが保留になっています：「{title}」。一緒に見てみましょうか？',
+  'agents.line.event': 'もうすぐです：「{title}」。準備しましょうか？',
+  'agents.line.mail': '確認したいメールがあります：「{title}」。',
+  'agents.line.chat': '確認したいメッセージがあります：「{title}」。',
+  'agents.role.task': '期限',
+  'agents.role.event': '予定',
+  'agents.role.mail': 'メール',
+  'agents.role.chat': 'メッセージ',
+  'agents.label': '{name}、{role}担当のエージェントです。「{title}」に取り組んでいます。',
+  'agents.workLabel': '{name}に「{title}」を任せる',
+  'agents.dismissLabel': '{name}の任務を解く',
+  'agents.simulatedNote': 'シミュレーションのエージェント：デモでは実際には働かず、何も保存しません。',
+
   'error.invalid_page': 'データを読み込めませんでした。もう一度お試しください。'
 };

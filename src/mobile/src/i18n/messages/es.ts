@@ -694,5 +694,25 @@ export const es: Messages = {
   'common.retry': 'Reintentar',
   'common.save': 'Guardar',
 
+  'agents.rail': 'Tus agentes',
+  'agents.intro': 'He puesto agentes en lo que importa hoy.',
+  'agents.tag.simulated': 'SIMULADO',
+  'agents.tag.reminder': 'RECORDATORIO',
+  'agents.tag.ai': 'IA',
+  'agents.work': 'Trabajar en ello',
+  'agents.dismiss': 'Despedir',
+  'agents.line.task': 'Esto está pendiente: «{title}». ¿Lo vemos juntos?',
+  'agents.line.event': 'Se acerca: «{title}». ¿Nos preparamos?',
+  'agents.line.mail': 'Un correo para revisar: «{title}».',
+  'agents.line.chat': 'Un mensaje para revisar: «{title}».',
+  'agents.role.task': 'plazos',
+  'agents.role.event': 'agenda',
+  'agents.role.mail': 'correo',
+  'agents.role.chat': 'mensajes',
+  'agents.label': '{name}, agente de {role}. Trabaja en «{title}».',
+  'agents.workLabel': 'Que {name} trabaje en «{title}»',
+  'agents.dismissLabel': 'Despedir a {name}',
+  'agents.simulatedNote': 'Agentes simulados: en la demo no trabajan de verdad y no guardan nada.',
+
   'error.invalid_page': 'No se pudieron cargar los datos. Inténtalo de nuevo.'
 };

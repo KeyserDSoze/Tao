@@ -694,5 +694,25 @@ export const tr: Messages = {
   'common.retry': 'Tekrar dene',
   'common.save': 'Kaydet',
 
+  'agents.rail': 'Ajanların',
+  'agents.intro': 'Bugün önemli olan şeylerin başına ajanlar koydum.',
+  'agents.tag.simulated': 'SİMÜLASYON',
+  'agents.tag.reminder': 'HATIRLATMA',
+  'agents.tag.ai': 'YZ',
+  'agents.work': 'Üzerinde çalış',
+  'agents.dismiss': 'Görevden al',
+  'agents.line.task': 'Bu hâlâ bekliyor: “{title}”. Birlikte bakalım mı?',
+  'agents.line.event': 'Yaklaşıyor: “{title}”. Hazırlanalım mı?',
+  'agents.line.mail': 'Göz atılacak bir e-posta: “{title}”.',
+  'agents.line.chat': 'Göz atılacak bir mesaj: “{title}”.',
+  'agents.role.task': 'son tarih',
+  'agents.role.event': 'takvim',
+  'agents.role.mail': 'e-posta',
+  'agents.role.chat': 'mesaj',
+  'agents.label': '{name}, {role} ajanı. “{title}” üzerinde çalışıyor.',
+  'agents.workLabel': '{name} “{title}” üzerinde çalışsın',
+  'agents.dismissLabel': '{name} adlı ajanı görevden al',
+  'agents.simulatedNote': 'Simüle ajanlar: demoda gerçekten çalışmazlar ve hiçbir şey kaydetmezler.',
+
   'error.invalid_page': 'Veriler yüklenemedi. Lütfen yeniden dene.'
 };

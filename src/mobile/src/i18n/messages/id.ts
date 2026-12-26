@@ -688,5 +688,25 @@ export const id: Messages = {
   'common.retry': 'Coba lagi',
   'common.save': 'Simpan',
 
+  'agents.rail': 'Agenmu',
+  'agents.intro': 'Aku menugaskan agen untuk hal-hal yang penting hari ini.',
+  'agents.tag.simulated': 'SIMULASI',
+  'agents.tag.reminder': 'PENGINGAT',
+  'agents.tag.ai': 'AI',
+  'agents.work': 'Kerjakan',
+  'agents.dismiss': 'Berhentikan',
+  'agents.line.task': 'Yang ini masih tertunda: “{title}”. Kita lihat bersama?',
+  'agents.line.event': 'Sebentar lagi: “{title}”. Kita bersiap, yuk?',
+  'agents.line.mail': 'Ada email yang perlu dilihat: “{title}”.',
+  'agents.line.chat': 'Ada pesan yang perlu dilihat: “{title}”.',
+  'agents.role.task': 'tenggat',
+  'agents.role.event': 'agenda',
+  'agents.role.mail': 'email',
+  'agents.role.chat': 'pesan',
+  'agents.label': '{name}, agen untuk {role}. Sedang mengerjakan “{title}”.',
+  'agents.workLabel': 'Minta {name} mengerjakan “{title}”',
+  'agents.dismissLabel': 'Berhentikan {name}',
+  'agents.simulatedNote': 'Agen simulasi: di demo mereka tidak benar-benar bekerja dan tidak menyimpan apa pun.',
+
   'error.invalid_page': 'Data tidak bisa dimuat. Coba lagi.'
 };

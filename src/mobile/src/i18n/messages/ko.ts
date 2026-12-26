@@ -688,5 +688,25 @@ export const ko: Messages = {
   'common.retry': '다시 시도',
   'common.save': '저장',
 
+  'agents.rail': '내 에이전트',
+  'agents.intro': '오늘 중요한 일마다 에이전트를 붙여 두었어요.',
+  'agents.tag.simulated': '시뮬레이션',
+  'agents.tag.reminder': '리마인더',
+  'agents.tag.ai': 'AI',
+  'agents.work': '이 일 맡기기',
+  'agents.dismiss': '임무 해제',
+  'agents.line.task': '이 일이 아직 남아 있어요: “{title}”. 같이 살펴볼까요?',
+  'agents.line.event': '곧 다가와요: “{title}”. 같이 준비할까요?',
+  'agents.line.mail': '살펴볼 메일이 있어요: “{title}”.',
+  'agents.line.chat': '살펴볼 메시지가 있어요: “{title}”.',
+  'agents.role.task': '기한',
+  'agents.role.event': '일정',
+  'agents.role.mail': '메일',
+  'agents.role.chat': '메시지',
+  'agents.label': '{name}, {role} 담당 에이전트예요. “{title}” 건을 작업하고 있어요.',
+  'agents.workLabel': '{name}에게 “{title}” 맡기기',
+  'agents.dismissLabel': '{name} 임무 해제',
+  'agents.simulatedNote': '시뮬레이션 에이전트: 데모에서는 실제로 일하지 않고 아무것도 저장하지 않아요.',
+
   'error.invalid_page': '데이터를 불러오지 못했어요. 다시 시도해 주세요.'
 };

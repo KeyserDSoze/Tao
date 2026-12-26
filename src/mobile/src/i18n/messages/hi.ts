@@ -694,5 +694,25 @@ export const hi: Messages = {
   'common.retry': 'फिर कोशिश करें',
   'common.save': 'सहेजें',
 
+  'agents.rail': 'आपके एजेंट',
+  'agents.intro': 'मैंने आज की ज़रूरी चीज़ों पर एजेंट लगा दिए हैं।',
+  'agents.tag.simulated': 'नकली',
+  'agents.tag.reminder': 'रिमाइंडर',
+  'agents.tag.ai': 'AI',
+  'agents.work': 'इस पर काम करें',
+  'agents.dismiss': 'मुक्त करें',
+  'agents.line.task': 'यह अभी बाकी है: “{title}”। क्या इसे साथ मिलकर देखें?',
+  'agents.line.event': 'जल्द ही: “{title}”। क्या तैयारी कर लें?',
+  'agents.line.mail': 'देखने लायक एक ईमेल: “{title}”।',
+  'agents.line.chat': 'देखने लायक एक संदेश: “{title}”।',
+  'agents.role.task': 'समय सीमा',
+  'agents.role.event': 'कैलेंडर',
+  'agents.role.mail': 'ईमेल',
+  'agents.role.chat': 'संदेश',
+  'agents.label': '{name}, {role} का एजेंट। “{title}” पर काम जारी है।',
+  'agents.workLabel': '{name} से “{title}” पर काम करवाएँ',
+  'agents.dismissLabel': '{name} को मुक्त करें',
+  'agents.simulatedNote': 'नकली एजेंट: डेमो में वे सचमुच काम नहीं करते और कुछ भी सहेजते नहीं।',
+
   'error.invalid_page': 'डेटा लोड नहीं हो सका। कृपया फिर कोशिश करें।'
 };

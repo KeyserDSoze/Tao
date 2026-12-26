@@ -688,5 +688,25 @@ export const th: Messages = {
   'common.retry': 'ลองอีกครั้ง',
   'common.save': 'บันทึก',
 
+  'agents.rail': 'เอเจนต์ของคุณ',
+  'agents.intro': 'ฉันวางเอเจนต์ไว้ดูแลเรื่องที่สำคัญวันนี้แล้ว',
+  'agents.tag.simulated': 'จำลอง',
+  'agents.tag.reminder': 'การเตือน',
+  'agents.tag.ai': 'AI',
+  'agents.work': 'ลงมือทำ',
+  'agents.dismiss': 'ปลดออก',
+  'agents.line.task': 'เรื่องนี้ยังค้างอยู่: “{title}” ลองดูด้วยกันไหม',
+  'agents.line.event': 'ใกล้ถึงแล้ว: “{title}” เตรียมตัวกันไหม',
+  'agents.line.mail': 'มีอีเมลที่ควรดู: “{title}”',
+  'agents.line.chat': 'มีข้อความที่ควรดู: “{title}”',
+  'agents.role.task': 'กำหนดส่ง',
+  'agents.role.event': 'ปฏิทิน',
+  'agents.role.mail': 'อีเมล',
+  'agents.role.chat': 'ข้อความ',
+  'agents.label': '{name} เอเจนต์ด้าน{role} กำลังทำงานเรื่อง “{title}”',
+  'agents.workLabel': 'ให้ {name} ทำเรื่อง “{title}”',
+  'agents.dismissLabel': 'ปลด {name} ออก',
+  'agents.simulatedNote': 'เอเจนต์จำลอง: ในเดโมไม่ได้ทำงานจริงและไม่บันทึกอะไร',
+
   'error.invalid_page': 'โหลดข้อมูลไม่สำเร็จ โปรดลองอีกครั้ง'
 };

@@ -694,5 +694,25 @@ export const nl: Messages = {
   'common.retry': 'Opnieuw proberen',
   'common.save': 'Opslaan',
 
+  'agents.rail': 'Je agenten',
+  'agents.intro': 'Ik heb agenten gezet op wat vandaag telt.',
+  'agents.tag.simulated': 'GESIMULEERD',
+  'agents.tag.reminder': 'HERINNERING',
+  'agents.tag.ai': 'AI',
+  'agents.work': 'Aan de slag',
+  'agents.dismiss': 'Ontslaan',
+  'agents.line.task': 'Deze staat nog open: “{title}”. Zullen we er samen naar kijken?',
+  'agents.line.event': 'Dit komt eraan: “{title}”. Zullen we ons voorbereiden?',
+  'agents.line.mail': 'Een mail om te bekijken: “{title}”.',
+  'agents.line.chat': 'Een bericht om te bekijken: “{title}”.',
+  'agents.role.task': 'deadlines',
+  'agents.role.event': 'agenda',
+  'agents.role.mail': 'mail',
+  'agents.role.chat': 'berichten',
+  'agents.label': '{name}, agent voor {role}. Werkt aan “{title}”.',
+  'agents.workLabel': '{name} aan “{title}” laten werken',
+  'agents.dismissLabel': '{name} ontslaan',
+  'agents.simulatedNote': 'Gesimuleerde agenten: in de demo werken ze niet echt en slaan ze niets op.',
+
   'error.invalid_page': 'De gegevens konden niet worden geladen. Probeer het opnieuw.'
 };

@@ -694,5 +694,25 @@ export const bn: Messages = {
   'common.retry': 'আবার চেষ্টা করুন',
   'common.save': 'সংরক্ষণ',
 
+  'agents.rail': 'আপনার এজেন্টরা',
+  'agents.intro': 'আজ যা যা গুরুত্বপূর্ণ, তার ওপর আমি এজেন্ট বসিয়েছি।',
+  'agents.tag.simulated': 'অনুকরণ',
+  'agents.tag.reminder': 'রিমাইন্ডার',
+  'agents.tag.ai': 'AI',
+  'agents.work': 'এটি নিয়ে কাজ করুন',
+  'agents.dismiss': 'অব্যাহতি দিন',
+  'agents.line.task': 'এটি এখনও বাকি আছে: “{title}”। একসঙ্গে দেখব?',
+  'agents.line.event': 'শিগগিরই আসছে: “{title}”। আমরা প্রস্তুতি নেব?',
+  'agents.line.mail': 'দেখার মতো একটি ইমেল: “{title}”।',
+  'agents.line.chat': 'দেখার মতো একটি বার্তা: “{title}”।',
+  'agents.role.task': 'সময়সীমা',
+  'agents.role.event': 'ক্যালেন্ডার',
+  'agents.role.mail': 'ইমেল',
+  'agents.role.chat': 'বার্তা',
+  'agents.label': '{name}, {role} বিষয়ক এজেন্ট। “{title}” নিয়ে কাজ করছে।',
+  'agents.workLabel': '{name}-কে “{title}” নিয়ে কাজ করতে বলুন',
+  'agents.dismissLabel': '{name}-কে অব্যাহতি দিন',
+  'agents.simulatedNote': 'অনুকরণ করা এজেন্ট: ডেমোতে এরা সত্যিই কাজ করে না এবং কিছুই সংরক্ষণ করে না।',
+
   'error.invalid_page': 'ডেটা লোড করা যায়নি। আবার চেষ্টা করুন।'
 };

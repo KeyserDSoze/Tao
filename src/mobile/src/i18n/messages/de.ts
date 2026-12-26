@@ -694,5 +694,25 @@ export const de: Messages = {
   'common.retry': 'Erneut versuchen',
   'common.save': 'Speichern',
 
+  'agents.rail': 'Deine Agenten',
+  'agents.intro': 'Ich habe Agenten auf das angesetzt, was heute zählt.',
+  'agents.tag.simulated': 'SIMULIERT',
+  'agents.tag.reminder': 'ERINNERUNG',
+  'agents.tag.ai': 'KI',
+  'agents.work': 'Daran arbeiten',
+  'agents.dismiss': 'Entlassen',
+  'agents.line.task': 'Das hier ist noch offen: „{title}“. Schauen wir es uns gemeinsam an?',
+  'agents.line.event': 'Demnächst: „{title}“. Bereiten wir uns vor?',
+  'agents.line.mail': 'Eine E-Mail zum Ansehen: „{title}“.',
+  'agents.line.chat': 'Eine Nachricht zum Ansehen: „{title}“.',
+  'agents.role.task': 'Fristen',
+  'agents.role.event': 'Termine',
+  'agents.role.mail': 'E-Mails',
+  'agents.role.chat': 'Nachrichten',
+  'agents.label': '{name}, Agent für {role}. Arbeitet an „{title}“.',
+  'agents.workLabel': '{name} an „{title}“ arbeiten lassen',
+  'agents.dismissLabel': '{name} entlassen',
+  'agents.simulatedNote': 'Simulierte Agenten: In der Demo arbeiten sie nicht wirklich und speichern nichts.',
+
   'error.invalid_page': 'Die Daten konnten nicht geladen werden. Versuche es noch einmal.'
 };
