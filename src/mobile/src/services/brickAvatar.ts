@@ -350,3 +350,24 @@ export function blockTimeline(step: AssemblyStep): { input: number[]; fall: numb
   if (input[input.length - 1] < 1) { input.push(1); fall.push(0); opacity.push(1); }
   return { input, fall, opacity };
 }
+
+/** Whether two seeds give figures a person would take for each other (see `looksAlike`). */
+export function avatarsLookAlike(a: string, b: string): boolean {
+  return looksAlike(brickAvatar(a), brickAvatar(b));
+}
+
+/** A reproducible source of numbers in [0, 1) from a text: the same text always gives the same sequence. */
+export function seededRandom(text: string): () => number {
+  const rng = mulberry32(hashSeed(text));
+  for (let i = 0; i < 3; i++) rng();
+  return rng;
+}
+
+/**
+ * An opaque seed (16 hex digits) derived from a text that is itself opaque, such as the key of a card. It is the way an
+ * agent keeps its face across sessions until the roster is stored with a random seed on the server (#300): it reveals
+ * nothing of the text and the figure is the only thing ever shown.
+ */
+export function seedFromText(text: string): string {
+  return hashSeed(text).toString(16).padStart(8, '0') + hashSeed(text + '\u0001').toString(16).padStart(8, '0');
+}

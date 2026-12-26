@@ -4,6 +4,8 @@ import {
   type Line, type Message, type RoomTarget
 } from '../../src/mobile/src/services/conversation';
 import { SessionEpoch } from '../../src/mobile/src/services/sessionEpoch';
+import type { AgentVoice } from '../../src/mobile/src/services/agentVoices';
+import { persistable } from '../../src/mobile/src/services/conversationRecorder';
 
 const line = (text: string, over: Partial<Omit<Line, 'id'>> = {}): Omit<Line, 'id'> => ({
   from: 'tao', text, start: 0, ms: 0, provenance: 'script', ...over
@@ -59,6 +61,35 @@ describe('the conversation reducer', () => {
     const widgets = state.messages.filter(isWidget);
     expect(widgets).toHaveLength(1);
     expect(widgets[0]).toMatchObject({ widget: 'room', room: { key: 'microsoft:a:task:2' }, provenance: 'agent' });
+  });
+
+  it('keeps one widget per agent: different agents stay side by side, the same agent shown again moves to the end', () => {
+    const voice = (id: string): AgentVoice => ({
+      id: 'card:' + id, seed: '0123456789abcdef', name: 'Mirobu', kind: 'task', subject: { key: id, title: 'T ' + id },
+      titles: {}, line: 'Una riga.', origin: 'reminder'
+    });
+    const agent = (id: string) => ({ from: 'tao' as const, widget: 'agent' as const, voice: voice(id), provenance: 'script' as const });
+    let state = emptyConversation();
+    state = conversationReducer(state, { type: 'widget', epoch: 0, widget: agent('a') });
+    state = conversationReducer(state, { type: 'widget', epoch: 0, widget: agent('b') });
+    state = conversationReducer(state, { type: 'line', epoch: 0, line: line('Ecco') });
+    state = conversationReducer(state, { type: 'widget', epoch: 0, widget: agent('a') });
+    const order = state.messages.map(m => isWidget(m) && m.widget === 'agent' ? 'agent:' + m.voice.subject.key : (m as { text: string }).text);
+    expect(order).toEqual(['agent:b', 'Ecco', 'agent:a']);
+    // An agent never replaces a widget of another kind, nor the other way round.
+    state = conversationReducer(state, { type: 'widget', epoch: 0, widget: { from: 'tao', widget: 'today', provenance: 'script' } });
+    expect(state.messages.filter(isWidget).map(m => m.widget)).toEqual(['agent', 'agent', 'today']);
+  });
+
+  it('never saves an agent with the conversation: only the lines of the chat are recorded', () => {
+    const store = new ConversationStore();
+    const session = store.session();
+    session.widget({
+      from: 'tao', widget: 'agent', provenance: 'script',
+      voice: { id: 'card:a', seed: '0123456789abcdef', name: 'Mirobu', kind: 'mail', subject: { key: 'a', title: 'Contratto' },
+        titles: {}, line: 'Una mail da guardare: «Contratto».', origin: 'reminder' }
+    });
+    expect(persistable(store.getSnapshot().messages[0])).toBeNull();
   });
 
   it('empties the conversation on reset, moves to a new epoch and never reuses an id', () => {

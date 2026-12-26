@@ -1,3 +1,4 @@
+import type { AgentVoice } from './agentVoices';
 import type { SessionTicket } from './sessionEpoch';
 
 /**
@@ -20,7 +21,7 @@ export type Line = Origin & {
 export type RoomTarget = { key: string; title: string; titles: Readonly<Record<string, string>> };
 
 export type Widget = Origin & { id: number; from: 'tao' } &
-  ({ widget: 'today' | 'briefing' } | { widget: 'room'; room: RoomTarget });
+  ({ widget: 'today' | 'briefing' } | { widget: 'room'; room: RoomTarget } | { widget: 'agent'; voice: AgentVoice });
 export type Message = Line | Widget;
 
 export const isWidget = (m: Message): m is Widget => 'widget' in m;
@@ -54,8 +55,10 @@ export function conversationReducer(state: ConversationState, action: Conversati
     const restored = action.lines.map((line, i): Message => ({ ...line, id: state.nextId + i, restored: true }));
     return { ...state, nextId: state.nextId + restored.length, messages: [...restored, ...state.messages] };
   }
-  // One widget of each kind at a time: showing it again moves it to the end.
-  const kept = state.messages.filter(m => !isWidget(m) || m.widget !== action.widget.widget);
+  // One widget of each kind at a time (one per agent for the agents): showing it again moves it to the end.
+  const incoming = action.widget;
+  const kept = state.messages.filter(m => !isWidget(m) || m.widget !== incoming.widget ||
+    (m.widget === 'agent' && incoming.widget === 'agent' && m.voice.id !== incoming.voice.id));
   return { ...state, nextId: state.nextId + 1, messages: [...kept, { ...action.widget, id: state.nextId } as Widget] };
 }
 
