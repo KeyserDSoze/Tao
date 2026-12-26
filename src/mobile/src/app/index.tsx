@@ -27,7 +27,7 @@ import { useAppUpdates } from '../services/useAppUpdates';
 import { resolveView } from '../services/viewRouting';
 import { useViewSelection } from '../services/useViewSelection';
 import { Backdrop } from '../components/Backdrop';
-import { themes } from '../components/theme';
+import { display, mono, themes } from '../components/theme';
 import { loginOptions, type ConnectorProviderId } from '../services/memoryApi';
 import { createDemoToday } from '../services/demoToday';
 import { createAiRouter, defaultRoutes, noAiRouter, type AiRoutesDto } from '../services/aiRouter';
@@ -591,8 +591,8 @@ export default function Home() {
         {canSettings ? (
           <Pressable testID="open-settings" accessibilityRole="button" accessibilityLabel={t('nav.settings')}
             onPress={() => setView(activeView === 'settings' ? 'chat' : 'settings')}
-            style={[styles.avatar, { borderColor: p.border }, glass, signedIn ? { backgroundColor: p.accent } : null]}>
-            <Text style={{ color: signedIn ? p.accentText : p.text, fontWeight: '800', fontSize: 12 }}>
+            style={[styles.avatar, { borderColor: signedIn ? p.accent : p.border }, glass]}>
+            <Text style={{ color: signedIn ? p.accent : p.text, fontFamily: mono, fontWeight: '700', fontSize: 11 }}>
               {signedIn ? initials : '⚙︎'}
             </Text>
           </Pressable>
@@ -1020,12 +1020,12 @@ const styles = StyleSheet.create({
   header: { height: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 6 },
   back: { fontSize: 22, lineHeight: 22, marginRight: 2 },
-  glyph: { fontSize: 17, fontWeight: '700' },
-  wordmark: { fontSize: 15, fontWeight: '700', letterSpacing: 1.5 },
-  avatar: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  glyph: { fontSize: 16, fontWeight: '400' },
+  wordmark: { fontFamily: mono, fontSize: 11, fontWeight: '700', letterSpacing: 3.2, textTransform: 'uppercase' },
+  avatar: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   avatarSpace: { width: 32, height: 32 },
   pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
-  pillText: { fontSize: 13, fontWeight: '700' },
+  pillText: { fontFamily: display, fontSize: 13, fontWeight: '500' },
   hidden: { display: 'none' },
   sheet: { paddingTop: 8 },
   page: { paddingTop: 8, paddingBottom: 44, width: '100%', maxWidth: 1120, alignSelf: 'center' },

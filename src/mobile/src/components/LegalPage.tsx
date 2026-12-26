@@ -6,7 +6,7 @@ import {
   contactLine, GOOGLE_LIMITED_USE, GOOGLE_SECTION_TITLE, LEGAL_UPDATED, legalFor, type LegalKind
 } from '../legal';
 import { LanguagePicker } from './LanguagePicker';
-import { serif, themes, web } from './theme';
+import { display, themes, web } from './theme';
 
 /** The privacy policy and the terms of service: real pages at /privacy and /terms, in the language of the app. */
 export function LegalPage({ kind }: { kind: LegalKind }) {
@@ -28,7 +28,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
       {...({ dir, lang } as object)}>
       <View style={styles.column}>
         <Link href="/" testID="legal-back" style={[styles.link, { color: p.accent }]}>{`${dir === 'rtl' ? '\u203A' : '\u2039'} ${back}`}</Link>
-        <Text accessibilityRole="header" aria-level={1} style={[styles.title, { color: p.text, fontFamily: serif }]}>{doc.title}</Text>
+        <Text accessibilityRole="header" aria-level={1} style={[styles.title, { color: p.text, fontFamily: display }]}>{doc.title}</Text>
         <Text style={[styles.meta, { color: p.subtle }]}>
           {`${updated}: ${new Date(LEGAL_UPDATED).toLocaleDateString(intlTag(), { dateStyle: 'long', timeZone: 'UTC' })}`}
         </Text>
