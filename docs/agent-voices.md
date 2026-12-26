@@ -79,3 +79,42 @@ dell'agente; con il roster sul server (#300) sarà casuale alla creazione.
 - `src/mobile/e2e/agents-demo.spec.ts` (solo export statico): tre agenti con volto, nome e «Simulato»; «Lavoraci» apre la
   Stanza; «Congeda» toglie scheda e volto; movimento ridotto; lo stesso volto dopo un ricaricamento; nessuna richiesta
   fuori dall'origine.
+
+## Realizzazione nell'app (0.8.0)
+
+Il lato app del roster (#300) segue il contratto [agent-roster.md](agent-roster.md); il server lo costruisce un altro lato, e
+l'app è provata contro un **server finto** (`tests/mobile-unit/roster-server.ts`) che rifiuta ciò che il vero server rifiuta.
+Le sezioni «Cosa non c'è ancora» qui sopra descrivono la 0.7.0: con il consenso `assistant.roster` gli agenti sono sul server e
+la riga la scrive il modello; senza, restano quelli della sessione, come prima.
+
+| Parte | Dove | Note |
+|---|---|---|
+| Lettori stretti, errori, piano | `services/agentRoster.ts` | un agente o una riga fuori forma rifiuta la risposta (mai «tutto bene» su dati dubbi); `rosterFailure` traduce stato e codice in esiti stabili; `planRoster` decide cosa congedare, cosa creare e in che ordine |
+| Chiamate | `services/memoryApi.ts` | `grantRoster`, `listAgents`, `createAgent`, `writeLine`, `dismissAgent`, `dismissAll`; sempre senza corpo con tenant o soggetto |
+| Voci dall'elenco | `services/agentVoices.ts` | `rosterVoices`, `withRosterLine`, `rosterSeed` (casuale, mai dalla chiave della carta: il server salva il seme in chiaro); l'etichetta AI solo se la riga del modello è di oggi |
+| Sessione | `services/rosterSession.ts` | `bootAgents` (demo / sessione / roster), `openRoster`, `writeLines` (una riga alla volta, una volta per agente nella sessione), `dismissRosterAgent` |
+| Invito | `services/rosterInvite.ts` | una sola volta, ultimo nella fila: aspetta gli inviti delle conversazioni e delle notifiche e non si fa mai in una sessione in cui ne è stato fatto un altro; `sharedConsents` fa una sola `GET /consents` per conversazioni e roster |
+| Schermate | `ChatHome.tsx`, `SettingsPanel.tsx`, `NotificationInvite.tsx`, `app/index.tsx` | invito con tre scelte, scheda del consenso nelle impostazioni (revoca in due passi: cancella agenti e righe), «Congeda» cancella anche sul server |
+
+Comportamento da conoscere:
+
+- **Demo**: nessuna richiesta a `/agents` né a `/consents`, nessun invito, nessuna scheda di consenso (`e2e/agents-demo.spec.ts`
+  passa invariato, `demo-roster.test.ts` guarda il codice).
+- **Senza consenso o con il server che non risponde** l'app mostra gli agenti della sessione e non dice nulla; con un 403
+  `roster_consent_required` (consenso revocato altrove) lo dice una volta.
+- **Riga fresca**: un agente è «AI» solo se la sua riga è dello stesso giorno UTC di adesso; una riga più vecchia si ignora e si
+  mostra la frase fissa finché ne arriva una nuova. Il modello si chiede una riga alla volta, una volta per agente e per
+  sessione; un rifiuto o un errore passeggero non si ritenta.
+- **«Congeda» vale per la sessione**: l'agente si cancella dal server, ma se la carta è ancora aperta al prossimo avvio ne nasce
+  uno nuovo (il contratto non salva nulla sul client). Se la cancellazione fallisce la scheda torna e l'app lo dice.
+- **Invito**: chi risponde «più tardi» o «mai» agli inviti precedenti non vede quello del roster (lo trova nelle impostazioni);
+  «mai» si ricorda nel browser, «più tardi» fino alla chiusura della scheda.
+- **Revoca dalle impostazioni**: l'app la tratta come un «no» deliberato (l'invito non torna) e riprende gli agenti della sessione.
+- Chiavi nuove: `roster.*`, `settings.roster*` e `ledger.purpose.assistant.roster` (19 chiavi) nei 21 cataloghi; le 19 lingue
+  diverse da italiano e inglese **non sono state riviste da madrelingua**.
+
+Test: `agent-roster.test.ts` (lettori, errori, piano), `agent-roster-api.test.ts` (chiamate contro il server finto),
+`agent-roster-flow.test.ts` (sessione: creazione, congedo, righe una alla volta, guasti), `roster-invite.test.ts` (ordine degli
+inviti, anche su una sessione intera, e lettura unica dei consensi), `demo-roster.test.ts` (la demo non vede il roster) e i
+test aggiunti a `agent-voices.test.ts`. Non verificato in un browser con un server vero: i test e2e che richiedono Keycloak e
+il gateway (`auth-sync`, `gateway`) non sono stati eseguiti in questo ambiente.
