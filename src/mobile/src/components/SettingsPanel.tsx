@@ -7,6 +7,7 @@ import {
 } from '../services/memoryApi';
 import { newId, summary, toSaveBody, type DraftAccount, type SettingsDto } from '../services/setupFlow';
 import { CONVERSATION_LIMITS, activeConversationsGrant } from '../services/conversations';
+import { ROSTER_LIMITS, activeRosterGrant } from '../services/agentRoster';
 import type { AiEngine } from '../services/aiRouter';
 import { intlTag, localeInfo, useLocale, useT, type MessageKey } from '../i18n';
 import { ConnectionsPanel } from './ConnectionsPanel';
@@ -29,7 +30,7 @@ const capabilityKeys = new Set<string>(['calendar.read', 'mail.read', 'tasks.rea
  * account (demo) only appearance, voice and notes are available.
  */
 export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLogout, onOpenMemory, onRunSetup,
-  onToggleTheme, voice, updates, push, onConversations, onOpenHistory }: {
+  onToggleTheme, voice, updates, push, onConversations, onRoster, onOpenHistory }: {
   api: MemoryApi | null;
   theme: Theme;
   profile: { name: string | null; email: string | null } | null;
@@ -43,6 +44,8 @@ export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLog
   push: PushNotifications;
   /** The consent to keep the conversations was given or revoked here: the chat follows (starts saving, or empties). */
   onConversations: (change: 'granted' | 'revoked') => void;
+  /** The consent to keep the agents (the roster) was given or revoked here: the chat follows (keeps the agents, or lets them go). */
+  onRoster: (change: 'granted' | 'revoked') => void;
   onOpenHistory: () => void;
 }) {
   const t = useT();
@@ -56,6 +59,8 @@ export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLog
   // Until the consents are read the card does not say "off": it does not know.
   const [consentsRead, setConsentsRead] = useState(false);
   const [confirmingRevoke, setConfirmingRevoke] = useState(false);
+  const [roster, setRoster] = useState<ConsentDto | null>(null);
+  const [confirmingRosterRevoke, setConfirmingRosterRevoke] = useState(false);
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
   const live = useRef(true);
@@ -69,6 +74,7 @@ export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLog
       setSpeech(grants.find(g => g.source === SPEECH_SOURCE && g.purpose === SPEECH_PURPOSE && g.active) ?? null);
       setMcp(grants.find(g => g.source === MCP_SOURCE && g.purpose === MCP_PURPOSE && g.active) ?? null);
       setConversations(activeConversationsGrant(grants));
+      setRoster(activeRosterGrant(grants));
       setConsentsRead(true);
     } catch (e) {
       if (live.current) setMessage(e instanceof CloudApiError ? e.message : t('settings.loadFailed'));
@@ -178,6 +184,42 @@ export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLog
       setConversations(null);
       setMessage(t('settings.conversationsRevoked'));
       onConversations('revoked');
+    } catch (e) {
+      if (live.current) setMessage(e instanceof CloudApiError ? e.message : t('settings.revokeFailed'));
+    } finally {
+      if (live.current) setSaving(false);
+    }
+  }
+
+  async function grantRoster() {
+    if (!api) return;
+    setSaving(true);
+    setMessage('');
+    try {
+      const grant = await api.grantRoster();
+      if (!live.current) return;
+      setRoster(grant);
+      setMessage(t('settings.rosterGranted'));
+      onRoster('granted');
+    } catch (e) {
+      if (live.current) setMessage(e instanceof CloudApiError ? e.message : t('settings.saveFailed'));
+    } finally {
+      if (live.current) setSaving(false);
+    }
+  }
+
+  /** Revoking deletes every agent and its line (the server does it in the same step), so it is asked twice. */
+  async function revokeRoster() {
+    if (!api || !roster) return;
+    setSaving(true);
+    setMessage('');
+    setConfirmingRosterRevoke(false);
+    try {
+      await api.revokeConsent(roster.id);
+      if (!live.current) return;
+      setRoster(null);
+      setMessage(t('settings.rosterRevoked'));
+      onRoster('revoked');
     } catch (e) {
       if (live.current) setMessage(e instanceof CloudApiError ? e.message : t('settings.revokeFailed'));
     } finally {
@@ -316,6 +358,39 @@ export function SettingsPanel({ api, theme: p, profile, accountConsoleUrl, onLog
                   {!!conversations && (
                     <Button testID="settings-open-history" p={p} label={t('history.title')} onPress={onOpenHistory} />
                   )}
+                </View>
+              )}
+            </>
+          )}
+        </View>
+      )}
+
+      {api && (
+        <View testID="settings-roster-card" style={card}>
+          <Text style={[styles.kicker, { color: p.subtle }]}>{t('settings.rosterKicker')}</Text>
+          <Text style={[styles.hint, heading]}>{t('roster.consentText', { days: String(ROSTER_LIMITS.lineDays) })}</Text>
+          {consentsRead && (
+            <>
+              <Text testID="settings-roster" style={[styles.hint, heading]}>
+                {roster
+                  ? t('settings.rosterActive', { date: new Date(roster.expiresAt).toLocaleDateString(intlTag()) })
+                  : t('settings.rosterOff')}
+              </Text>
+              {confirmingRosterRevoke ? (
+                <View accessibilityRole="alert">
+                  <Text style={[styles.hint, heading]}>{t('settings.rosterRevokeConfirm')}</Text>
+                  <View style={styles.row}>
+                    <Button testID="settings-roster-revoke-confirm" p={p} primary disabled={saving}
+                      label={t('settings.rosterRevokeYes')} onPress={() => { void revokeRoster(); }} />
+                    <Button testID="settings-roster-revoke-cancel" p={p} label={t('common.cancel')}
+                      onPress={() => setConfirmingRosterRevoke(false)} />
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.row}>
+                  <Button testID="settings-roster-toggle" p={p} primary={!roster} disabled={saving}
+                    label={t(roster ? 'settings.rosterRevoke' : 'settings.rosterGrant')}
+                    onPress={() => { if (roster) setConfirmingRosterRevoke(true); else void grantRoster(); }} />
                 </View>
               )}
             </>

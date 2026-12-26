@@ -1,4 +1,4 @@
-import type { ConsentDto } from './memoryApi';
+import type { ConsentDto, MemoryApi } from './memoryApi';
 import { activeRosterGrant } from './agentRoster';
 import type { InviteAnswer, InviteState } from './pushInvite';
 
@@ -28,4 +28,14 @@ export function shouldOfferRoster(input: {
 }): boolean {
   return input.signedIn && input.consent === 'none' && input.answer === null && !input.shown && !input.busy &&
     input.agents > 0 && input.others.every(state => state === 'none');
+}
+
+/**
+ * One read of the consents for everything the chat does when it opens: the conversations and the roster look at the same list,
+ * so a signed-in chat makes a single `GET /consents` for both. The read starts when somebody asks first, and its failure is
+ * shared (nobody asks again behind the back of the chat): a failure means "unknown", never a guess.
+ */
+export function sharedConsents(api: Pick<MemoryApi, 'listConsents'>): Pick<MemoryApi, 'listConsents'> {
+  let read: Promise<ConsentDto[]> | null = null;
+  return { listConsents: () => (read ??= api.listConsents()) };
 }

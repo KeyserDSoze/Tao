@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-  ROSTER_INVITE_KEY, rosterConsentOf, shouldOfferRoster, type InviteState, type RosterConsent
+  ROSTER_INVITE_KEY, rosterConsentOf, sharedConsents, shouldOfferRoster, type InviteState, type RosterConsent
 } from '../../src/mobile/src/services/rosterInvite';
 import { conversationsInviteState } from '../../src/mobile/src/services/conversationInvite';
 import { loadInviteAnswer, pushInviteState, saveInviteAnswer } from '../../src/mobile/src/services/pushInvite';
@@ -146,6 +146,36 @@ describe('the consent of the roster, as the chat reads it from the grants', () =
     expect(rosterConsentOf([grant({ active: false }), grant({ purpose: 'assistant.agents' })])).toBe('none');
     expect(rosterConsentOf([])).toBe('none');
     expect(rosterConsentOf(null)).toBe('unknown');
+  });
+});
+
+describe('the consents the chat reads when it opens', () => {
+  const grant = (purpose: string): ConsentDto => ({
+    id: purpose, source: 'assistant', purpose, policyVersion: 'x', grantedAt: '', expiresAt: '', revokedAt: null, active: true
+  });
+
+  it('are read once, however many things of the chat ask for them: the conversations and the roster share one request', async () => {
+    const listConsents = vi.fn(async () => [grant('assistant.roster')]);
+    const shared = sharedConsents({ listConsents });
+    const [a, b] = await Promise.all([shared.listConsents(), shared.listConsents()]);
+    expect(await shared.listConsents()).toBe(a);
+    expect(b).toBe(a);
+    expect(listConsents).toHaveBeenCalledOnce();
+  });
+
+  it('share a failure too, and do not ask again behind the back of the chat: the answer is "unknown", never a guess', async () => {
+    const listConsents = vi.fn(async (): Promise<ConsentDto[]> => { throw new Error('down'); });
+    const shared = sharedConsents({ listConsents });
+    await expect(shared.listConsents()).rejects.toThrow('down');
+    await expect(shared.listConsents()).rejects.toThrow('down');
+    expect(listConsents).toHaveBeenCalledOnce();
+    expect(rosterConsentOf(await shared.listConsents().catch(() => null))).toBe('unknown');
+  });
+
+  it('read nothing until somebody asks', () => {
+    const listConsents = vi.fn(async () => []);
+    sharedConsents({ listConsents });
+    expect(listConsents).not.toHaveBeenCalled();
   });
 });
 
