@@ -708,5 +708,26 @@ export const ko: Messages = {
   'agents.dismissLabel': '{name} 임무 해제',
   'agents.simulatedNote': '시뮬레이션 에이전트: 데모에서는 실제로 일하지 않고 아무것도 저장하지 않아요.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': '곁에 남는 에이전트',
+  'roster.invite': '에이전트가 곁에 남아 있게 할까요? 각 에이전트는 당신의 하루 중 한 가지 일에 묶여 있고, 이름과 얼굴이 바뀌지 않으며, 모델로 자신의 한 줄을 써요. 모델에는 카드의 제목과 시간만 보내고 본문은 절대 보내지 않아요. 한 줄은 {days}일 동안 암호화되어 보관되고, 에이전트를 해제하거나 모두 삭제하는 것은 언제든 할 수 있어요.',
+  'roster.accept': '내 에이전트 유지',
+  'roster.enabled': '완료했어요. 이제부터 내 에이전트가 곁에 남아요. 각자 모델로 자신의 한 줄을 써요(하루에 한 번까지).',
+  'roster.later': '알겠어요. 나중에 다시 물어볼게요.',
+  'roster.declined': '알겠어요. 에이전트는 이 세션에만 남고 아무것도 저장하지 않아요. 마음이 바뀌면 설정에서 바꿀 수 있어요.',
+  'roster.consentText': '내 에이전트를 유지합니다. 각 에이전트는 내 하루 중 한 가지 일에 묶여 있고, 이름과 얼굴이 바뀌지 않으며, 모델로 자신의 한 줄을 씁니다. 모델에는 카드의 제목과 시간만 보내고 본문은 절대 보내지 않아요. 한 줄은 {days}일 동안 암호화되어 보관되고, 에이전트를 해제하거나 모두 삭제하는 것은 언제든 할 수 있어요.',
+  'roster.statusConsent': '에이전트 동의가 더 이상 유효하지 않아요. 이제부터 에이전트는 이 세션에만 남아요.',
+  'roster.saveFailed': '에이전트를 켜지 못했어요. 이 세션에만 남아요. 나중에 다시 시도해 주세요.',
+  'roster.dismissFailed': '{name}의 임무를 해제하지 못했어요. 잠시 후 다시 시도해 주세요.',
+  'settings.rosterKicker': '에이전트',
+  'settings.rosterOff': '에이전트는 이 세션에만 남아요. 아무것도 저장되지 않고 다음에 로그인하면 새로 생겨요.',
+  'settings.rosterActive': '내 에이전트가 곁에 남고 한 줄은 암호화돼요. 동의는 {date}까지 유효해요.',
+  'settings.rosterGrant': '내 에이전트 유지하기',
+  'settings.rosterRevoke': '철회하고 모두 삭제',
+  'settings.rosterRevokeConfirm': '동의를 철회하면 모든 에이전트의 임무가 해제되고 그 한 줄이 삭제되며 되돌릴 수 없어요. 계속할까요?',
+  'settings.rosterRevokeYes': '네, 철회하고 삭제',
+  'settings.rosterGranted': '에이전트를 켰어요. 이제부터 곁에 남고 한 줄은 암호화돼요.',
+  'settings.rosterRevoked': '동의를 철회했어요. 에이전트와 그 한 줄을 삭제했어요.',
+
   'error.invalid_page': '데이터를 불러오지 못했어요. 다시 시도해 주세요.'
 };

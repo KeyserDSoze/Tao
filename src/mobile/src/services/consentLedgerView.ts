@@ -3,8 +3,8 @@ import type { ConsentDto, ConsentPageDto, MemoryApi } from './memoryApi';
 
 /** The purposes the server accepts (Tao.Domain/ConsentGrant.cs); each has a translated label in the catalogs. */
 const LEDGER_PURPOSES = new Set([
-  'memory.capture', 'assistant.briefing', 'assistant.agents', 'assistant.conversations', 'speech.browser', 'mcp.access',
-  'notifications.push'
+  'memory.capture', 'assistant.briefing', 'assistant.agents', 'assistant.conversations', 'assistant.roster', 'speech.browser',
+  'mcp.access', 'notifications.push'
 ]);
 
 /** The catalog key that says what a consent is for, or null for a purpose this version does not know (shown as sent). */

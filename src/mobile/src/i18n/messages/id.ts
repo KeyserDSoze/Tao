@@ -708,5 +708,26 @@ export const id: Messages = {
   'agents.dismissLabel': 'Berhentikan {name}',
   'agents.simulatedNote': 'Agen simulasi: di demo mereka tidak benar-benar bekerja dan tidak menyimpan apa pun.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'Agen yang tetap bersamamu',
+  'roster.invite': 'Mau agen-agen itu tetap bersamamu? Masing-masing terikat pada satu hal dalam harimu, dengan nama dan wajah yang tetap, dan menulis barisnya sendiri dengan model: yang dikirim ke model hanya judul dan jam kartu, tidak pernah teksnya. Barisnya tetap terenkripsi selama {days} hari, dan kamu bisa memberhentikan agen atau menghapus semuanya kapan saja.',
+  'roster.accept': 'Simpan agenku',
+  'roster.enabled': 'Selesai: mulai sekarang agen-agenku tetap bersamamu. Masing-masing menulis barisnya dengan model, paling banyak sekali sehari.',
+  'roster.later': 'Baik, nanti aku tanya lagi.',
+  'roster.declined': 'Baik: agen hanya ada di sesi ini dan aku tidak menyimpan apa pun. Kamu bisa berubah pikiran di pengaturan.',
+  'roster.consentText': 'Simpan agenku: masing-masing terikat pada satu hal dalam hariku, dengan nama dan wajah yang tetap, dan menulis barisnya sendiri dengan model. Yang dikirim ke model hanya judul dan jam kartu, tidak pernah teksnya. Barisnya tetap terenkripsi selama {days} hari; aku bisa memberhentikan agen atau menghapus semuanya kapan saja.',
+  'roster.statusConsent': 'Persetujuan untuk agen tidak lagi aktif: mulai sekarang agen hanya ada di sesi ini.',
+  'roster.saveFailed': 'Aku tidak bisa mengaktifkan agen: mereka hanya ada di sesi ini. Coba lagi nanti.',
+  'roster.dismissFailed': 'Aku tidak bisa memberhentikan {name}: coba lagi sebentar lagi.',
+  'settings.rosterKicker': 'AGEN',
+  'settings.rosterOff': 'Agen hanya ada di sesi ini: tidak ada yang disimpan dan saat masuk berikutnya akan muncul agen baru.',
+  'settings.rosterActive': 'Agenmu tetap bersamamu dan barisnya terenkripsi. Persetujuan aktif sampai {date}.',
+  'settings.rosterGrant': 'Simpan agenku',
+  'settings.rosterRevoke': 'Cabut dan hapus semuanya',
+  'settings.rosterRevokeConfirm': 'Mencabut persetujuan memberhentikan semua agen dan menghapus barisnya, dan tidak bisa dibatalkan. Lanjutkan?',
+  'settings.rosterRevokeYes': 'Ya, cabut dan hapus',
+  'settings.rosterGranted': 'Agen diaktifkan: mulai sekarang mereka tetap bersamamu, dengan baris terenkripsi.',
+  'settings.rosterRevoked': 'Persetujuan dicabut: agen dan barisnya sudah dihapus.',
+
   'error.invalid_page': 'Data tidak bisa dimuat. Coba lagi.'
 };

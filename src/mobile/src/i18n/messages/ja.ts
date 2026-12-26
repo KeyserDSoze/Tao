@@ -708,5 +708,26 @@ export const ja: Messages = {
   'agents.dismissLabel': '{name}の任務を解く',
   'agents.simulatedNote': 'シミュレーションのエージェント：デモでは実際には働かず、何も保存しません。',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'ずっとそばにいるエージェント',
+  'roster.invite': 'エージェントをこのままそばに置いておきますか？ それぞれがあなたの一日のひとつの出来事に結びつき、名前と顔は変わらず、モデルを使って自分の一行を書きます。モデルに送られるのはカードのタイトルと時刻だけで、本文は決して送られません。一行は暗号化されて{days}日間残り、エージェントの解任やすべての削除はいつでもできます。',
+  'roster.accept': 'エージェントを残す',
+  'roster.enabled': 'できました。これからは私のエージェントがそばに残ります。それぞれがモデルを使って自分の一行を書きます（1日に1回まで）。',
+  'roster.later': 'わかりました。またあとで聞きますね。',
+  'roster.declined': 'わかりました。エージェントはこのセッションだけに残り、何も保存しません。気が変わったら設定から変えられます。',
+  'roster.consentText': 'エージェントを残す。それぞれが私の一日のひとつの出来事に結びつき、名前と顔は変わらず、モデルを使って自分の一行を書きます。モデルに送られるのはカードのタイトルと時刻だけで、本文は決して送られません。一行は暗号化されて{days}日間残り、エージェントの解任やすべての削除はいつでもできます。',
+  'roster.statusConsent': 'エージェントへの同意が有効ではなくなりました。これからはエージェントはこのセッションだけに残ります。',
+  'roster.saveFailed': 'エージェントをオンにできませんでした。このセッションの間だけ残ります。しばらくしてからもう一度お試しください。',
+  'roster.dismissFailed': '{name}の任務を解けませんでした。少し待ってからもう一度お試しください。',
+  'settings.rosterKicker': 'エージェント',
+  'settings.rosterOff': 'エージェントはこのセッションだけに残ります。何も保存されず、次にサインインしたときに新しく作られます。',
+  'settings.rosterActive': 'あなたのエージェントはそばに残り、その一行は暗号化されます。同意は{date}まで有効です。',
+  'settings.rosterGrant': 'エージェントを残す',
+  'settings.rosterRevoke': '取り消してすべて削除',
+  'settings.rosterRevokeConfirm': '同意を取り消すと、すべてのエージェントの任務が解かれ、その一行も削除されます。元に戻せません。続けますか？',
+  'settings.rosterRevokeYes': 'はい、取り消して削除',
+  'settings.rosterGranted': 'エージェントをオンにしました。これからはそばに残り、一行は暗号化されます。',
+  'settings.rosterRevoked': '同意を取り消しました。エージェントとその一行は削除されました。',
+
   'error.invalid_page': 'データを読み込めませんでした。もう一度お試しください。'
 };

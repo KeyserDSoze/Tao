@@ -714,5 +714,26 @@ export const it = {
   'agents.dismissLabel': 'Congeda {name}',
   'agents.simulatedNote': 'Agenti simulati: nella demo non lavorano davvero e non salvano nulla.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'Agenti che restano con te',
+  'roster.invite': 'Vuoi che gli agenti restino con te? Ognuno resta legato a una cosa della tua giornata, con un nome e un volto fissi, e scrive la sua riga con il modello: al modello vanno solo il titolo e gli orari della carta, mai il testo. La riga resta cifrata {days} giorni e puoi congedare un agente o cancellare tutto quando vuoi.',
+  'roster.accept': 'Tieni i miei agenti',
+  'roster.enabled': 'Fatto: da ora i miei agenti restano con te. Ognuno scrive la sua riga con il modello, al massimo una volta al giorno.',
+  'roster.later': 'Va bene, te lo richiederò più avanti.',
+  'roster.declined': 'Va bene: gli agenti restano solo in questa sessione e non salvo nulla. Puoi cambiare idea dalle impostazioni.',
+  'roster.consentText': 'Tieni i miei agenti: ognuno resta legato a una cosa della mia giornata, con un nome e un volto fissi, e scrive la sua riga con il modello. Al modello vanno solo il titolo e gli orari della carta, mai il testo. La riga resta cifrata {days} giorni; posso congedare un agente o cancellare tutto quando voglio.',
+  'roster.statusConsent': 'Il consenso agli agenti non è più attivo: da ora gli agenti restano solo in questa sessione.',
+  'roster.saveFailed': 'Non riesco ad attivare gli agenti: restano solo in questa sessione. Riprova più tardi.',
+  'roster.dismissFailed': 'Non sono riuscito a congedare {name}: riprova tra poco.',
+  'settings.rosterKicker': 'AGENTI',
+  'settings.rosterOff': 'Gli agenti restano solo in questa sessione: non si salva nulla e al prossimo accesso ne nascono di nuovi.',
+  'settings.rosterActive': 'I tuoi agenti restano con te e la loro riga è cifrata. Consenso attivo fino al {date}.',
+  'settings.rosterGrant': 'Tieni i miei agenti',
+  'settings.rosterRevoke': 'Revoca e cancella tutto',
+  'settings.rosterRevokeConfirm': 'Revocare il consenso congeda tutti gli agenti e cancella le loro righe, e non si può annullare. Vuoi continuare?',
+  'settings.rosterRevokeYes': 'Sì, revoca e cancella',
+  'settings.rosterGranted': 'Agenti attivati: da ora restano con te, con la riga cifrata.',
+  'settings.rosterRevoked': 'Consenso revocato: gli agenti e le loro righe sono stati cancellati.',
+
   'error.invalid_page': 'Non è stato possibile caricare i dati richiesti. Riprova.'
 } as const;

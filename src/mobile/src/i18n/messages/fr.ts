@@ -714,5 +714,26 @@ export const fr: Messages = {
   'agents.dismissLabel': 'Congédier {name}',
   'agents.simulatedNote': 'Agents simulés : dans la démo, ils ne travaillent pas vraiment et n’enregistrent rien.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'Agents qui restent avec toi',
+  'roster.invite': 'Veux-tu que les agents restent avec toi ? Chacun reste lié à une chose de ta journée, avec un nom et un visage fixes, et écrit sa ligne avec le modèle : seuls le titre et les horaires de la carte vont au modèle, jamais le texte. La ligne reste chiffrée {days} jours et tu peux congédier un agent ou tout supprimer quand tu veux.',
+  'roster.accept': 'Garde mes agents',
+  'roster.enabled': 'C’est fait : désormais mes agents restent avec toi. Chacun écrit sa ligne avec le modèle, au plus une fois par jour.',
+  'roster.later': 'D’accord, je te le redemanderai plus tard.',
+  'roster.declined': 'D’accord : les agents restent uniquement dans cette session et je n’enregistre rien. Tu peux changer d’avis dans les réglages.',
+  'roster.consentText': 'Garde mes agents : chacun reste lié à une chose de ma journée, avec un nom et un visage fixes, et écrit sa ligne avec le modèle. Seuls le titre et les horaires de la carte vont au modèle, jamais le texte. La ligne reste chiffrée {days} jours ; je peux congédier un agent ou tout supprimer quand je veux.',
+  'roster.statusConsent': 'Le consentement aux agents n’est plus actif : désormais les agents restent uniquement dans cette session.',
+  'roster.saveFailed': 'Je n’arrive pas à activer les agents : ils restent uniquement dans cette session. Réessaie plus tard.',
+  'roster.dismissFailed': 'Je n’ai pas pu congédier {name} : réessaie dans un instant.',
+  'settings.rosterKicker': 'AGENTS',
+  'settings.rosterOff': 'Les agents restent uniquement dans cette session : rien n’est enregistré et de nouveaux apparaissent à la prochaine connexion.',
+  'settings.rosterActive': 'Tes agents restent avec toi et leur ligne est chiffrée. Consentement actif jusqu’au {date}.',
+  'settings.rosterGrant': 'Garder mes agents',
+  'settings.rosterRevoke': 'Révoquer et tout supprimer',
+  'settings.rosterRevokeConfirm': 'Révoquer le consentement congédie tous les agents et supprime leurs lignes, et ne peut pas être annulé. Veux-tu continuer ?',
+  'settings.rosterRevokeYes': 'Oui, révoquer et supprimer',
+  'settings.rosterGranted': 'Agents activés : désormais ils restent avec toi, leur ligne chiffrée.',
+  'settings.rosterRevoked': 'Consentement révoqué : les agents et leurs lignes ont été supprimés.',
+
   'error.invalid_page': 'Impossible de charger les données. Réessaie.'
 };

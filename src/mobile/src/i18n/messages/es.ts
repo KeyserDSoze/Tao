@@ -714,5 +714,26 @@ export const es: Messages = {
   'agents.dismissLabel': 'Despedir a {name}',
   'agents.simulatedNote': 'Agentes simulados: en la demo no trabajan de verdad y no guardan nada.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'Agentes que se quedan contigo',
+  'roster.invite': '¿Quieres que los agentes se queden contigo? Cada uno queda ligado a una cosa de tu día, con un nombre y una cara fijos, y escribe su línea con el modelo: al modelo solo van el título y las horas de la tarjeta, nunca el texto. La línea se conserva cifrada {days} días y puedes despedir a un agente o borrar todo cuando quieras.',
+  'roster.accept': 'Guarda mis agentes',
+  'roster.enabled': 'Hecho: a partir de ahora mis agentes se quedan contigo. Cada uno escribe su línea con el modelo, como máximo una vez al día.',
+  'roster.later': 'De acuerdo, te lo preguntaré más adelante.',
+  'roster.declined': 'De acuerdo: los agentes quedan solo en esta sesión y no guardo nada. Puedes cambiar de idea en los ajustes.',
+  'roster.consentText': 'Guarda mis agentes: cada uno queda ligado a una cosa de mi día, con un nombre y una cara fijos, y escribe su línea con el modelo. Al modelo solo van el título y las horas de la tarjeta, nunca el texto. La línea se conserva cifrada {days} días; puedo despedir a un agente o borrar todo cuando quiera.',
+  'roster.statusConsent': 'El consentimiento para los agentes ya no está activo: a partir de ahora los agentes quedan solo en esta sesión.',
+  'roster.saveFailed': 'No consigo activar los agentes: quedan solo en esta sesión. Inténtalo de nuevo más tarde.',
+  'roster.dismissFailed': 'No he podido despedir a {name}: inténtalo de nuevo en un momento.',
+  'settings.rosterKicker': 'AGENTES',
+  'settings.rosterOff': 'Los agentes quedan solo en esta sesión: no se guarda nada y en el próximo acceso nacen otros nuevos.',
+  'settings.rosterActive': 'Tus agentes se quedan contigo y su línea está cifrada. Consentimiento activo hasta el {date}.',
+  'settings.rosterGrant': 'Guardar mis agentes',
+  'settings.rosterRevoke': 'Revocar y borrar todo',
+  'settings.rosterRevokeConfirm': 'Revocar el consentimiento despide a todos los agentes y borra sus líneas, y no se puede deshacer. ¿Quieres continuar?',
+  'settings.rosterRevokeYes': 'Sí, revocar y borrar',
+  'settings.rosterGranted': 'Agentes activados: a partir de ahora se quedan contigo, con su línea cifrada.',
+  'settings.rosterRevoked': 'Consentimiento revocado: los agentes y sus líneas se han borrado.',
+
   'error.invalid_page': 'No se pudieron cargar los datos. Inténtalo de nuevo.'
 };

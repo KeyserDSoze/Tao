@@ -714,5 +714,26 @@ export const nl: Messages = {
   'agents.dismissLabel': '{name} ontslaan',
   'agents.simulatedNote': 'Gesimuleerde agenten: in de demo werken ze niet echt en slaan ze niets op.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'Agenten die bij je blijven',
+  'roster.invite': 'Wil je dat de agenten bij je blijven? Elk blijft verbonden aan één ding van je dag, met een vaste naam en een vast gezicht, en schrijft zijn regel met het model: naar het model gaan alleen de titel en de tijden van de kaart, nooit de tekst. De regel blijft {days} dagen versleuteld en je kunt een agent ontslaan of alles verwijderen wanneer je wilt.',
+  'roster.accept': 'Bewaar mijn agenten',
+  'roster.enabled': 'Klaar: vanaf nu blijven mijn agenten bij je. Elk schrijft zijn regel met het model, hooguit één keer per dag.',
+  'roster.later': 'Goed, ik vraag het later nog eens.',
+  'roster.declined': 'Goed: de agenten blijven alleen in deze sessie en ik bewaar niets. Je kunt in de instellingen van gedachten veranderen.',
+  'roster.consentText': 'Bewaar mijn agenten: elk blijft verbonden aan één ding van mijn dag, met een vaste naam en een vast gezicht, en schrijft zijn regel met het model. Naar het model gaan alleen de titel en de tijden van de kaart, nooit de tekst. De regel blijft {days} dagen versleuteld; ik kan een agent ontslaan of alles verwijderen wanneer ik wil.',
+  'roster.statusConsent': 'De toestemming voor agenten is niet meer actief: vanaf nu blijven de agenten alleen in deze sessie.',
+  'roster.saveFailed': 'Ik kan de agenten niet inschakelen: ze blijven alleen in deze sessie. Probeer het later opnieuw.',
+  'roster.dismissFailed': 'Ik kon {name} niet ontslaan: probeer het zo meteen opnieuw.',
+  'settings.rosterKicker': 'AGENTEN',
+  'settings.rosterOff': 'De agenten blijven alleen in deze sessie: er wordt niets bewaard en bij de volgende keer inloggen ontstaan er nieuwe.',
+  'settings.rosterActive': 'Je agenten blijven bij je en hun regel is versleuteld. Toestemming actief tot {date}.',
+  'settings.rosterGrant': 'Mijn agenten bewaren',
+  'settings.rosterRevoke': 'Intrekken en alles verwijderen',
+  'settings.rosterRevokeConfirm': 'Het intrekken van de toestemming ontslaat alle agenten en verwijdert hun regels en kan niet ongedaan worden gemaakt. Wil je doorgaan?',
+  'settings.rosterRevokeYes': 'Ja, intrekken en verwijderen',
+  'settings.rosterGranted': 'Agenten ingeschakeld: vanaf nu blijven ze bij je, met een versleutelde regel.',
+  'settings.rosterRevoked': 'Toestemming ingetrokken: de agenten en hun regels zijn verwijderd.',
+
   'error.invalid_page': 'De gegevens konden niet worden geladen. Probeer het opnieuw.'
 };

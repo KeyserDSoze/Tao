@@ -714,5 +714,26 @@ export const tr: Messages = {
   'agents.dismissLabel': '{name} adlı ajanı görevden al',
   'agents.simulatedNote': 'Simüle ajanlar: demoda gerçekten çalışmazlar ve hiçbir şey kaydetmezler.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'Seninle kalan ajanlar',
+  'roster.invite': 'Ajanlar seninle kalsın mı? Her biri gününün tek bir şeyine bağlı kalır, sabit bir adı ve yüzü vardır ve satırını modelle yazar: modele yalnızca kartın başlığı ve saatleri gider, metni asla. Satır {days} gün şifreli kalır ve bir ajanı görevden alabilir ya da her şeyi istediğin zaman silebilirsin.',
+  'roster.accept': 'Ajanlarımı sakla',
+  'roster.enabled': 'Tamam: bundan sonra ajanlarım seninle kalıyor. Her biri satırını modelle yazar, en fazla günde bir kez.',
+  'roster.later': 'Peki, daha sonra yine soracağım.',
+  'roster.declined': 'Peki: ajanlar yalnızca bu oturumda kalır ve hiçbir şey kaydetmem. Fikrini ayarlardan değiştirebilirsin.',
+  'roster.consentText': 'Ajanlarımı sakla: her biri günümün tek bir şeyine bağlı kalır, sabit bir adı ve yüzü vardır ve satırını modelle yazar. Modele yalnızca kartın başlığı ve saatleri gider, metni asla. Satır {days} gün şifreli kalır; bir ajanı görevden alabilir ya da her şeyi istediğim zaman silebilirim.',
+  'roster.statusConsent': 'Ajanlar için onay artık etkin değil: bundan sonra ajanlar yalnızca bu oturumda kalır.',
+  'roster.saveFailed': 'Ajanları açamadım: yalnızca bu oturumda kalırlar. Lütfen daha sonra yeniden dene.',
+  'roster.dismissFailed': '{name} görevden alınamadı: lütfen biraz sonra yeniden dene.',
+  'settings.rosterKicker': 'AJANLAR',
+  'settings.rosterOff': 'Ajanlar yalnızca bu oturumda kalır: hiçbir şey kaydedilmez ve bir sonraki girişte yenileri oluşur.',
+  'settings.rosterActive': 'Ajanların seninle kalıyor ve satırları şifreli. Onay {date} tarihine kadar geçerli.',
+  'settings.rosterGrant': 'Ajanlarımı sakla',
+  'settings.rosterRevoke': 'Geri al ve her şeyi sil',
+  'settings.rosterRevokeConfirm': 'Onayı geri almak tüm ajanları görevden alır ve satırlarını siler, geri alınamaz. Devam etmek istiyor musun?',
+  'settings.rosterRevokeYes': 'Evet, geri al ve sil',
+  'settings.rosterGranted': 'Ajanlar açıldı: bundan sonra seninle kalırlar, satırları şifreli.',
+  'settings.rosterRevoked': 'Onay geri alındı: ajanlar ve satırları silindi.',
+
   'error.invalid_page': 'Veriler yüklenemedi. Lütfen yeniden dene.'
 };

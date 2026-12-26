@@ -714,5 +714,26 @@ export const pt: Messages = {
   'agents.dismissLabel': 'Dispensar {name}',
   'agents.simulatedNote': 'Agentes simulados: na demo, eles não trabalham de verdade e não salvam nada.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'Agentes que ficam com você',
+  'roster.invite': 'Quer que os agentes fiquem com você? Cada um fica ligado a uma coisa do seu dia, com um nome e um rosto fixos, e escreve a sua linha com o modelo: ao modelo vão só o título e os horários do cartão, nunca o texto. A linha fica cifrada {days} dias e você pode dispensar um agente ou apagar tudo quando quiser.',
+  'roster.accept': 'Guarde meus agentes',
+  'roster.enabled': 'Pronto: a partir de agora meus agentes ficam com você. Cada um escreve a sua linha com o modelo, no máximo uma vez por dia.',
+  'roster.later': 'Tudo bem, pergunto de novo mais tarde.',
+  'roster.declined': 'Tudo bem: os agentes ficam só nesta sessão e não guardo nada. Você pode mudar de ideia nas configurações.',
+  'roster.consentText': 'Guarde meus agentes: cada um fica ligado a uma coisa do meu dia, com um nome e um rosto fixos, e escreve a sua linha com o modelo. Ao modelo vão só o título e os horários do cartão, nunca o texto. A linha fica cifrada {days} dias; posso dispensar um agente ou apagar tudo quando quiser.',
+  'roster.statusConsent': 'O consentimento para os agentes não está mais ativo: a partir de agora os agentes ficam só nesta sessão.',
+  'roster.saveFailed': 'Não consegui ativar os agentes: eles ficam só nesta sessão. Tente de novo mais tarde.',
+  'roster.dismissFailed': 'Não consegui dispensar {name}: tente de novo daqui a pouco.',
+  'settings.rosterKicker': 'AGENTES',
+  'settings.rosterOff': 'Os agentes ficam só nesta sessão: nada é guardado e no próximo acesso nascem outros novos.',
+  'settings.rosterActive': 'Seus agentes ficam com você e a linha deles é cifrada. Consentimento ativo até {date}.',
+  'settings.rosterGrant': 'Guardar meus agentes',
+  'settings.rosterRevoke': 'Revogar e apagar tudo',
+  'settings.rosterRevokeConfirm': 'Revogar o consentimento dispensa todos os agentes e apaga as linhas deles, e não pode ser desfeito. Quer continuar?',
+  'settings.rosterRevokeYes': 'Sim, revogar e apagar',
+  'settings.rosterGranted': 'Agentes ativados: a partir de agora ficam com você, com a linha cifrada.',
+  'settings.rosterRevoked': 'Consentimento revogado: os agentes e as linhas deles foram apagados.',
+
   'error.invalid_page': 'Não foi possível carregar os dados. Tente de novo.'
 };

@@ -714,5 +714,26 @@ export const en: Messages = {
   'agents.dismissLabel': 'Dismiss {name}',
   'agents.simulatedNote': 'Simulated agents: in the demo they do not really work and save nothing.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'Agents that stay with you',
+  'roster.invite': 'Would you like the agents to stay with you? Each one stays tied to one thing in your day, with a name and a face that don’t change, and writes its line with the model: only the title and the times of the card go to the model, never the text. The line stays encrypted for {days} days, and you can dismiss an agent or delete everything whenever you like.',
+  'roster.accept': 'Keep my agents',
+  'roster.enabled': 'Done: from now on my agents stay with you. Each one writes its line with the model, at most once a day.',
+  'roster.later': 'Okay, I’ll ask again later.',
+  'roster.declined': 'Okay: the agents stay in this session only and I save nothing. You can change your mind in the settings.',
+  'roster.consentText': 'Keep my agents: each one stays tied to one thing in my day, with a name and a face that don’t change, and writes its line with the model. Only the title and the times of the card go to the model, never the text. The line stays encrypted for {days} days; I can dismiss an agent or delete everything whenever I like.',
+  'roster.statusConsent': 'Consent for agents is no longer active: from now on the agents stay in this session only.',
+  'roster.saveFailed': 'I couldn’t turn the agents on: they stay in this session only. Please try again later.',
+  'roster.dismissFailed': 'I couldn’t dismiss {name}: please try again in a moment.',
+  'settings.rosterKicker': 'AGENTS',
+  'settings.rosterOff': 'The agents stay in this session only: nothing is saved and new ones appear the next time you sign in.',
+  'settings.rosterActive': 'Your agents stay with you and their line is encrypted. Consent active until {date}.',
+  'settings.rosterGrant': 'Keep my agents',
+  'settings.rosterRevoke': 'Revoke and delete everything',
+  'settings.rosterRevokeConfirm': 'Revoking the consent dismisses all the agents and deletes their lines, and cannot be undone. Do you want to continue?',
+  'settings.rosterRevokeYes': 'Yes, revoke and delete',
+  'settings.rosterGranted': 'Agents turned on: from now on they stay with you, with their line encrypted.',
+  'settings.rosterRevoked': 'Consent revoked: the agents and their lines were deleted.',
+
   'error.invalid_page': 'The data could not be loaded. Please try again.'
 };

@@ -728,5 +728,26 @@ export const pl: Messages = {
   'agents.dismissLabel': 'Zwolnij agenta: {name}',
   'agents.simulatedNote': 'Symulowani agenci: w demo nie pracują naprawdę i niczego nie zapisują.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'Agenci, którzy zostają z Tobą',
+  'roster.invite': 'Czy agenci mają zostać z Tobą? Każdy jest związany z jedną sprawą z Twojego dnia, ma stałe imię i twarz, i pisze swój wiersz za pomocą modelu: do modelu trafiają tylko tytuł i godziny karty, nigdy jej tekst. Wiersz pozostaje zaszyfrowany przez {days} dni, a Ty możesz zwolnić agenta lub usunąć wszystko w dowolnej chwili.',
+  'roster.accept': 'Zachowaj moich agentów',
+  'roster.enabled': 'Gotowe: od teraz moi agenci zostają z Tobą. Każdy pisze swój wiersz za pomocą modelu, najwyżej raz dziennie.',
+  'roster.later': 'Dobrze, zapytam później.',
+  'roster.declined': 'Dobrze: agenci zostają tylko w tej sesji i niczego nie zapisuję. Możesz zmienić zdanie w ustawieniach.',
+  'roster.consentText': 'Zachowaj moich agentów: każdy jest związany z jedną sprawą z mojego dnia, ma stałe imię i twarz, i pisze swój wiersz za pomocą modelu. Do modelu trafiają tylko tytuł i godziny karty, nigdy jej tekst. Wiersz pozostaje zaszyfrowany przez {days} dni; mogę zwolnić agenta lub usunąć wszystko w dowolnej chwili.',
+  'roster.statusConsent': 'Zgoda na agentów nie jest już aktywna: od teraz agenci zostają tylko w tej sesji.',
+  'roster.saveFailed': 'Nie udało się włączyć agentów: zostają tylko w tej sesji. Spróbuj ponownie później.',
+  'roster.dismissFailed': 'Nie udało się zwolnić agenta {name}: spróbuj ponownie za chwilę.',
+  'settings.rosterKicker': 'AGENCI',
+  'settings.rosterOff': 'Agenci zostają tylko w tej sesji: nic nie jest zapisywane, a przy następnym logowaniu pojawią się nowi.',
+  'settings.rosterActive': 'Twoi agenci zostają z Tobą, a ich wiersz jest zaszyfrowany. Zgoda aktywna do {date}.',
+  'settings.rosterGrant': 'Zachowaj moich agentów',
+  'settings.rosterRevoke': 'Cofnij zgodę i usuń wszystko',
+  'settings.rosterRevokeConfirm': 'Cofnięcie zgody zwalnia wszystkich agentów i usuwa ich wiersze, a tego nie można anulować. Chcesz kontynuować?',
+  'settings.rosterRevokeYes': 'Tak, cofnij i usuń',
+  'settings.rosterGranted': 'Agenci włączeni: od teraz zostają z Tobą, a ich wiersz jest zaszyfrowany.',
+  'settings.rosterRevoked': 'Zgoda cofnięta: agenci i ich wiersze zostały usunięte.',
+
   'error.invalid_page': 'Nie udało się wczytać danych. Spróbuj ponownie.'
 };

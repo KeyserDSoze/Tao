@@ -714,5 +714,26 @@ export const de: Messages = {
   'agents.dismissLabel': '{name} entlassen',
   'agents.simulatedNote': 'Simulierte Agenten: In der Demo arbeiten sie nicht wirklich und speichern nichts.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'Agenten, die bei dir bleiben',
+  'roster.invite': 'Sollen die Agenten bei dir bleiben? Jeder bleibt an eine Sache deines Tages gebunden, mit einem festen Namen und Gesicht, und schreibt seine Zeile mit dem Modell: Ans Modell gehen nur der Titel und die Zeiten der Karte, nie der Text. Die Zeile bleibt {days} Tage verschlüsselt, und du kannst einen Agenten entlassen oder alles löschen, wann du willst.',
+  'roster.accept': 'Meine Agenten behalten',
+  'roster.enabled': 'Erledigt: Ab jetzt bleiben meine Agenten bei dir. Jeder schreibt seine Zeile mit dem Modell, höchstens einmal am Tag.',
+  'roster.later': 'In Ordnung, ich frage später noch einmal.',
+  'roster.declined': 'In Ordnung: Die Agenten bleiben nur in dieser Sitzung und ich speichere nichts. Du kannst es dir in den Einstellungen anders überlegen.',
+  'roster.consentText': 'Behalte meine Agenten: Jeder bleibt an eine Sache meines Tages gebunden, mit einem festen Namen und Gesicht, und schreibt seine Zeile mit dem Modell. Ans Modell gehen nur der Titel und die Zeiten der Karte, nie der Text. Die Zeile bleibt {days} Tage verschlüsselt; ich kann einen Agenten entlassen oder alles löschen, wann ich will.',
+  'roster.statusConsent': 'Die Einwilligung für Agenten ist nicht mehr aktiv: Ab jetzt bleiben die Agenten nur in dieser Sitzung.',
+  'roster.saveFailed': 'Ich konnte die Agenten nicht aktivieren: Sie bleiben nur in dieser Sitzung. Versuche es später noch einmal.',
+  'roster.dismissFailed': '{name} konnte nicht entlassen werden: Versuche es gleich noch einmal.',
+  'settings.rosterKicker': 'AGENTEN',
+  'settings.rosterOff': 'Die Agenten bleiben nur in dieser Sitzung: Es wird nichts gespeichert, und bei der nächsten Anmeldung entstehen neue.',
+  'settings.rosterActive': 'Deine Agenten bleiben bei dir, ihre Zeile ist verschlüsselt. Einwilligung aktiv bis {date}.',
+  'settings.rosterGrant': 'Meine Agenten behalten',
+  'settings.rosterRevoke': 'Widerrufen und alles löschen',
+  'settings.rosterRevokeConfirm': 'Der Widerruf der Einwilligung entlässt alle Agenten und löscht ihre Zeilen und kann nicht rückgängig gemacht werden. Möchtest du fortfahren?',
+  'settings.rosterRevokeYes': 'Ja, widerrufen und löschen',
+  'settings.rosterGranted': 'Agenten aktiviert: Ab jetzt bleiben sie bei dir, ihre Zeile ist verschlüsselt.',
+  'settings.rosterRevoked': 'Einwilligung widerrufen: Die Agenten und ihre Zeilen wurden gelöscht.',
+
   'error.invalid_page': 'Die Daten konnten nicht geladen werden. Versuche es noch einmal.'
 };

@@ -708,5 +708,26 @@ export const vi: Messages = {
   'agents.dismissLabel': 'Cho {name} nghỉ',
   'agents.simulatedNote': 'Tác nhân mô phỏng: trong bản demo, chúng không thực sự làm việc và không lưu gì cả.',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': 'Tác nhân luôn ở bên bạn',
+  'roster.invite': 'Bạn có muốn các tác nhân ở lại bên bạn không? Mỗi tác nhân gắn với một việc trong ngày của bạn, có tên và gương mặt cố định, và viết dòng của mình bằng mô hình: mô hình chỉ nhận tiêu đề và giờ của thẻ, không bao giờ nhận nội dung. Dòng đó được mã hóa và giữ {days} ngày, và bạn có thể cho một tác nhân nghỉ hoặc xóa tất cả bất cứ lúc nào.',
+  'roster.accept': 'Giữ các tác nhân của tôi',
+  'roster.enabled': 'Xong rồi: từ giờ các tác nhân của mình ở lại bên bạn. Mỗi tác nhân viết dòng của mình bằng mô hình, tối đa một lần mỗi ngày.',
+  'roster.later': 'Được, mình sẽ hỏi lại sau.',
+  'roster.declined': 'Được: các tác nhân chỉ ở trong phiên này và mình không lưu gì cả. Bạn có thể đổi ý trong phần cài đặt.',
+  'roster.consentText': 'Giữ các tác nhân của tôi: mỗi tác nhân gắn với một việc trong ngày của tôi, có tên và gương mặt cố định, và viết dòng của mình bằng mô hình. Mô hình chỉ nhận tiêu đề và giờ của thẻ, không bao giờ nhận nội dung. Dòng đó được mã hóa và giữ {days} ngày; tôi có thể cho một tác nhân nghỉ hoặc xóa tất cả bất cứ lúc nào.',
+  'roster.statusConsent': 'Sự đồng ý cho các tác nhân không còn hiệu lực: từ giờ các tác nhân chỉ ở trong phiên này.',
+  'roster.saveFailed': 'Mình không bật được các tác nhân: chúng chỉ ở trong phiên này. Hãy thử lại sau.',
+  'roster.dismissFailed': 'Mình không cho {name} nghỉ được: hãy thử lại sau một lát.',
+  'settings.rosterKicker': 'TÁC NHÂN',
+  'settings.rosterOff': 'Các tác nhân chỉ ở trong phiên này: không lưu gì cả và lần đăng nhập sau sẽ có tác nhân mới.',
+  'settings.rosterActive': 'Các tác nhân ở lại bên bạn và dòng của chúng được mã hóa. Sự đồng ý có hiệu lực đến {date}.',
+  'settings.rosterGrant': 'Giữ các tác nhân của tôi',
+  'settings.rosterRevoke': 'Thu hồi và xóa tất cả',
+  'settings.rosterRevokeConfirm': 'Thu hồi sự đồng ý sẽ cho tất cả tác nhân nghỉ và xóa các dòng của chúng, và không thể hoàn tác. Bạn có muốn tiếp tục không?',
+  'settings.rosterRevokeYes': 'Có, thu hồi và xóa',
+  'settings.rosterGranted': 'Đã bật các tác nhân: từ giờ chúng ở lại bên bạn, dòng được mã hóa.',
+  'settings.rosterRevoked': 'Đã thu hồi sự đồng ý: các tác nhân và dòng của chúng đã bị xóa.',
+
   'error.invalid_page': 'Không tải được dữ liệu. Hãy thử lại.'
 };

@@ -708,5 +708,26 @@ export const zh: Messages = {
   'agents.dismissLabel': '解除{name}的任务',
   'agents.simulatedNote': '模拟智能体：在演示中它们并不会真正工作，也不会保存任何内容。',
 
+  // The roster of agents that stay with the user (#300): the consent, its invite and its settings.
+  'ledger.purpose.assistant.roster': '一直陪着你的智能体',
+  'roster.invite': '要让智能体留在你身边吗？每个智能体都绑定你一天中的某一件事，拥有固定的名字和面孔，并用模型写下自己的一行：发送给模型的只有卡片的标题和时间，绝不发送正文。这一行会加密保留 {days} 天，你可以随时让某个智能体退下，或删除所有内容。',
+  'roster.accept': '保留我的智能体',
+  'roster.enabled': '好了：从现在起，我的智能体会留在你身边。每个智能体用模型写下自己的一行，每天最多一次。',
+  'roster.later': '好的，我稍后再问你。',
+  'roster.declined': '好的：智能体只保留在本次会话中，我不会保存任何内容。你可以随时在设置中改变主意。',
+  'roster.consentText': '保留我的智能体：每个智能体都绑定我一天中的某一件事，拥有固定的名字和面孔，并用模型写下自己的一行。发送给模型的只有卡片的标题和时间，绝不发送正文。这一行会加密保留 {days} 天；我可以随时让某个智能体退下，或删除所有内容。',
+  'roster.statusConsent': '智能体的同意已失效：从现在起智能体只保留在本次会话中。',
+  'roster.saveFailed': '无法开启智能体：它们只保留在本次会话中。请稍后再试。',
+  'roster.dismissFailed': '无法让 {name} 退下：请稍后再试。',
+  'settings.rosterKicker': '智能体',
+  'settings.rosterOff': '智能体只保留在本次会话中：不会保存任何内容，下次登录时会生成新的智能体。',
+  'settings.rosterActive': '你的智能体会留在你身边，它们的那一行已加密。同意有效期至 {date}。',
+  'settings.rosterGrant': '保留我的智能体',
+  'settings.rosterRevoke': '撤销并全部删除',
+  'settings.rosterRevokeConfirm': '撤销同意会让所有智能体退下并删除它们的那一行，且无法恢复。要继续吗？',
+  'settings.rosterRevokeYes': '是，撤销并删除',
+  'settings.rosterGranted': '已开启智能体：从现在起它们会留在你身边，那一行已加密。',
+  'settings.rosterRevoked': '同意已撤销：智能体及其那一行已删除。',
+
   'error.invalid_page': '无法加载数据。请重试。'
 };
