@@ -67,7 +67,7 @@ e dicono ciascuno una cosa sul mondo dell'utente, con volti a mattoncini casuali
 | #298 | A11 | Superficie solo chat e sistema visivo (sistema visivo fatto nella 0.7.0; restano l'intestazione e le viste come fogli sopra la chat) |
 | #299 | A12 | Avatar a mattoncini: funzione del seme, assemblaggio (fatto nella 0.7.0, chiusa) |
 | #301 | A13 | Voci degli agenti nella chat: una per carta aperta, simulate nella demo, etichettate (fatto nella 0.7.0, chiusa; senza roster sul server) |
-| #300 | A14 | Roster degli agenti sul server: tabelle sigillate, sola lettura, riga scritta dal modello con consenso (da fare; affina #284) |
+| #300 | A14 | Roster degli agenti sul server: tabelle sigillate, sola lettura, riga scritta dal modello con consenso (fatto nella 0.8.0: consenso `assistant.roster`, un massimo di cinque agenti, una riga al giorno; contratto in [agent-roster.md](agent-roster.md); affina #284) |
 
 Dopo #300 restano la creazione automatica dell'Organizzatore (#288) e le esecuzioni in background (#289), che richiedono la
 conferma degli emendamenti dell'ADR 0115 al 0114.

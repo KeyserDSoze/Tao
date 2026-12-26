@@ -93,10 +93,10 @@ describe('the consent ledger shows what a consent is for in the language of the 
   const backendPurposes = [...readFileSync(path.resolve(__dirname, '../../src/backend/Tao.Domain/ConsentGrant.cs'), 'utf8')
     .matchAll(/public const string \w+ = "([a-z]+(?:\.[a-z]+)+)";/g)].map(m => m[1]);
 
-  // `assistant.conversations` (#281) is added to ConsentGrant.cs by the server side of the same issue: this test holds
-  // both before and after that lands, and every purpose the source declares must be labeled by the it.each below.
+  // `assistant.conversations` (#281) and `assistant.roster` (#300) were added to ConsentGrant.cs by the server side of their
+  // issues: every purpose the source declares must be labeled by the it.each below.
   const olderPurposes = ['assistant.agents', 'assistant.briefing', 'mcp.access', 'memory.capture', 'notifications.push', 'speech.browser'];
-  const knownPurposes = [...olderPurposes, 'assistant.conversations'].sort();
+  const knownPurposes = [...olderPurposes, 'assistant.conversations', 'assistant.roster'].sort();
 
   it('reads the purposes the server accepts from its source, so a new one cannot ship without a label', () => {
     expect(backendPurposes).toEqual(expect.arrayContaining(olderPurposes));

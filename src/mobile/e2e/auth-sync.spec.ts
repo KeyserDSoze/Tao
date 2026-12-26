@@ -12,11 +12,12 @@ const password = process.env.TAO_E2E_PASSWORD ?? '';
 // The ledger names a consent by what it is for, in the language of the browser of the specs (Italian).
 const noteSaving = italian['ledger.purpose.memory.capture'];
 
-// The offers of notifications and of keeping the conversations are cards in the chat (the second one hides the hints
-// while it is open): the specs that are about something else decline both up front.
+// The offers of notifications, of keeping the conversations and of keeping the agents are cards in the chat (the last two hide the hints
+// while it is open): the specs that are about something else decline them up front.
 const declineOffers = () => {
   window.localStorage.setItem('tao.push.invite', 'never');
   window.localStorage.setItem('tao.conversations.invite', 'never');
+  window.localStorage.setItem('tao.roster.invite', 'never');
 };
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(declineOffers);

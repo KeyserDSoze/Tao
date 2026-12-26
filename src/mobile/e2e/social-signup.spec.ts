@@ -5,12 +5,13 @@ import { test, expect, type Page } from '@playwright/test';
 test.skip(process.env.TAO_SOCIAL_E2E !== '1', 'Run via docker/keycloak/e2e/social-e2e.ps1.');
 test.describe.configure({ mode: 'serial' });
 
-// The offers of notifications and of keeping the conversations are cards in the chat (the second one hides the hints
-// while it is open): these specs are about something else and decline both up front.
+// The offers of notifications, of keeping the conversations and of keeping the agents are cards in the chat (the last two hide the hints
+// while it is open): these specs are about something else and decline them up front.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem('tao.push.invite', 'never');
     window.localStorage.setItem('tao.conversations.invite', 'never');
+    window.localStorage.setItem('tao.roster.invite', 'never');
   });
 });
 

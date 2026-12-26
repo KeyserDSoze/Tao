@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.8.0",
+    "date": "2026-12-26",
+    "notes": {
+      "en": [
+        "Agents that stay: if you agree, with a switch of its own, the agents of your open cards are kept on your account, encrypted, and you find the same faces each time you open Tao.",
+        "One line a day, written by the model and labelled AI: each agent says one thing about its card. The model sees only the title and the times of the card, never the counterpart, the text or the links.",
+        "At most five agents; a line lives 30 days and an agent you do not use 90. Dismiss one whenever you like, or turn the roster off: everything it kept is deleted at once.",
+        "Without the switch nothing changes, and in the public demo the agents are still simulated and say so."
+      ],
+      "it": [
+        "Agenti che restano: se sei d'accordo, con un interruttore tutto suo, gli agenti delle tue carte aperte vengono conservati sul tuo account, cifrati, e ritrovi gli stessi volti a ogni apertura di Tao.",
+        "Una riga al giorno, scritta dal modello ed etichettata AI: ogni agente dice una cosa sulla sua carta. Il modello vede solo il titolo e gli orari della carta, mai la controparte, il testo o i link.",
+        "Al massimo cinque agenti; una riga dura 30 giorni e un agente che non usi 90. Congedane uno quando vuoi, o spegni il roster: tutto ciò che conservava viene cancellato subito.",
+        "Senza l'interruttore non cambia nulla, e nella demo pubblica gli agenti restano simulati e lo dicono."
+      ]
+    }
+  },
+  {
     "version": "0.7.0",
     "date": "2026-12-26",
     "notes": {

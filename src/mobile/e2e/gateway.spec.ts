@@ -6,12 +6,13 @@ test.skip(process.env.TAO_GATEWAY_E2E !== '1', 'Run via the gateway CI job.');
 const username = process.env.TAO_E2E_USER1 ?? '';
 const password = process.env.TAO_E2E_PASSWORD ?? '';
 
-// The offers of notifications and of keeping the conversations are cards in the chat (the second one hides the hints
-// while it is open): these specs are about something else and decline both up front.
+// The offers of notifications, of keeping the conversations and of keeping the agents are cards in the chat (the last two hide the hints
+// while it is open): these specs are about something else and decline them up front.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem('tao.push.invite', 'never');
     window.localStorage.setItem('tao.conversations.invite', 'never');
+    window.localStorage.setItem('tao.roster.invite', 'never');
   });
 });
 
@@ -67,6 +68,18 @@ test('single port: chat-first setup saved in PostgreSQL, settings, voice consent
   await expect(page.getByTestId('settings-speech')).toContainText('attivi fino al', { timeout: 15_000 });
   await page.getByTestId('settings-speech-revoke').click();
   await expect(page.getByTestId('settings-message')).toContainText('revocati', { timeout: 15_000 });
+  // The roster of agents has a consent of its own, through the real server and its schema: granting it makes the chat read the
+  // (empty) roster with GET /agents, and revoking it, after the second question, withdraws it.
+  await expect(page.getByTestId('settings-roster')).toContainText('solo in questa sessione', { timeout: 15_000 });
+  const listed = page.waitForResponse(r => r.request().method() === 'GET' && new URL(r.url()).pathname === '/api/v1/agents');
+  await page.getByTestId('settings-roster-toggle').click();
+  await expect(page.getByTestId('settings-message')).toContainText('Agenti attivati', { timeout: 15_000 });
+  expect((await listed).status()).toBe(200);
+  await expect(page.getByTestId('settings-roster')).toContainText('Consenso attivo fino al');
+  await page.getByTestId('settings-roster-toggle').click();
+  await page.getByTestId('settings-roster-revoke-confirm').click();
+  await expect(page.getByTestId('settings-message')).toContainText('Consenso revocato', { timeout: 15_000 });
+  await expect(page.getByTestId('settings-roster')).toContainText('solo in questa sessione');
   await expect(page.getByTestId('settings-account')).toContainText('Microsoft 365 di lavoro');
   await expect(page.getByTestId('delegation-chats.read')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('delegation-tasks.read')).toHaveAttribute('aria-pressed', 'false');
