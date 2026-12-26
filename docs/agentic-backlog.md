@@ -55,3 +55,19 @@ di accettazione verificabili, test che falliscono prima dell'implementazione ([b
 | #287 | A8 | Calibrazione del Gemello |
 | #288 | A9 | Organizzatore v1 |
 | #289 | A10 | Esecuzioni in background |
+
+## Chat con agenti con un volto ([ADR 0115](../adr/0115-agent-chat-and-brick-avatars.md), [agent-voices.md](agent-voices.md))
+
+Richiesta del 2026-12-26: interfaccia più coinvolgente, minimale e futuristica, «solo chat»; agenti che si creano, parlano
+e dicono ciascuno una cosa sul mondo dell'utente, con volti a mattoncini casuali che si compongono.
+
+| Issue | Codice | Titolo |
+|---|---|---|
+| #297 | A2b | L'invito alle conversazioni compare prima di «Configura Tao» e nasconde i suggerimenti (decisione di prodotto da prendere) |
+| #298 | A11 | Superficie solo chat e sistema visivo (fatto nella 0.7.0) |
+| #299 | A12 | Avatar a mattoncini: funzione del seme, assemblaggio (fatto nella 0.7.0) |
+| #301 | A13 | Voci degli agenti nella chat: una per carta aperta, simulate nella demo, etichettate (fatto nella 0.7.0; senza roster sul server) |
+| #300 | A14 | Roster degli agenti sul server: tabelle sigillate, sola lettura, riga scritta dal modello con consenso (da fare; affina #284) |
+
+Dopo #300 restano la creazione automatica dell'Organizzatore (#288) e le esecuzioni in background (#289), che richiedono la
+conferma degli emendamenti dell'ADR 0115 al 0114.

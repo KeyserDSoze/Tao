@@ -144,7 +144,10 @@ Quattro viste: **chat** (`ChatHome`, la home; deck, piano del giorno e brainstor
 chat), **impostazioni** (`SettingsPanel`, avatar in alto a destra: account, deleghe per account,
 `ConnectionsPanel`, consenso alle conversazioni), **note e privacy** (timeline, consensi, export, cancellazione),
 **storico** (`HistoryPanel`). La chat resta
-montata mentre si cambia vista. Logica pura e testata con Vitest: `setupFlow.ts` (domande e
+montata mentre si cambia vista. Dalla 0.7.0 la chat mostra anche gli **agenti con un volto**: una scheda per ognuna
+delle prime tre carte aperte di Oggi (widget `agent` dello store, mai salvato) e una fila di volti sotto il simbolo; il
+volto è una funzione pura del seme (`brickAvatar.ts`) e le etichette dicono da dove viene la riga (vedi
+[agent-voices.md](agent-voices.md), [ADR 0115](../adr/0115-agent-chat-and-brick-avatars.md)). Logica pura e testata con Vitest: `setupFlow.ts` (domande e
 risposte ammesse), `chatScript.ts` (parole chiave, saluto, spunti). Rotta `/connections/callback`
 per i popup OAuth.
 
