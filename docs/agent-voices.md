@@ -50,6 +50,9 @@ dell'agente; con il roster sul server (#300) sarà casuale alla creazione.
   degli emendamenti dell'ADR 0115 al 0114 (§6 e §7) e i punti aperti elencati lì (approvazione prima o annuncio dopo,
   tetto di 5 agenti attivi, conservazione 30 giorni per le righe e 90 per un agente mai usato, una esecuzione al giorno).
 - «Congeda» vale per la sessione; non si salva nulla.
+- **Intestazione e viste come fogli** (resto di #298): l'intestazione è più leggera (marchio e accesso) ma c'è ancora, e note,
+  impostazioni, storico e collegamenti restano viste con il tasto indietro, non fogli sopra la chat.
+- La fila dei volti sta sotto il simbolo di Tao, non sopra il campo di scrittura come dice #301.
 
 ## Invarianti
 

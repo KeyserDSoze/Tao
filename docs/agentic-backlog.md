@@ -64,9 +64,9 @@ e dicono ciascuno una cosa sul mondo dell'utente, con volti a mattoncini casuali
 | Issue | Codice | Titolo |
 |---|---|---|
 | #297 | A2b | L'invito alle conversazioni compare prima di «Configura Tao» e nasconde i suggerimenti (decisione di prodotto da prendere) |
-| #298 | A11 | Superficie solo chat e sistema visivo (fatto nella 0.7.0) |
-| #299 | A12 | Avatar a mattoncini: funzione del seme, assemblaggio (fatto nella 0.7.0) |
-| #301 | A13 | Voci degli agenti nella chat: una per carta aperta, simulate nella demo, etichettate (fatto nella 0.7.0; senza roster sul server) |
+| #298 | A11 | Superficie solo chat e sistema visivo (sistema visivo fatto nella 0.7.0; restano l'intestazione e le viste come fogli sopra la chat) |
+| #299 | A12 | Avatar a mattoncini: funzione del seme, assemblaggio (fatto nella 0.7.0, chiusa) |
+| #301 | A13 | Voci degli agenti nella chat: una per carta aperta, simulate nella demo, etichettate (fatto nella 0.7.0, chiusa; senza roster sul server) |
 | #300 | A14 | Roster degli agenti sul server: tabelle sigillate, sola lettura, riga scritta dal modello con consenso (da fare; affina #284) |
 
 Dopo #300 restano la creazione automatica dell'Organizzatore (#288) e le esecuzioni in background (#289), che richiedono la
