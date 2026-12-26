@@ -13,6 +13,22 @@ export function shouldInvite(input: {
     !input.otherPromptOpen;
 }
 
+/**
+ * What an invite is doing, as far as the other invites are concerned (one invite at a time): `unknown` until what decides it is
+ * read, `none` when it will not be made in this session, `due` when it is going to be, `shown` when it was already made.
+ */
+export type InviteState = 'unknown' | 'none' | 'due' | 'shown';
+
+/** What the offer of notifications is doing: the roster invite is not made while this is anything but `none`. */
+export function pushInviteState(input: {
+  signedIn: boolean; loaded: boolean; support: PushSupport; on: boolean; answer: InviteAnswer; shown: boolean;
+}): InviteState {
+  if (!input.signedIn) return 'none';
+  if (input.shown || input.answer === 'later') return 'shown';
+  if (!input.loaded) return 'unknown';
+  return input.support !== 'ready' || input.on || input.answer === 'never' ? 'none' : 'due';
+}
+
 /** `key` tells one invite from another: the notifications and the conversations each remember their own answer. */
 export function loadInviteAnswer(local: Pick<Storage, 'getItem'> | null, session: Pick<Storage, 'getItem'> | null,
   key: string = INVITE_KEY): InviteAnswer {
