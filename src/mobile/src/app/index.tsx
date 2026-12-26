@@ -21,6 +21,7 @@ import { UpdateBanner } from '../components/UpdateBanner';
 import { LegalLinks } from '../components/LegalLinks';
 import { NotificationInvite } from '../components/NotificationInvite';
 import { usePushNotifications } from '../services/usePushNotifications';
+import type { InviteState } from '../services/pushInvite';
 import { browserPushDevice, browserPushStore } from '../services/pushClient';
 import { detachThisDevice } from '../services/pushDevice';
 import { useAppUpdates } from '../services/useAppUpdates';
@@ -135,6 +136,10 @@ export default function Home() {
     setChatCommand(previous => ({ n: (previous?.n ?? 0) + 1, kind: request.kind, id: request.id } as ChatCommand));
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  // One invite at a time: what the offer of notifications is doing (the roster invite waits for it) and whether the roster
+  // invite was already made (then the offer of notifications is left for another session).
+  const [pushInvite, setPushInvite] = useState<InviteState>('unknown');
+  const [rosterInviteMade, setRosterInviteMade] = useState(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
 
   // Keep every consent-history page and its opaque cursor confined to the
@@ -612,7 +617,7 @@ export default function Home() {
           onOpenSettings={() => setView(canSettings ? 'settings' : 'memory')} setupRequest={setupRequest}
           voice={voice} onRoutes={setAiRoutes} still={still} compact={compact}
           command={chatCommand} onOpenHistory={() => setView('history')} onInviteOpen={setInviteOpen}
-          onConversation={setConversationId} />
+          onConversation={setConversationId} pushInvite={pushInvite} onRosterInviteMade={() => setRosterInviteMade(true)} />
       </View>
       {activeView === 'chat' && <LegalLinks theme={p} />}
       {activeView === 'settings' && (
@@ -624,7 +629,8 @@ export default function Home() {
             onOpenMemory={() => setView('memory')}
             onRunSetup={() => { setView('chat'); setSetupRequest(n => n + 1); }}
             onToggleTheme={() => setOverride(mode === 'dark' ? 'light' : 'dark')} voice={voice} updates={updates} push={push}
-            onConversations={change => askChat({ kind: change })} onOpenHistory={() => setView('history')} />
+            onConversations={change => askChat({ kind: change })} onOpenHistory={() => setView('history')}
+            onRoster={change => askChat({ kind: change === 'granted' ? 'roster-granted' : 'roster-revoked' })} />
         </ScrollView>
       )}
       {activeView === 'history' && apiRef.current && (
@@ -1009,7 +1015,8 @@ export default function Home() {
       </View>
       </ScrollView>}
       <UpdateBanner updates={updates} theme={p} />
-      <NotificationInvite push={push} signedIn={signedIn} otherPromptOpen={updates.decision === 'prompt' || inviteOpen} theme={p} />
+      <NotificationInvite push={push} signedIn={signedIn} onState={setPushInvite} theme={p}
+        otherPromptOpen={updates.decision === 'prompt' || inviteOpen || rosterInviteMade} />
     </View>
   );
 }

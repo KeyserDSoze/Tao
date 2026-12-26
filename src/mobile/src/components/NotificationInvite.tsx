@@ -1,14 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { loadInviteAnswer, saveInviteAnswer, shouldInvite, type InviteAnswer } from '../services/pushInvite';
+import {
+  loadInviteAnswer, pushInviteState, saveInviteAnswer, shouldInvite, type InviteAnswer, type InviteState
+} from '../services/pushInvite';
 import type { PushNotifications } from '../services/usePushNotifications';
 import { useT } from '../i18n';
 import { Button } from './Button';
 import type { Theme } from './theme';
 
-/** Tells a signed-in user that reminders can arrive as notifications, and turns them on with one tap. */
-export function NotificationInvite({ push, signedIn, otherPromptOpen, theme: p }: {
-  push: PushNotifications; signedIn: boolean; otherPromptOpen: boolean; theme: Theme;
+/**
+ * Tells a signed-in user that reminders can arrive as notifications, and turns them on with one tap. `onState` says what the
+ * offer is doing (due, shown, none): the offer to keep the agents waits for it, so that two invites never share a session.
+ */
+export function NotificationInvite({ push, signedIn, otherPromptOpen, onState, theme: p }: {
+  push: PushNotifications; signedIn: boolean; otherPromptOpen: boolean; onState?: (state: InviteState) => void; theme: Theme;
 }) {
   const t = useT();
   const [answer, setAnswer] = useState<InviteAnswer>('later');
@@ -20,8 +25,14 @@ export function NotificationInvite({ push, signedIn, otherPromptOpen, theme: p }
     const timer = setTimeout(() => setReady(true), 4000);
     return () => clearTimeout(timer);
   }, []);
-  if (!ready || !shouldInvite({ signedIn, loaded: push.loaded, support: push.support, on: push.on, answer, otherPromptOpen }))
-    return null;
+  const visible = ready && shouldInvite({ signedIn, loaded: push.loaded, support: push.support, on: push.on, answer, otherPromptOpen });
+  const madeInThisSession = useRef(false);
+  if (visible) madeInThisSession.current = true;
+  const state = pushInviteState({
+    signedIn, loaded: push.loaded, support: push.support, on: push.on, answer, shown: madeInThisSession.current
+  });
+  useEffect(() => { onState?.(state); }, [state]);
+  if (!visible) return null;
 
   const reply = (value: 'never' | 'later') => { saveInviteAnswer(window.localStorage, window.sessionStorage, value); setAnswer(value); };
   return (

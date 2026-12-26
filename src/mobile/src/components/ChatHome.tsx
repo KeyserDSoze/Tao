@@ -21,7 +21,9 @@ import { useConversation } from '../services/useConversation';
 import { ConversationSync, type SyncState } from '../services/conversationSync';
 import { ConversationRecorder, lineFromStored } from '../services/conversationRecorder';
 import { bootConversations, type ConversationPlan, type ConversationsBoot } from '../services/conversationBoot';
-import { CONVERSATIONS_INVITE_KEY, shouldOfferConversations, type ConversationsConsent } from '../services/conversationInvite';
+import {
+  CONVERSATIONS_INVITE_KEY, conversationsInviteState, shouldOfferConversations, type ConversationsConsent
+} from '../services/conversationInvite';
 import { conversationNotices } from '../services/conversationStatus';
 import { CONVERSATION_LIMITS, isolated } from '../services/conversations';
 import { loadInviteAnswer, saveInviteAnswer, type InviteAnswer } from '../services/pushInvite';
@@ -42,15 +44,23 @@ import { smokeMs, smokeUnits } from './effects';
 import { display, mono, web, type Theme } from './theme';
 import { AgentRail } from './AgentRail';
 import { AgentVoiceCard } from './AgentVoiceCard';
-import { buildVoices, withSuggestion, type AgentVoice } from '../services/agentVoices';
+import { withRosterLine, withSuggestion, type AgentVoice } from '../services/agentVoices';
+import { ROSTER_LIMITS, type RosterLineDto } from '../services/agentRoster';
+import { bootAgents, dismissRosterAgent, type AgentEvents } from '../services/rosterSession';
+import {
+  ROSTER_INVITE_KEY, rosterConsentOf, sharedConsents, shouldOfferRoster, type InviteState, type RosterConsent
+} from '../services/rosterInvite';
 import { deckWindow } from '../services/todayDeck';
 
 export type ChatMode = 'demo' | 'checking' | 'signed-out' | 'signed-in' | 'invalid';
 /**
  * What the history and the settings ask of the chat, one at a time (`n` grows with each): a new conversation, one chosen from
- * the history, the one that was deleted, every one deleted, the consent revoked (the chat empties) or given (the chat starts saving).
+ * the history, the one that was deleted, every one deleted, the consent revoked (the chat empties) or given (the chat starts saving),
+ * and the consent of the roster given (the agents are kept) or revoked (the server deleted them: back to the agents of the session).
  */
-export type ChatCommand = { n: number; kind: 'new' | 'deleted-all' | 'revoked' | 'granted' } | { n: number; kind: 'open' | 'deleted'; id: string };
+export type ChatCommand =
+  | { n: number; kind: 'new' | 'deleted-all' | 'revoked' | 'granted' | 'roster-granted' | 'roster-revoked' }
+  | { n: number; kind: 'open' | 'deleted'; id: string };
 
 /** How long a conversation that is being left waits for its last lines to be saved. */
 const FLUSH_MS = 2500;
@@ -66,7 +76,7 @@ const providerLabel: Record<ConnectorProviderId, string> = { microsoft: 'Microso
  */
 export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName, socialProviders, onLogin,
   onOpenMemory, onOpenSettings, setupRequest, voice, onRoutes, still, compact, command, onOpenHistory, onInviteOpen,
-  onConversation }: {
+  onConversation, pushInvite, onRosterInviteMade }: {
   theme: Theme;
   mode: ChatMode;
   invalidReason?: string;
@@ -91,6 +101,10 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   onInviteOpen: (open: boolean) => void;
   /** The saved conversation this chat is in (never put in an address), or null. */
   onConversation: (id: string | null) => void;
+  /** What the offer of notifications is doing: the offer to keep the agents waits for it (one invite at a time). */
+  pushInvite: InviteState;
+  /** The offer to keep the agents was made in this session: the offer of notifications is not made on top of it. */
+  onRosterInviteMade: () => void;
 }) {
   const tr = useT();
   const locale = useLocale();
@@ -124,9 +138,27 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   const [inviteAnswer, setInviteAnswer] = useState<InviteAnswer>(null);
   // The agents the user sent away in this session: they are not brought back by the deck.
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
+  // The roster of agents kept on the server (consent `assistant.roster`): what the opening found out, the lines the model has
+  // written since the cards were shown, and the agents that have nothing to work on any more.
+  const [rosterConsent, setRosterConsent] = useState<RosterConsent>('pending');
+  const [rosterInviteOpen, setRosterInviteOpen] = useState(false);
+  const [rosterAnswer, setRosterAnswer] = useState<InviteAnswer>(null);
+  const [rosterLines, setRosterLines] = useState<Readonly<Record<string, RosterLineDto>>>({});
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const syncRef = useRef<ConversationSync | null>(null);
   const recorderRef = useRef<ConversationRecorder | null>(null);
   const inviteShown = useRef(false);
+  const rosterInviteShown = useRef(false);
+  /** The consents read by this opening, shared by the conversations and the roster (one request). */
+  const consents = useRef<ReturnType<typeof sharedConsents> | null>(null);
+  /** The deck of this session, kept to put the agents on it again when the consent changes. */
+  const deckRef = useRef<{ deck: Parameters<NonNullable<AgentEvents['deck']>>[0]; now: Date } | null>(null);
+  /** The agents whose line was already asked for in this session (once each) and the run that is current. */
+  const tried = useRef(new Set<string>());
+  const rosterRun = useRef(0);
+  const introSaid = useRef(false);
+  const rosterNoticeSaid = useRef(false);
+  const dismissedRef = useRef<ReadonlySet<string>>(new Set());
   const handledCommand = useRef(0);
   const lastLocale = useRef(locale);
   const typingUntil = useRef(0);
@@ -138,6 +170,12 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
   const scrollTarget = useRef<'end' | number>('end');
   const widgetTops = useRef(new Map<number, number>());
   const submitRef = useRef<(text: string) => void>(() => { });
+
+  // The agents still on the screen, each with the line that may have arrived for it since: the model's line for an agent of the
+  // roster, or the suggestion the briefing wrote for its card. A card the person sent away, or whose agent is gone, is not shown.
+  const hidden = (voice: AgentVoice) => dismissed.has(voice.id) || (voice.agentId !== undefined && gone.has(voice.agentId));
+  const shownVoice = (voice: AgentVoice) => withRosterLine(withSuggestion(voice, preActions), rosterLines);
+  const railVoices = messages.flatMap(m => isWidget(m) && m.widget === 'agent' && !hidden(m.voice) ? [shownVoice(m.voice)] : []);
 
   /**
    * Tao's lines are typed one after the other; the user's appear at once. `ephemeral`: said by the app at every opening or
@@ -191,23 +229,73 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     if (id !== null) scrollTarget.current = id;
   }
 
+  /** The keys of the cards the user sent away in this session (the ids of their agents are `card:` and the key). */
+  const dismissedKeys = () => new Set([...dismissedRef.current].map(id => id.replace(/^card:/, '')));
+
+  /** Tao hands over to the agents at once (no typing): the wait is the one of the lines before it, not one more. Said once. */
+  function announceAgents(mine: ConversationSession, voices: AgentVoice[]) {
+    if (!introSaid.current) {
+      introSaid.current = true;
+      const start = Math.max(Date.now(), typingUntil.current);
+      if (mine.line({ from: 'tao', text: tr('agents.intro'), start, ms: 0, provenance: 'script', ephemeral: true }) !== null)
+        scrollTarget.current = 'end';
+    }
+    for (const voice of voices)
+      mine.widget({ from: 'tao', widget: 'agent', voice, provenance: voice.origin === 'ai' ? 'ai' : 'script' });
+  }
+
+  /** What the agents tell the screen (services/rosterSession.ts): the cards, the lines that arrive, the ones that rest. */
+  function agentEvents(mine: ConversationSession): AgentEvents {
+    return {
+      deck: (deck, at) => { deckRef.current = { deck, now: at }; },
+      agents: voices => announceAgents(mine, voices),
+      line: (agentId, line) => setRosterLines(lines => ({ ...lines, [agentId]: line })),
+      drop: ids => setGone(set => new Set([...set, ...ids])),
+      fallback: reason => {
+        // The server cannot be reached: nothing to say, the agents of the session are shown. The consent revoked elsewhere is said once.
+        if (reason !== 'consent') return;
+        setRosterConsent('none');
+        setRosterLines({});
+        if (rosterNoticeSaid.current) return;
+        rosterNoticeSaid.current = true;
+        sayIn(mine, tr('roster.statusConsent'), 'tao', false, true);
+      }
+    };
+  }
+
   /**
-   * One agent on each of the most important open cards, once the chat is ready (signed in and booted, or the demo entered).
-   * Only the deck is read: no model is called here. A deck that cannot be read means no agents, and nothing is said.
+   * The agents, once the chat is ready (signed in and booted, or the demo entered). Only the deck is read and, with the consent
+   * of the roster, the server's roster (it makes the agents, and asks for their lines one at a time): no model is called from
+   * here. A deck that cannot be read means no agents, and nothing is deleted. The consents were read by the opening.
    */
   function loadVoices(mine: ConversationSession, source: TodaySource, simulated: boolean) {
     const now = new Date();
     const range = deckWindow(now);
-    void source.today(range.from, range.to).then(deck => {
-      if (!mine.alive()) return;
-      const found = buildVoices(deck, { demo: simulated, now });
-      if (found.length === 0) return;
-      // Tao hands over to the agents at once (no typing): the wait is the one of the lines before it, not one more.
-      const start = Math.max(Date.now(), typingUntil.current);
-      if (mine.line({ from: 'tao', text: tr('agents.intro'), start, ms: 0, provenance: 'script', ephemeral: true }) !== null)
-        scrollTarget.current = 'end';
-      for (const voice of found)
-        mine.widget({ from: 'tao', widget: 'agent', voice, provenance: voice.origin === 'ai' ? 'ai' : 'script' });
+    const run = ++rosterRun.current;
+    const live = () => mine.alive() && run === rosterRun.current;
+    void (async () => {
+      let consent: RosterConsent = 'none';
+      if (!simulated && api && consents.current) {
+        consent = rosterConsentOf(await consents.current.listConsents().catch(() => null));
+        if (!live()) return;
+        setRosterConsent(consent);
+      }
+      await bootAgents({
+        loadDeck: () => source.today(range.from, range.to), api: consent === 'given' ? api : null,
+        mode: simulated ? 'demo' : consent === 'given' ? 'roster' : 'session', alive: live, events: agentEvents(mine),
+        tried: tried.current, skip: dismissedKeys(), now
+      });
+    })().catch(() => undefined);
+  }
+
+  /** The agents of this session once more on the deck already read: the roster (the consent was just given) or the session's. */
+  function reloadVoices(mine: ConversationSession, mode: 'roster' | 'session') {
+    const kept = deckRef.current;
+    if (!api || !kept) return;
+    const run = ++rosterRun.current;
+    void bootAgents({
+      loadDeck: async () => kept.deck, api: mode === 'roster' ? api : null, mode, alive: () => mine.alive() && run === rosterRun.current,
+      events: agentEvents(mine), tried: tried.current, skip: dismissedKeys(), now: kept.now
     }).catch(() => undefined);
   }
 
@@ -216,8 +304,24 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     showRoom({ key: voice.subject.key, title: voice.subject.title, titles: voice.titles });
   }
 
+  /**
+   * "Dismiss": the card goes at once. An agent of the roster is also deleted on the server; if that fails the card comes back
+   * and the person is told, so that nothing stays behind unseen.
+   */
   function dismiss(voice: AgentVoice) {
-    setDismissed(set => new Set(set).add(voice.id));
+    const next = new Set(dismissedRef.current).add(voice.id);
+    dismissedRef.current = next;
+    setDismissed(next);
+    if (!api || voice.agentId === undefined) return;
+    const { alive, note } = begin();
+    void dismissRosterAgent(api, voice.agentId).then(result => {
+      if (result === 'done' || !alive()) return;
+      const back = new Set(dismissedRef.current);
+      back.delete(voice.id);
+      dismissedRef.current = back;
+      setDismissed(back);
+      note(tr('roster.dismissFailed', { name: voice.name }));
+    });
   }
 
   function focusAgent(voice: AgentVoice) {
@@ -243,6 +347,19 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     setInviteOpen(false);
     inviteShown.current = false;
     setDismissed(new Set());
+    dismissedRef.current = new Set();
+    // The agents of the roster start again with the session: what a run in flight would still say is dropped (a new run number).
+    rosterRun.current++;
+    setRosterConsent('pending');
+    setRosterInviteOpen(false);
+    rosterInviteShown.current = false;
+    setRosterLines({});
+    setGone(new Set());
+    deckRef.current = null;
+    consents.current = null;
+    tried.current = new Set();
+    introSaid.current = false;
+    rosterNoticeSaid.current = false;
     typingUntil.current = 0;
     widgetTops.current.clear();
     if (mode !== 'signed-in') onRoutes(defaultRoutes);
@@ -258,12 +375,15 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       // Only a signed-in chat has a conversation to keep, and only with the consent: the demo never gets here.
       const sync = new ConversationSync(api, { alive: mine.alive, onState: setSyncState });
       syncRef.current = sync;
+      // The conversations and the roster read the same consents: one request, made by whoever asks first.
+      const shared = sharedConsents(api);
+      consents.current = shared;
       const first = store.getSnapshot().nextId;
       void bootSignedIn({
         api, profileName, now: new Date(), alive: mine.alive,
         // The conversation taken up again goes on screen before the greeting, and is read while the settings are.
         before: async () => {
-          const result = await bootConversations({ api, sync, alive: mine.alive, plan: launch.plan });
+          const result = await bootConversations({ api: shared, sync, alive: mine.alive, plan: launch.plan });
           if (mine.alive()) applyConversationsBoot(result, mine, sync, first, launch.plan);
         },
         apply: boot => {
@@ -395,11 +515,29 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
         setConsent('given');
         setInviteOpen(false);
         break;
+      case 'roster-granted':
+        // The settings gave the consent: the agents on the deck are kept from now on (the cards already on screen are replaced).
+        setRosterConsent('given');
+        setRosterInviteOpen(false);
+        reloadVoices(chat.current, 'roster');
+        break;
+      case 'roster-revoked': {
+        // The server deleted the agents with the consent. A deliberate no: the offer does not come back. The cards of the
+        // agents that are gone leave the screen, and the agents of the session take their place.
+        answerRosterInvite('never');
+        setRosterConsent('none');
+        setRosterInviteOpen(false);
+        setRosterLines({});
+        const ids = store.getSnapshot().messages.flatMap(m => isWidget(m) && m.widget === 'agent' && m.voice.agentId ? [m.voice.agentId] : []);
+        setGone(set => new Set([...set, ...ids]));
+        reloadVoices(chat.current, 'session');
+        break;
+      }
     }
   }, [command?.n]);
 
   useEffect(() => { onConversation(syncState?.conversationId ?? null); }, [syncState?.conversationId]);
-  useEffect(() => { onInviteOpen(inviteOpen); }, [inviteOpen]);
+  useEffect(() => { onInviteOpen(inviteOpen || rosterInviteOpen); }, [inviteOpen, rosterInviteOpen]);
 
   // The offer to keep the conversations: once, in the chat, when the greeting is done and nothing else is being asked.
   useEffect(() => {
@@ -456,6 +594,69 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     say(answer === 'later' ? tr('update.later') : tr('update.never'), 'user');
     answerInvite(answer);
     note(tr(answer === 'later' ? 'conversations.later' : 'conversations.declined'));
+  }
+
+  // The offer to keep the agents: once, in the chat, under the agents of the session, and never in a session with another invite.
+  useEffect(() => {
+    try {
+      if (Platform.OS === 'web' && typeof window !== 'undefined')
+        setRosterAnswer(loadInviteAnswer(window.localStorage, window.sessionStorage, ROSTER_INVITE_KEY));
+    } catch { /* storage refused: the offer is made again next time */ }
+  }, []);
+  useEffect(() => {
+    const busyWithSomethingElse = booting || busy || setup !== null || queue !== null || askSpeech !== null || inviteOpen;
+    if (!shouldOfferRoster({
+      signedIn: mode === 'signed-in' && api !== null, consent: rosterConsent, answer: rosterAnswer, shown: rosterInviteShown.current,
+      busy: busyWithSomethingElse, agents: railVoices.length,
+      others: [
+        conversationsInviteState({ signedIn: mode === 'signed-in' && api !== null, consent, answer: inviteAnswer, shown: inviteShown.current }),
+        pushInvite
+      ]
+    })) return;
+    rosterInviteShown.current = true;
+    setRosterInviteOpen(true);
+    onRosterInviteMade();
+    say(tr('roster.invite', { days: String(ROSTER_LIMITS.lineDays) }), 'tao', false, true);
+  }, [mode, api, rosterConsent, rosterAnswer, booting, busy, setup, queue, askSpeech, inviteOpen, consent, inviteAnswer, pushInvite,
+    railVoices.length]);
+
+  function answerRosterInvite(answer: 'later' | 'never') {
+    setRosterAnswer(answer);
+    try {
+      if (Platform.OS === 'web' && typeof window !== 'undefined')
+        saveInviteAnswer(window.localStorage, window.sessionStorage, answer, ROSTER_INVITE_KEY);
+    } catch { /* storage refused */ }
+  }
+
+  async function acceptRoster() {
+    if (!api) return;
+    const { alive, say, note } = begin();
+    setRosterInviteOpen(false);
+    say(tr('roster.accept'), 'user');
+    setBusy(true);
+    try {
+      await api.grantRoster();
+    } catch (e) {
+      if (alive()) {
+        note(e instanceof CloudApiError ? e.message : tr('roster.saveFailed'));
+        setRosterInviteOpen(true);
+      }
+      return;
+    } finally {
+      if (alive()) setBusy(false);
+    }
+    if (!alive()) return;
+    setRosterConsent('given');
+    note(tr('roster.enabled'));
+    reloadVoices(chat.current, 'roster');
+  }
+
+  function answerRosterLater(answer: 'later' | 'never') {
+    const { say, note } = begin();
+    setRosterInviteOpen(false);
+    say(answer === 'later' ? tr('update.later') : tr('update.never'), 'user');
+    answerRosterInvite(answer);
+    note(tr(answer === 'later' ? 'roster.later' : 'roster.declined'));
   }
 
   function beginSetup() {
@@ -738,10 +939,6 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
     if (top !== undefined) scroller.current?.scrollTo({ y: Math.max(0, top - 12), animated: !still });
   }
 
-  // The agents still on the screen, with the line the briefing may have written for their card since.
-  const railVoices = messages.flatMap(m =>
-    isWidget(m) && m.widget === 'agent' && !dismissed.has(m.voice.id) ? [withSuggestion(m.voice, preActions)] : []);
-
   const step = setup ? currentStep(setup) : null;
   const welcome = mode === 'signed-out' || mode === 'checking' || mode === 'invalid' || (mode === 'demo' && !demoIn);
   const lastId = messages.length > 0 ? messages[messages.length - 1].id : -1;
@@ -848,7 +1045,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
       </View>
       <ScrollView ref={scroller} style={styles.fill} onContentSizeChange={follow}
         contentContainerStyle={[styles.column, { paddingHorizontal: compact ? 16 : 24 }]}>
-        {messages.map(m => isWidget(m) && m.widget === 'agent' && dismissed.has(m.voice.id) ? null : isWidget(m) ? (
+        {messages.map(m => isWidget(m) && m.widget === 'agent' && hidden(m.voice) ? null : isWidget(m) ? (
           <Appear key={m.id} still={still} delay={pause() + (m.widget === 'agent' ? Math.max(0, railVoices.findIndex(v => v.id === m.voice.id)) * AGENT_TURN_MS : 0)}
             style={styles.widget} onLayout={e => {
             widgetTops.current.set(m.id, e.nativeEvent.layout.y);
@@ -863,7 +1060,7 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
               <RoomPanel api={api} target={m.room} alive={chat.current.alive} p={t} />
             )}
             {m.widget === 'agent' && (
-              <AgentVoiceCard voice={withSuggestion(m.voice, preActions)} p={t} still={still} assemble
+              <AgentVoiceCard voice={shownVoice(m.voice)} p={t} still={still} assemble
                 note={!api && m.voice.id === railVoices[railVoices.length - 1]?.id ? tr('agents.simulatedNote') : undefined}
                 onWork={work} onDismiss={dismiss} />
             )}
@@ -919,7 +1116,18 @@ export function ChatHome({ theme: t, mode, invalidReason, api, demo, profileName
           </Appear>
         )}
 
-        {!setup && !queue && !askSpeech && !inviteOpen && (hintList.length > 0 || keeping) && (
+        {rosterInviteOpen && !busy && (
+          <Appear key={'roster-invite-' + lastId} still={still} delay={pause()}>
+            <View testID="roster-invite" style={styles.chips}>
+              <Chip testID="roster-invite-enable" label={tr('roster.accept')} t={t} primary
+                onPress={() => { void acceptRoster(); }} />
+              <Chip testID="roster-invite-later" label={tr('update.later')} t={t} onPress={() => answerRosterLater('later')} />
+              <Chip testID="roster-invite-never" label={tr('update.never')} t={t} onPress={() => answerRosterLater('never')} />
+            </View>
+          </Appear>
+        )}
+
+        {!setup && !queue && !askSpeech && !inviteOpen && !rosterInviteOpen && (hintList.length > 0 || keeping) && (
           <Appear key={'hints-' + lastId} still={still} delay={pause()}>
             <View style={styles.chips}>
               {hintList.map(h => (

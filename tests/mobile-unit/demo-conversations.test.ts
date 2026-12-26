@@ -53,10 +53,12 @@ describe('the demo never gets a saved conversation', () => {
       const text = source(file);
       expect(text, file).not.toMatch(/AsyncStorage|indexedDB|document\.cookie|\.setItem\(/);
     }
-    // ChatHome only reads and writes the invite's answer, through the shared helpers and with the key of this invite.
+    // ChatHome only reads and writes the answers to the invites (the conversations' and the roster's), through the shared
+    // helpers and with the key of each invite: two reads and two writes, nothing else.
     const chat = source('components/ChatHome.tsx');
-    expect(chat.match(/localStorage/g)).toHaveLength(2);
+    expect(chat.match(/localStorage/g)).toHaveLength(4);
     expect(chat.match(/CONVERSATIONS_INVITE_KEY/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(chat.match(/ROSTER_INVITE_KEY/g)!.length).toBeGreaterThanOrEqual(2);
     expect(chat).not.toMatch(/sessionStorage\.setItem|localStorage\.setItem/);
   });
 });
